@@ -1,8 +1,9 @@
 import * as pdfjsLib from 'pdfjs-dist';
 
-// Use unpkg CDN for the worker — avoids Vite bundler issues with Web Workers.
-// The version is taken from the installed pdfjs-dist package to keep them in sync.
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+// Worker is served from /public to avoid a runtime CDN dependency.
+// Keep it in sync with the installed pdfjs-dist version via the postinstall script.
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+
 
 const MAX_PAGINAS = 20;
 

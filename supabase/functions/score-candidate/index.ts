@@ -4,41 +4,60 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+// Allow your production origin; fall back to * only in local dev.
+const allowedOrigin =
+  Deno.env.get("ALLOWED_ORIGIN") ?? "*";
+
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
 };
-
-interface RequestBody {
-  candidate_id: string;
-  job_profile_id: string;
-}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
 
+  // Parse body early so candidate_id is available in the catch block
+  let candidate_id = "";
+  let job_profile_id = "";
   try {
-    const { candidate_id, job_profile_id }: RequestBody = await req.json();
-
-    if (!candidate_id || !job_profile_id) {
-      return new Response(
-        JSON.stringify({ error: "candidate_id and job_profile_id are required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const authHeader = req.headers.get("Authorization")!;
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } }
+    const body = await req.json();
+    candidate_id = body.candidate_id ?? "";
+    job_profile_id = body.job_profile_id ?? "";
+  } catch {
+    return new Response(
+      JSON.stringify({ error: "Invalid JSON body" }),
+      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
+  }
 
+  if (!candidate_id || !job_profile_id) {
+    return new Response(
+      JSON.stringify({ error: "candidate_id and job_profile_id are required" }),
+      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_ANON_KEY")!,
+    { global: { headers: { Authorization: authHeader } } }
+  );
+
+  // ── Ownership check ───────────────────────────────────────────────────────
+  const { data: { user }, error: authErr } = await supabase.auth.getUser();
+  if (authErr || !user) {
+    return new Response(
+      JSON.stringify({ error: "Unauthorized" }),
+      { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
+  try {
     // ── Fetch data from DB ────────────────────────────────────────────────────
-
     const [{ data: doc, error: docErr }, { data: job, error: jobErr }] =
       await Promise.all([
         supabase.from("documents").select("campos, user_id").eq("id", candidate_id).single(),
@@ -47,6 +66,21 @@ Deno.serve(async (req: Request) => {
 
     if (docErr) throw new Error(`Fetching candidate: ${docErr.message}`);
     if (jobErr) throw new Error(`Fetching job profile: ${jobErr.message}`);
+
+    // Explicit ownership assertions
+    if (doc.user_id !== user.id) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden: candidate does not belong to you" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    if (job.user_id !== user.id) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden: job profile does not belong to you" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     if (!doc?.campos) throw new Error("Candidate has no extracted campos yet (status may not be 'done')");
 
     // Mark score as processing
@@ -118,13 +152,17 @@ ${JSON.stringify(doc.campos, null, 2)}`;
     const raw: string = nvidiaData.choices?.[0]?.message?.content ?? "{}";
 
     const jsonMatch = raw.match(/\{[\s\S]*\}/);
+
+    // If we can't parse the AI response, mark as error instead of storing a fake 0.
+    if (!jsonMatch) {
+      throw new Error("AI response could not be parsed — no JSON object found");
+    }
+
     let result: { puntaje?: number; fortalezas?: string; alertas?: string; justificacion?: string } = {};
-    if (jsonMatch) {
-      try {
-        result = JSON.parse(jsonMatch[0]);
-      } catch {
-        result = {};
-      }
+    try {
+      result = JSON.parse(jsonMatch[0]);
+    } catch {
+      throw new Error("AI response could not be parsed — invalid JSON");
     }
 
     // Clamp score to 0-100
@@ -154,6 +192,22 @@ ${JSON.stringify(doc.campos, null, 2)}`;
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Unknown error";
     console.error("score-candidate error:", message);
+
+    // Best-effort: mark the score record as errored so it doesn't stay "processing".
+    await supabase.from("candidate_scores").upsert(
+      {
+        user_id: user.id,
+        candidate_id,
+        job_profile_id,
+        status: "error",
+        error_message: message,
+        puntaje: null,
+        fortalezas: null,
+        alertas: null,
+        justificacion: null,
+      },
+      { onConflict: "candidate_id,job_profile_id" }
+    );
 
     return new Response(JSON.stringify({ error: message }), {
       status: 500,

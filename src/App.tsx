@@ -41,6 +41,8 @@ export default function App() {
   const [newVacanteRequisitos, setNewVacanteRequisitos] = useState("");
   const [creandoVacante, setCreandoVacante] = useState(false);
   const [vacanteError, setVacanteError] = useState<string | null>(null);
+  const [vacanteListError, setVacanteListError] = useState<string | null>(null);
+  const [deletingVacanteId, setDeletingVacanteId] = useState<string | null>(null);
 
   // Upload
   const [uploading, setUploading] = useState(false);
@@ -100,14 +102,26 @@ export default function App() {
   // ── Vacantes ────────────────────────────────────────────────────────────────
   const cargarVacantes = useCallback(async () => {
     if (!session) return;
-    const { data } = await supabase
+    setVacanteListError(null);
+    const { data, error } = await supabase
       .from("job_profiles")
       .select("*")
       .order("created_at", { ascending: false });
+    if (error) {
+      setVacanteListError("No se pudieron cargar las vacantes. Intenta de nuevo.");
+      return;
+    }
     setVacantes(data ?? []);
   }, [session]);
 
   useEffect(() => { cargarVacantes(); }, [cargarVacantes]);
+
+  // Dynamic page title
+  useEffect(() => {
+    document.title = vacante
+      ? `${vacante.titulo} — Screener de Candidatos`
+      : "Screener de Candidatos — IA para Reclutamiento";
+  }, [vacante]);
 
   async function handleCrearVacante(e: React.FormEvent) {
     e.preventDefault();
@@ -137,13 +151,24 @@ export default function App() {
 
   async function handleEliminarVacante(v: JobProfileRow) {
     if (!confirm(`¿Eliminar la vacante "${v.titulo}"?`)) return;
-    await supabase.from("job_profiles").delete().eq("id", v.id);
+    setDeletingVacanteId(v.id);
+    // Optimistic removal
     setVacantes((prev) => prev.filter((x) => x.id !== v.id));
     if (vacante?.id === v.id) setVacante(null);
+    const { error } = await supabase.from("job_profiles").delete().eq("id", v.id);
+    if (error) {
+      // Revert on failure
+      setVacantes((prev) => [v, ...prev].sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      ));
+      setVacanteListError(`No se pudo eliminar "${v.titulo}": ${error.message}`);
+    }
+    setDeletingVacanteId(null);
   }
 
   // ── Upload ──────────────────────────────────────────────────────────────────
   async function handleUpload(files: File[]) {
+    if (!session) return;
     const pdfs = Array.from(files).filter((f) => f.type === "application/pdf");
     if (pdfs.length === 0) {
       setUploadError("Solo se aceptan archivos PDF.");
@@ -151,7 +176,8 @@ export default function App() {
     }
     setUploading(true);
     setUploadError(null);
-    const userId = session!.user.id;
+    const userId = session.user.id;
+
 
     for (let i = 0; i < pdfs.length; i++) {
       const file = pdfs[i];
@@ -231,6 +257,20 @@ export default function App() {
   }
 
   // ── Scoring ─────────────────────────────────────────────────────────────────
+
+  /** Runs `tasks` with at most `concurrency` in-flight at once. */
+  async function runPool<T>(
+    tasks: Array<() => Promise<T>>,
+    concurrency: number
+  ): Promise<PromiseSettledResult<T>[]> {
+    const results: PromiseSettledResult<T>[] = [];
+    for (let i = 0; i < tasks.length; i += concurrency) {
+      const batch = tasks.slice(i, i + concurrency).map((t) => t());
+      results.push(...(await Promise.allSettled(batch)));
+    }
+    return results;
+  }
+
   async function handleCalcularPuntajes() {
     if (!vacante || !session) return;
     setScoringError(null);
@@ -238,24 +278,39 @@ export default function App() {
 
     const { data: docs } = await supabase
       .from("documents")
-      .select("id")
+      .select("id, file_name, campos")
       .eq("user_id", session.user.id)
       .eq("status", "done");
 
-    let errorCount = 0;
-    for (const doc of docs ?? []) {
-      const { error } = await supabase.functions.invoke("score-candidate", {
-        body: { candidate_id: doc.id, job_profile_id: vacante.id },
-      });
-      if (error) errorCount++;
-    }
+    const list = docs ?? [];
+    const tasks = list.map((doc) => () =>
+      supabase.functions.invoke("score-candidate", {
+        body: { candidate_id: doc.id, job_profile_id: vacante!.id },
+      })
+    );
+
+    const settled = await runPool(tasks, 5);
+
+    const failedNames: string[] = [];
+    settled.forEach((result, i) => {
+      const rejected =
+        result.status === "rejected" ||
+        (result.status === "fulfilled" && result.value.error);
+      if (rejected) {
+        const doc = list[i];
+        failedNames.push(doc.campos?.nombre || doc.file_name);
+      }
+    });
 
     setIsScoring(false);
-    if (errorCount > 0) {
-      setScoringError(`${errorCount} candidato(s) no pudieron ser puntuados.`);
+    if (failedNames.length > 0) {
+      setScoringError(
+        `${failedNames.length} candidato(s) no pudieron ser puntuados: ${failedNames.join(", ")}.`
+      );
     }
     setRefreshKey((k) => k + 1);
   }
+
 
   // ── Render ───────────────────────────────────────────────────────────────────
   if (authLoading) {
@@ -452,6 +507,10 @@ export default function App() {
               </form>
             )}
 
+            {vacanteListError && (
+              <p className="upload-error">{vacanteListError}</p>
+            )}
+
             {vacantes.length === 0 ? (
               <p className="sidebar-empty">No hay vacantes creadas aún.</p>
             ) : (
@@ -472,8 +531,9 @@ export default function App() {
                       className="vacante-del"
                       onClick={() => handleEliminarVacante(v)}
                       title="Eliminar vacante"
+                      disabled={deletingVacanteId === v.id}
                     >
-                      ✕
+                      {deletingVacanteId === v.id ? "…" : "✕"}
                     </button>
                   </li>
                 ))}
