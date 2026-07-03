@@ -62,9 +62,10 @@ Necesitas el [Supabase CLI](https://supabase.com/docs/guides/cli) instalado.
 supabase login
 supabase link --project-ref TU_PROJECT_REF
 
-# Secrets que la función necesita:
+# Required secrets for both Edge Functions:
+supabase secrets set ALLOWED_ORIGIN=https://tu-app.vercel.app
 supabase secrets set NVIDIA_API_KEY=nvapi-xxxxxxxx
-supabase secrets set NVIDIA_MODEL=meta/llama-3.1-70b-instruct   # opcional
+supabase secrets set NVIDIA_MODEL=meta/llama-3.1-70b-instruct # opcional
 
 supabase functions deploy classify-document
 supabase functions deploy score-candidate
