@@ -70,12 +70,12 @@ export default function CandidateTable({ userId, refreshKey, vacante, soloSelecc
                     <div className="text-muted">{c.campos.telefono}</div>
                   )}
                 </td>
-    <td className="col-exp">{c.campos?.edad != null
-      ? `${c.campos.edad} yrs`
-      : c.campos?.anios_experiencia != null
-        ? `${c.campos.anios_experiencia} yrs`
-        : "—"}</td>
-                <td className="col-edu">{c.campos?.nivel_educativo || "—"}</td>
+<td className="col-exp">{c.campos?.edad != null
+ ? `${t('candidates.yearsOld', { age: c.campos.edad })}`
+ : c.campos?.anios_experiencia != null
+ ? `${t('candidates.yearsExperience', { yrs: c.campos.anios_experiencia })}`
+ : t('common.na')}</td>
+ <td className="col-edu">{c.campos?.nivel_educativo || t('common.na')}</td>
                 <td className="col-skills">
                   <div className="habilidades-tags">
                     {habilidades.slice(0, 3).map((h, idx) => (

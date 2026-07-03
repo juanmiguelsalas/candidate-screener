@@ -3,7 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { useTranslation } from "react-i18next";
 import { isItalian } from "./i18n";
 import { supabase, JobProfileRow } from "./lib/supabase";
-import { extractPdfText, generateThumbnail } from "./lib/pdfText";
+import { extractPdfText, generateThumbnail, ObjectError } from "./lib/pdfText";
 import CandidateCards from "./components/CandidateCards";
 import CandidateTable from "./components/CandidateTable";
 import LanguageSwitcher from "./components/LanguageSwitcher";
@@ -225,10 +225,17 @@ export default function App() {
           await supabase.from("documents").update({ status: "error", error_message: fnErr.message }).eq("id", doc.id);
           await supabase.storage.from("pdfs").remove([storagePath, thumbPath].filter(Boolean));
         }
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : t('upload.unknownError');
-        setUploadError(t('upload.fatalErrorPrefix', { file: file.name, message: msg }));
-      }
+} catch (err: unknown) {
+  let msg: string;
+  if (err instanceof ObjectError && err.i18nKey) {
+    msg = t(err.i18nKey);
+  } else if (err instanceof Error) {
+    msg = err.message;
+  } else {
+    msg = t('upload.unknownError');
+  }
+  setUploadError(t('upload.fatalErrorPrefix', { file: file.name, message: msg }));
+}
     }
 
     setUploading(false);

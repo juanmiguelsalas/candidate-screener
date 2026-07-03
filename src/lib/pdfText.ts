@@ -32,15 +32,23 @@ export async function extractPdfText(
     texts.push(pageText);
   }
 
-  const fullText = texts.join('\n\n');
-  if (fullText.trim().length === 0) {
-    throw new Error(
-      'El PDF no contiene texto seleccionable. ' +
-      'Es posible que sea un documento escaneado o protegido.'
-    );
-  }
+const fullText = texts.join('\n\n');
+if (fullText.trim().length === 0) {
+  throw new ObjectError(
+    'upload.scannedPdfError'
+  );
+}
 
-  return fullText;
+return fullText;
+}
+
+export class ObjectError extends Error {
+  readonly i18nKey: string;
+  constructor(key: string) {
+    super(key);
+    this.i18nKey = key;
+    Object.setPrototypeOf(this, ObjectError.prototype);
+  }
 }
 
 /**

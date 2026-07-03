@@ -49,6 +49,7 @@
     "onlyPdfAccepted": "Sono accettati solo file PDF.",
     "fatalErrorPrefix": "Errore con \"{{file}}\": {{message}}",
     "unknownError": "Errore sconosciuto",
+  "scannedPdfError": "Il PDF non contiene testo selezionabile. Potrebbe essere un documento scansionato o protetto.",
     "loadJobOpeningsError": "Impossibile caricare le posizioni. Riprova.",
     "deleteJobOpeningError": "Impossibile eliminare \"{{title}}\": {{message}}",
     "deleteConfirm": "Eliminare la posizione \"{{title}}\"?",
@@ -74,6 +75,7 @@
     "yearsOld": "{{age}} anni",
     "yearsExpTable": "{{age}} anni",
     "yearsExperience": "{{yrs}} anni di esperienza",
+  "yrs": "anni",
     "tableHeaders": {
       "candidate": "Candidato",
       "contact": "Contatto",
@@ -85,9 +87,13 @@
       "selectColumn": "Seleziona"
     }
   },
-  "errorBoundary": {
-    "title": "Qualcosa è andato storto",
-    "subtitle": "Si è verificato un errore imprevisto nell'applicazione.",
-    "reload": "Ricarica l'applicazione"
-  }
+"errorBoundary": {
+  "title": "Qualcosa è andato storto",
+  "subtitle": "Si è verificato un errore imprevisto nell'applicazione.",
+  "reload": "Ricarica l'applicazione"
+ },
+"common": {
+  "na": "—",
+  "noScore": "—"
+}
 }

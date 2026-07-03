@@ -49,6 +49,7 @@
     "onlyPdfAccepted": "Only PDF files are accepted.",
     "fatalErrorPrefix": "Error with \"{{file}}\": {{message}}",
     "unknownError": "Unknown error",
+  "scannedPdfError": "The PDF does not contain selectable text. It may be a scanned or protected document.",
     "loadJobOpeningsError": "Could not load job openings. Please try again.",
     "deleteJobOpeningError": "Could not delete \"{{title}}\": {{message}}",
     "deleteConfirm": "Delete job opening \"{{title}}\"?",
@@ -74,6 +75,7 @@
     "yearsOld": "{{age}} yrs",
     "yearsExpTable": "{{age}} yrs",
     "yearsExperience": "{{yrs}} yrs exp.",
+  "yrs": "yrs",
     "tableHeaders": {
       "candidate": "Candidate",
       "contact": "Contact",
@@ -85,9 +87,13 @@
       "selectColumn": "Select"
     }
   },
-  "errorBoundary": {
-    "title": "Something went wrong",
-    "subtitle": "An unexpected error occurred in the application.",
-    "reload": "Reload application"
-  }
+"errorBoundary": {
+  "title": "Something went wrong",
+  "subtitle": "An unexpected error occurred in the application.",
+  "reload": "Reload application"
+ },
+"common": {
+  "na": "—",
+  "noScore": "—"
+}
 }
