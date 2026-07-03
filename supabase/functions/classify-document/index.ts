@@ -3,9 +3,8 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-// Allow your production origin; fall back to * only in local dev.
-const allowedOrigin =
-  Deno.env.get("ALLOWED_ORIGIN") ?? "*";
+const allowedOrigin = Deno.env.get("ALLOWED_ORIGIN");
+if (!allowedOrigin) throw new Error("ALLOWED_ORIGIN is required");
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": allowedOrigin,
@@ -135,17 +134,42 @@ ${text.slice(0, TEXT_LIMIT)}`;
     const raw: string = nvidiaData.choices?.[0]?.message?.content ?? "{}";
 
     // Parse the JSON blob from the response (model sometimes wraps in ```json)
-    const jsonMatch = raw.match(/\{[\s\S]*\}/);
-    let campos = {};
-    if (jsonMatch) {
-      try {
-        campos = JSON.parse(jsonMatch[0]);
-      } catch {
-        campos = {};
-      }
-    }
+  const jsonMatch = raw.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) {
+    throw new Error("AI response could not be parsed — no JSON object found");
+  }
 
-    // ── Update document in DB ─────────────────────────────────────────────────
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(jsonMatch[0]);
+  } catch {
+    throw new Error("AI response could not be parsed — invalid JSON");
+  }
+
+  // ── Schema validation and normalization ──────────────────────────────────
+  const toStr = (v: unknown): string | null =>
+    typeof v === "string" ? v.trim() : null;
+  const toNum = (v: unknown): number => {
+    const n = typeof v === "number" ? v : Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+  };
+
+  const habilidadesRaw = parsed.habilidades ?? [];
+  const habilidades: string[] = Array.isArray(habilidadesRaw)
+    ? habilidadesRaw.filter((h): h is string => typeof h === "string")
+    : [];
+
+  const campos = {
+    nombre: toStr(parsed.nombre),
+    email: toStr(parsed.email),
+    telefono: toStr(parsed.telefono),
+    anios_experiencia: toNum(parsed.anios_experiencia),
+    nivel_educativo: toStr(parsed.nivel_educativo),
+    habilidades,
+    resumen: toStr(parsed.resumen),
+  };
+
+  // ── Update document in DB ─────────────────────────────────────────────────
     // Note: updated_at is handled automatically by the set_updated_at DB trigger.
     const { error: updateErr } = await supabase
       .from("documents")

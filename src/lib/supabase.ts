@@ -1,28 +1,47 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+let cached: SupabaseClient | null = null;
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error(
-    '[PDFF] Missing environment variables.\n' +
-    'Copy .env.example to .env and fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.'
-  );
+function getSupabase(): SupabaseClient {
+  if (cached) return cached;
+
+  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+  const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+  if (!url || !key) {
+    throw new Error(
+      '[PDFF] Missing environment variables.\n' +
+      'Copy .env.example to .env and fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.'
+    );
+  }
+
+  cached = createClient(url, key);
+  return cached;
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
-
+export const supabase = new Proxy(
+  {} as SupabaseClient,
+  {
+    get(_target, prop) {
+      const client = getSupabase();
+      const anyClient = client as unknown as Record<string, unknown>;
+      const value = anyClient[prop as string];
+      if (typeof value === 'function') return value.bind(client);
+      return value;
+    },
+  }
+);
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type CamposCV = {
-  nombre?: string;
-  email?: string;
-  telefono?: string;
+  nombre?: string | null;
+  email?: string | null;
+  telefono?: string | null;
   anios_experiencia?: number;
-  nivel_educativo?: string;
+  nivel_educativo?: string | null;
   habilidades?: string[];
-  resumen?: string;
+  resumen?: string | null;
 };
 
 export type DocumentRow = {

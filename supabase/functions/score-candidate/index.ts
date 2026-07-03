@@ -4,9 +4,8 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-// Allow your production origin; fall back to * only in local dev.
-const allowedOrigin =
-  Deno.env.get("ALLOWED_ORIGIN") ?? "*";
+const allowedOrigin = Deno.env.get("ALLOWED_ORIGIN");
+if (!allowedOrigin) throw new Error("ALLOWED_ORIGIN is required");
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": allowedOrigin,
@@ -83,21 +82,43 @@ Deno.serve(async (req: Request) => {
 
     if (!doc?.campos) throw new Error("Candidate has no extracted campos yet (status may not be 'done')");
 
-    // Mark score as processing
-    await supabase.from("candidate_scores").upsert(
-      {
-        user_id: doc.user_id,
-        candidate_id,
-        job_profile_id,
-        status: "processing",
-        puntaje: null,
-        fortalezas: null,
-        alertas: null,
-        justificacion: null,
-        error_message: null,
-      },
-      { onConflict: "candidate_id,job_profile_id" }
+  // ── Concurrency guard: refuse to re-process an in-flight or done score ───
+  const { data: existingScore } = await supabase
+    .from("candidate_scores")
+    .select("status, puntaje")
+    .eq("candidate_id", candidate_id)
+    .eq("job_profile_id", job_profile_id)
+    .maybeSingle();
+
+  if (existingScore && existingScore.status === "processing") {
+    return new Response(
+      JSON.stringify({ error: "Score is already being calculated", status: existingScore.status }),
+      { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
+  }
+
+  if (existingScore && existingScore.status === "done" && existingScore.puntaje != null) {
+    return new Response(
+      JSON.stringify({ puntaje: existingScore.puntaje, cached: true }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
+  // Mark as processing (or reset if it was error)
+  await supabase.from("candidate_scores").upsert(
+    {
+      user_id: doc.user_id,
+      candidate_id,
+      job_profile_id,
+      status: "processing",
+      puntaje: null,
+      fortalezas: null,
+      alertas: null,
+      justificacion: null,
+      error_message: null,
+    },
+    { onConflict: "candidate_id,job_profile_id" }
+  );
 
     // ── Call NVIDIA NIM API ───────────────────────────────────────────────────
     const nvidiaApiKey = Deno.env.get("NVIDIA_API_KEY")!;

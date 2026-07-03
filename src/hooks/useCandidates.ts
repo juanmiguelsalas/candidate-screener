@@ -22,6 +22,9 @@ export function useCandidates(
   const fotosRef = useRef<Record<string, string>>({});
   const [fotos, setFotos] = useState<Record<string, string>>({});
 
+  // Separate cache for "Ver PDF" signed URLs (keyed by storage_path)
+  const pdfUrlRef = useRef<Record<string, string>>({});
+
   // ── Fetch candidates ──────────────────────────────────────────────────────
   useEffect(() => {
     let cancelado = false;
@@ -119,17 +122,28 @@ export function useCandidates(
     onDelete?.(c.id);
   }
 
-  // ── Sorted / filtered list ────────────────────────────────────────────────
-  const candidatosOrdenados = useMemo(() => {
-    let lista = candidatos;
-    if (soloSeleccionados) lista = lista.filter((c) => c.seleccionado);
-    if (!vacante) return lista;
-    return [...lista].sort((a, b) => {
-      const pa = scores[a.id]?.puntaje ?? -1;
-      const pb = scores[b.id]?.puntaje ?? -1;
-      return pb - pa;
-    });
-  }, [candidatos, scores, vacante, soloSeleccionados]);
+// ── Cached signed URL helper ─────────────────────────────────────────────────
+async function getSignedUrl(storagePath: string): Promise<string> {
+  if (pdfUrlRef.current[storagePath]) return pdfUrlRef.current[storagePath];
+  const { data } = await supabase.storage.from("pdfs").createSignedUrl(storagePath, 3600);
+  if (data?.signedUrl) {
+    pdfUrlRef.current = { ...pdfUrlRef.current, [storagePath]: data.signedUrl };
+    return data.signedUrl;
+  }
+  return storagePath;
+}
 
-  return { cargando, candidatosOrdenados, scores, fotos, alternarSeleccion, eliminar };
+// ── Sorted / filtered list ────────────────────────────────────────────────
+const candidatosOrdenados = useMemo(() => {
+  let lista = candidatos;
+  if (soloSeleccionados) lista = lista.filter((c) => c.seleccionado);
+  if (!vacante) return lista;
+  return [...lista].sort((a, b) => {
+    const pa = scores[a.id]?.puntaje ?? -1;
+    const pb = scores[b.id]?.puntaje ?? -1;
+    return pb - pa;
+  });
+}, [candidatos, scores, vacante, soloSeleccionados]);
+
+return { cargando, candidatosOrdenados, scores, fotos, alternarSeleccion, eliminar, getSignedUrl };
 }

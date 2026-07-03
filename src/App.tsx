@@ -55,17 +55,32 @@ export default function App() {
   const [isScoring, setIsScoring] = useState(false);
   const [scoringError, setScoringError] = useState<string | null>(null);
 
-  // ── Auth ────────────────────────────────────────────────────────────────────
-  useEffect(() => {
+// ── Auth ────────────────────────────────────────────────────────────────────
+useEffect(() => {
+  let cancelled = false;
+  setAuthLoading(false);
+  try {
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setAuthLoading(false);
+      if (!cancelled) {
+        setSession(data.session);
+        setAuthLoading(false);
+      }
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
+      if (!cancelled) setSession(session);
     });
-    return () => subscription.unsubscribe();
-  }, []);
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
+  } catch (err: unknown) {
+    if (!cancelled) {
+      setAuthError(err instanceof Error ? err.message : "Error de configuración");
+      setAuthLoading(false);
+    }
+    return () => { cancelled = true; };
+  }
+}, []);
 
   async function handleAuth(e: React.FormEvent) {
     e.preventDefault();
@@ -179,21 +194,24 @@ export default function App() {
     const userId = session.user.id;
 
 
-    for (let i = 0; i < pdfs.length; i++) {
-      const file = pdfs[i];
-      const progress = (phase: string) =>
-        setUploadProgress({ name: file.name, phase, index: i + 1, total: pdfs.length });
+  for (let i = 0; i < pdfs.length; i++) {
+    const file = pdfs[i];
+    const progress = (phase: string) =>
+      setUploadProgress({ name: file.name, phase, index: i + 1, total: pdfs.length });
 
-      try {
-        const uuid = crypto.randomUUID();
-        const storagePath = `${userId}/${uuid}.pdf`;
-        const thumbPath = `${userId}/${uuid}_thumb.jpg`;
+    try {
+      // Read file once — reuse the buffer for text extraction and thumbnail
+      const fileBuffer = await file.arrayBuffer();
 
-        progress("Extrayendo texto…");
-        const text = await extractPdfText(file);
+      const uuid = crypto.randomUUID();
+      const storagePath = `${userId}/${uuid}.pdf`;
+      const thumbPath = `${userId}/${uuid}_thumb.jpg`;
 
-        progress("Generando miniatura…");
-        const thumb = await generateThumbnail(file);
+      progress("Extrayendo texto…");
+      const text = await extractPdfText(fileBuffer);
+
+      progress("Generando miniatura…");
+      const thumb = await generateThumbnail(fileBuffer);
 
         progress("Subiendo PDF…");
         const { error: upErr } = await supabase.storage
@@ -227,13 +245,14 @@ export default function App() {
         const { error: fnErr } = await supabase.functions.invoke("classify-document", {
           body: { document_id: doc.id, text },
         });
-        if (fnErr) {
-          // Mark as error but don't block — partial data may have been saved
-          await supabase
-            .from("documents")
-            .update({ status: "error", error_message: fnErr.message })
-            .eq("id", doc.id);
-        }
+      if (fnErr) {
+        // Mark as error and clean up storage so we don't leave orphaned files
+        await supabase
+          .from("documents")
+          .update({ status: "error", error_message: fnErr.message })
+          .eq("id", doc.id);
+        await supabase.storage.from("pdfs").remove([storagePath, thumbPath].filter(Boolean));
+      }
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Error desconocido";
         setUploadError(`Error con "${file.name}": ${msg}`);
@@ -283,11 +302,11 @@ export default function App() {
       .eq("status", "done");
 
     const list = docs ?? [];
-    const tasks = list.map((doc) => () =>
-      supabase.functions.invoke("score-candidate", {
-        body: { candidate_id: doc.id, job_profile_id: vacante!.id },
-      })
-    );
+  const tasks = list.map((doc) => () =>
+    supabase.functions.invoke("score-candidate", {
+      body: { candidate_id: doc.id, job_profile_id: vacante.id },
+    })
+  );
 
     const settled = await runPool(tasks, 5);
 

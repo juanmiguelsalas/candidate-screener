@@ -8,11 +8,17 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 const MAX_PAGINAS = 20;
 
 /**
- * Extracts plain text from a PDF File (client-side, no OCR).
+ * Extracts plain text from a PDF (client-side, no OCR).
  * Only works on PDFs with a real text layer; scanned images return empty string.
  */
-export async function extractPdfText(file: File, maxPaginas = MAX_PAGINAS): Promise<string> {
-  const arrayBuffer = await file.arrayBuffer();
+export async function extractPdfText(
+  fileOrBuffer: File | ArrayBuffer,
+  maxPaginas = MAX_PAGINAS
+): Promise<string> {
+  const arrayBuffer =
+    fileOrBuffer instanceof ArrayBuffer
+      ? fileOrBuffer
+      : await fileOrBuffer.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   const totalPages = Math.min(pdf.numPages, maxPaginas);
   const texts: string[] = [];
@@ -26,16 +32,29 @@ export async function extractPdfText(file: File, maxPaginas = MAX_PAGINAS): Prom
     texts.push(pageText);
   }
 
-  return texts.join('\n\n');
+  const fullText = texts.join('\n\n');
+  if (fullText.trim().length === 0) {
+    throw new Error(
+      'El PDF no contiene texto seleccionable. ' +
+      'Es posible que sea un documento escaneado o protegido.'
+    );
+  }
+
+  return fullText;
 }
 
 /**
  * Renders the first page of a PDF to a JPEG Blob for use as a card thumbnail.
  * Returns null if rendering fails (e.g., encrypted PDF).
  */
-export async function generateThumbnail(file: File): Promise<Blob | null> {
+export async function generateThumbnail(
+  fileOrBuffer: File | ArrayBuffer
+): Promise<Blob | null> {
   try {
-    const arrayBuffer = await file.arrayBuffer();
+    const arrayBuffer =
+      fileOrBuffer instanceof ArrayBuffer
+        ? fileOrBuffer
+        : await fileOrBuffer.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
     const page = await pdf.getPage(1);
     const viewport = page.getViewport({ scale: 0.65 });

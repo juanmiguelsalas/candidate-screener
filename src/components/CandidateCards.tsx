@@ -1,7 +1,6 @@
 import { JobProfileRow } from "../lib/supabase";
 import { useCandidates } from "../hooks/useCandidates";
 import { nivelPuntaje } from "../lib/scoring";
-import { supabase } from "../lib/supabase";
 
 interface Props {
   userId: string;
@@ -18,7 +17,15 @@ export default function CandidateCards({
   soloSeleccionados,
   onDelete,
 }: Props) {
-  const { cargando, candidatosOrdenados, scores, fotos, alternarSeleccion, eliminar } =
+  const {
+    cargando,
+    candidatosOrdenados,
+    scores,
+    fotos,
+    alternarSeleccion,
+    eliminar,
+    getSignedUrl,
+  } =
     useCandidates(userId, refreshKey, vacante, soloSeleccionados, onDelete);
 
   if (cargando) return <p className="estado-vacio">Cargando candidatos…</p>;
@@ -150,18 +157,15 @@ export default function CandidateCards({
                 </p>
               )}
 
-              <a
-                className="card-ver-pdf"
-                href="#"
-                onClick={async (e) => {
-                  e.preventDefault();
-                  const { data } = await supabase.storage
-                    .from("pdfs")
-                    .createSignedUrl(c.storage_path, 60);
-                  if (data?.signedUrl)
-                    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
-                }}
-              >
+<a
+  className="card-ver-pdf"
+  href="#"
+  onClick={async (e) => {
+    e.preventDefault();
+    const url = await getSignedUrl(c.storage_path);
+    window.open(url, "_blank", "noopener,noreferrer");
+  }}
+>
                 Ver CV completo →
               </a>
             </div>
