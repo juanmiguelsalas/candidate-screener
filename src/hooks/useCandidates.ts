@@ -22,8 +22,9 @@ export function useCandidates(
   const fotosRef = useRef<Record<string, string>>({});
   const [fotos, setFotos] = useState<Record<string, string>>({});
 
-  // Separate cache for "Ver PDF" signed URLs (keyed by storage_path)
-  const pdfUrlRef = useRef<Record<string, string>>({});
+// Separate cache for "Ver PDF" signed URLs (keyed by storage_path)
+const pdfUrlRef = useRef<Record<string, string>>({});
+const thumbTsRef = useRef<Record<string, number>>({});
 
   // ── Fetch candidates ──────────────────────────────────────────────────────
   useEffect(() => {
@@ -61,27 +62,33 @@ export function useCandidates(
     return () => { cancelado = true; };
   }, [vacante, userId, refreshKey]);
 
-  // ── Generate signed thumbnail URLs (cached; never triggers from fotos state) ──
-  useEffect(() => {
-    let cancelado = false;
-    async function cargarFotos() {
-      const pendientes = candidatos.filter(
-        (c) => c.thumbnail_path && !fotosRef.current[c.id]
-      );
-      for (const c of pendientes) {
-        if (cancelado) break;
-        const { data } = await supabase.storage
-          .from("pdfs")
-          .createSignedUrl(c.thumbnail_path!, 3600);
-        if (data?.signedUrl && !cancelado) {
-          fotosRef.current = { ...fotosRef.current, [c.id]: data.signedUrl };
-          setFotos({ ...fotosRef.current });
-        }
+const URL_TTL_MS = 55 * 60 * 1000;
+
+// ── Generate signed thumbnail URLs (cached; never triggers from fotos state) ──
+useEffect(() => {
+  let cancelado = false;
+  async function cargarFotos() {
+    const pendientes = candidatos.filter(
+      (c) =>
+        c.thumbnail_path &&
+        (!fotosRef.current[c.id] ||
+          Date.now() - (thumbTsRef.current[c.id] ?? 0) > URL_TTL_MS)
+    );
+    for (const c of pendientes) {
+      if (cancelado) break;
+      const { data } = await supabase.storage
+        .from("pdfs")
+        .createSignedUrl(c.thumbnail_path!, 3600);
+      if (data?.signedUrl && !cancelado) {
+        fotosRef.current = { ...fotosRef.current, [c.id]: data.signedUrl };
+        thumbTsRef.current = { ...thumbTsRef.current, [c.id]: Date.now() };
+        setFotos({ ...fotosRef.current });
       }
     }
-    cargarFotos();
-    return () => { cancelado = true; };
-  }, [candidatos]);
+  }
+  cargarFotos();
+  return () => { cancelado = true; };
+}, [candidatos]);
 
   // ── Toggle selection (optimistic update + revert on error) ────────────────
   async function alternarSeleccion(c: DocumentRow) {
@@ -110,15 +117,19 @@ export function useCandidates(
       return;
     // Optimistic remove from list
     setCandidatos((prev) => prev.filter((d) => d.id !== c.id));
-    // Clean up cached URL
-    const nextFotos = { ...fotosRef.current };
-    delete nextFotos[c.id];
+  // Clean up cached URL
+  const nextFotos = { ...fotosRef.current };
+  delete nextFotos[c.id];
+  const nextTs = { ...thumbTsRef.current };
+  delete nextTs[c.id];
+  thumbTsRef.current = nextTs;
     fotosRef.current = nextFotos;
     setFotos(nextFotos);
 
-    await supabase.storage.from("pdfs").remove([c.storage_path]);
-    if (c.thumbnail_path) await supabase.storage.from("pdfs").remove([c.thumbnail_path]);
-    await supabase.from("documents").delete().eq("id", c.id);
+      await supabase.storage.from("pdfs").remove([c.storage_path]);
+      if (c.thumbnail_path) await supabase.storage.from("pdfs").remove([c.thumbnail_path]);
+      await supabase.from("documents").delete().eq("id", c.id);
+      await supabase.from("candidate_scores").delete().eq("candidate_id", c.id);
     onDelete?.(c.id);
   }
 

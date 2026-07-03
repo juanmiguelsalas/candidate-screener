@@ -75,11 +75,13 @@ export default function CandidateTable({
                     <div className="text-muted">{c.campos.telefono}</div>
                   )}
                 </td>
-                <td className="col-exp">
-                  {c.campos?.anios_experiencia != null
-                    ? `${c.campos.anios_experiencia} a.`
-                    : "—"}
-                </td>
+<td className="col-exp">
+{c.campos?.edad != null
+? `${c.campos.edad} a.`
+: c.campos?.anios_experiencia != null
+? `${c.campos.anios_experiencia} a.`
+: "—"}
+</td>
                 <td className="col-edu">{c.campos?.nivel_educativo || "—"}</td>
                 <td className="col-skills">
                   <div className="habilidades-tags">

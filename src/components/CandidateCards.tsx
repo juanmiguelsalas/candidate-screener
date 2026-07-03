@@ -110,14 +110,17 @@ export default function CandidateCards({
                 <p className="card-contacto">{c.campos.telefono}</p>
               )}
 
-              <div className="card-meta">
-                {c.campos?.anios_experiencia != null && (
-                  <span>{c.campos.anios_experiencia} años exp.</span>
-                )}
-                {c.campos?.nivel_educativo && (
-                  <span>{c.campos.nivel_educativo}</span>
-                )}
-              </div>
+<div className="card-meta">
+{c.campos?.edad != null && (
+<span>{c.campos.edad} años</span>
+)}
+{c.campos?.anios_experiencia != null && (
+<span>{c.campos.anios_experiencia} años exp.</span>
+)}
+{c.campos?.nivel_educativo && (
+<span>{c.campos.nivel_educativo}</span>
+)}
+</div>
 
               {habilidades.length > 0 && (
                 <div className="habilidades-tags">

@@ -95,15 +95,15 @@ Esquema esperado:
 {
   "nombre": "nombre completo del candidato o null",
   "email": "correo electrónico o null",
-  "telefono": "número de teléfono o null",
-  "anios_experiencia": <número entero de años totales de experiencia laboral, 0 si no hay>,
-  "nivel_educativo": "máximo nivel: Secundaria | Técnico | Grado/Licenciatura | Maestría | Doctorado | null",
+"telefono": "número de teléfono o null",
+"edad": <número entero de edad del candidato, o null>,
+"anios_experiencia": <número entero de años totales de experiencia laboral, 0 si no hay>,
+"nivel_educativo": "máximo nivel: Secundaria | Técnico | Grado/Licenciatura | Maestría | Doctorado | null",
   "habilidades": ["lista", "de", "habilidades", "técnicas", "y", "blandas"],
   "resumen": "resumen breve de 2-3 líneas sobre el perfil profesional del candidato"
 }
 
-IMPORTANTE: Evalúa ÚNICAMENTE datos profesionales (experiencia, habilidades, educación).
-NO extraigas ni menciones edad, género, apariencia, fotografía ni datos que puedan usarse con fines discriminatorios.
+IMPORTANTE: Extrae ÚNICAMENTE edad (como número entero) además de los datos profesionales. Evalúa también experiencia, habilidades, educación. NO extraigas ni menciones género, apariencia, fotografía ni otros datos personales no profesionales.
 
 CV:
 ${text.slice(0, TEXT_LIMIT)}`;
@@ -159,15 +159,16 @@ ${text.slice(0, TEXT_LIMIT)}`;
     ? habilidadesRaw.filter((h): h is string => typeof h === "string")
     : [];
 
-  const campos = {
-    nombre: toStr(parsed.nombre),
-    email: toStr(parsed.email),
-    telefono: toStr(parsed.telefono),
-    anios_experiencia: toNum(parsed.anios_experiencia),
-    nivel_educativo: toStr(parsed.nivel_educativo),
-    habilidades,
-    resumen: toStr(parsed.resumen),
-  };
+const campos = {
+nombre: toStr(parsed.nombre),
+email: toStr(parsed.email),
+telefono: toStr(parsed.telefono),
+edad: parsed.edad !== undefined && parsed.edad !== null ? toNum(parsed.edad) : null,
+anios_experiencia: toNum(parsed.anios_experiencia),
+nivel_educativo: toStr(parsed.nivel_educativo),
+habilidades,
+resumen: toStr(parsed.resumen),
+};
 
   // ── Update document in DB ─────────────────────────────────────────────────
     // Note: updated_at is handled automatically by the set_updated_at DB trigger.

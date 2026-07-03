@@ -1,3 +1,4 @@
+/// <reference types="https://deno.land/x/typescript-deno@v0.9.0/deno.d.ts" />
 // Supabase Edge Function — Deno runtime
 // Scores a candidate against a job profile using NVIDIA NIM API.
 // Upserts result into candidate_scores table.
