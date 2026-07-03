@@ -94,10 +94,14 @@ useEffect(() => {
         });
         if (error) throw error;
       } else {
-        const { error } = await supabase.auth.signUp({
-          email: authEmail,
-          password: authPassword,
-        });
+      const { error } = await supabase.auth.signUp({
+        email: authEmail,
+        password: authPassword,
+        options: {
+          emailRedirectTo:
+            typeof window !== 'undefined' ? window.location.origin : undefined,
+        },
+      });
         if (error) throw error;
         setAuthError("Revisa tu correo para confirmar la cuenta (o desactiva la confirmación en Supabase Auth → Settings).");
       }
