@@ -111,7 +111,7 @@ useEffect(() => {
   async function eliminar(c: DocumentRow) {
     if (
       !confirm(
-        `¿Eliminar a "${c.campos?.nombre || c.file_name}"? Esta acción no se puede deshacer.`
+        `Delete "${c.campos?.nombre || c.file_name}"? This action cannot be undone.`
       )
     )
       return;

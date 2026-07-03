@@ -34,7 +34,7 @@ export default function App() {
   const [soloSeleccionados, setSoloSeleccionados] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Vacantes
+  // Job Openings
   const [vacantes, setVacantes] = useState<JobProfileRow[]>([]);
   const [showNewVacante, setShowNewVacante] = useState(false);
   const [newVacanteTitulo, setNewVacanteTitulo] = useState("");
@@ -75,7 +75,7 @@ useEffect(() => {
     };
   } catch (err: unknown) {
     if (!cancelled) {
-      setAuthError(err instanceof Error ? err.message : "Error de configuración");
+      setAuthError(err instanceof Error ? err.message : "Configuration error");
       setAuthLoading(false);
     }
     return () => { cancelled = true; };
@@ -103,10 +103,10 @@ useEffect(() => {
         },
       });
         if (error) throw error;
-        setAuthError("Revisa tu correo para confirmar la cuenta (o desactiva la confirmación en Supabase Auth → Settings).");
+        setAuthError("Check your email to confirm your account (or disable email confirmation in Supabase Auth → Settings).");
       }
     } catch (err: unknown) {
-      setAuthError(err instanceof Error ? err.message : "Error de autenticación");
+      setAuthError(err instanceof Error ? err.message : "Authentication error");
     } finally {
       setAuthSubmitting(false);
     }
@@ -118,8 +118,8 @@ useEffect(() => {
     setVacantes([]);
   }
 
-  // ── Vacantes ────────────────────────────────────────────────────────────────
-  const cargarVacantes = useCallback(async () => {
+  // ── Job Openings ────────────────────────────────────────────────────────────────
+  const cargarJob Openings = useCallback(async () => {
     if (!session) return;
     setVacanteListError(null);
     const { data, error } = await supabase
@@ -127,25 +127,25 @@ useEffect(() => {
       .select("*")
       .order("created_at", { ascending: false });
     if (error) {
-      setVacanteListError("No se pudieron cargar las vacantes. Intenta de nuevo.");
+      setVacanteListError("Could not load job openings. Please try again.");
       return;
     }
     setVacantes(data ?? []);
   }, [session]);
 
-  useEffect(() => { cargarVacantes(); }, [cargarVacantes]);
+  useEffect(() => { cargarJob Openings(); }, [cargarJob Openings]);
 
   // Dynamic page title
   useEffect(() => {
-    document.title = vacante
-      ? `${vacante.titulo} — Screener de Candidatos`
-      : "Screener de Candidatos — IA para Reclutamiento";
+document.title = vacante
+? `${vacante.titulo} — Candidate Screener`
+: "Candidate Screener — AI-Powered Recruitment";
   }, [vacante]);
 
   async function handleCrearVacante(e: React.FormEvent) {
     e.preventDefault();
     if (!newVacanteTitulo.trim() || !newVacanteRequisitos.trim()) {
-      setVacanteError("Completa título y requisitos.");
+      setVacanteError("Please fill in title and requirements.");
       return;
     }
     setCreandoVacante(true);
@@ -169,7 +169,7 @@ useEffect(() => {
   }
 
   async function handleEliminarVacante(v: JobProfileRow) {
-    if (!confirm(`¿Eliminar la vacante "${v.titulo}"?`)) return;
+    if (!confirm(`Delete job opening "${v.titulo}"?`)) return;
     setDeletingVacanteId(v.id);
     // Optimistic removal
     setVacantes((prev) => prev.filter((x) => x.id !== v.id));
@@ -180,7 +180,7 @@ useEffect(() => {
       setVacantes((prev) => [v, ...prev].sort(
         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       ));
-      setVacanteListError(`No se pudo eliminar "${v.titulo}": ${error.message}`);
+      setVacanteListError(`Could not delete "${v.titulo}": ${error.message}`);
     }
     setDeletingVacanteId(null);
   }
@@ -190,7 +190,7 @@ useEffect(() => {
     if (!session) return;
     const pdfs = Array.from(files).filter((f) => f.type === "application/pdf");
     if (pdfs.length === 0) {
-      setUploadError("Solo se aceptan archivos PDF.");
+      setUploadError("Only PDF files are accepted.");
       return;
     }
     setUploading(true);
@@ -211,13 +211,13 @@ useEffect(() => {
       const storagePath = `${userId}/${uuid}.pdf`;
       const thumbPath = `${userId}/${uuid}_thumb.jpg`;
 
-      progress("Extrayendo texto…");
+      progress("Extracting text…");
       const text = await extractPdfText(fileBuffer);
 
-      progress("Generando miniatura…");
+      progress("Generating thumbnail…");
       const thumb = await generateThumbnail(fileBuffer);
 
-        progress("Subiendo PDF…");
+        progress("Uploading PDF…");
         const { error: upErr } = await supabase.storage
           .from("pdfs")
           .upload(storagePath, file, { contentType: "application/pdf" });
@@ -231,7 +231,7 @@ useEffect(() => {
           thumbnailPath = thumbPath;
         }
 
-        progress("Creando registro…");
+        progress("Creating record…");
         const { data: doc, error: insErr } = await supabase
           .from("documents")
           .insert({
@@ -245,7 +245,7 @@ useEffect(() => {
           .single();
         if (insErr) throw new Error(`DB insert: ${insErr.message}`);
 
-        progress("Analizando CV con IA…");
+        progress("Analyzing resume with AI…");
         const { error: fnErr } = await supabase.functions.invoke("classify-document", {
           body: { document_id: doc.id, text },
         });
@@ -258,8 +258,8 @@ useEffect(() => {
         await supabase.storage.from("pdfs").remove([storagePath, thumbPath].filter(Boolean));
       }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Error desconocido";
-        setUploadError(`Error con "${file.name}": ${msg}`);
+        const msg = err instanceof Error ? err.message : "Unknown error";
+        setUploadError(`Error with "${file.name}": ${msg}`);
       }
     }
 
@@ -328,7 +328,7 @@ useEffect(() => {
     setIsScoring(false);
     if (failedNames.length > 0) {
       setScoringError(
-        `${failedNames.length} candidato(s) no pudieron ser puntuados: ${failedNames.join(", ")}.`
+        `${failedNames.length} candidate(s) could not be scored: ${failedNames.join(", ")}.`
       );
     }
     setRefreshKey((k) => k + 1);
@@ -350,13 +350,13 @@ useEffect(() => {
         <div className="auth-card">
           <div className="auth-logo">
             <span className="auth-logo-icon">📋</span>
-            <h1>Screener de Candidatos</h1>
-            <p>Reclutamiento potenciado por IA</p>
+            <h1>Candidate Screener</h1>
+            <p>AI-Powered Recruitment</p>
           </div>
 
           <form className="auth-form" onSubmit={handleAuth} id="auth-form">
             <div className="form-group">
-              <label htmlFor="auth-email">Correo electrónico</label>
+              <label htmlFor="auth-email">Email Address</label>
               <input
                 id="auth-email"
                 type="email"
@@ -369,7 +369,7 @@ useEffect(() => {
             </div>
 
             <div className="form-group">
-              <label htmlFor="auth-password">Contraseña</label>
+              <label htmlFor="auth-password">Password</label>
               <input
                 id="auth-password"
                 type="password"
@@ -395,15 +395,15 @@ useEffect(() => {
               disabled={authSubmitting}
             >
               {authSubmitting
-                ? "Procesando…"
+                ? "Processing…"
                 : authMode === "login"
-                ? "Iniciar sesión"
-                : "Crear cuenta"}
+                ? "Sign In"
+                : "Sign Up"}
             </button>
           </form>
 
           <p className="auth-toggle">
-            {authMode === "login" ? "¿No tienes cuenta?" : "¿Ya tienes cuenta?"}{" "}
+            {authMode === "login" ? "Don't have an account?" : "Already have an account?"}{" "}
             <button
               id="auth-toggle-mode"
               className="link-btn"
@@ -412,7 +412,7 @@ useEffect(() => {
                 setAuthError(null);
               }}
             >
-              {authMode === "login" ? "Regístrate" : "Inicia sesión"}
+              {authMode === "login" ? "Sign Up" : "Sign In"}
             </button>
           </p>
         </div>
@@ -427,12 +427,12 @@ useEffect(() => {
       <header className="app-header">
         <div className="header-brand">
           <span className="header-icon">📋</span>
-          <span className="header-title">Screener de Candidatos</span>
+          <span className="header-title">Candidate Screener</span>
         </div>
         <div className="header-actions">
           <span className="header-user">{session.user.email}</span>
           <button id="logout-btn" className="btn btn-ghost" onClick={handleLogout}>
-            Salir
+            Sign Out
           </button>
         </div>
       </header>
@@ -442,7 +442,7 @@ useEffect(() => {
         <aside className="app-sidebar">
           {/* Upload zone */}
           <section className="sidebar-section">
-            <h2 className="sidebar-title">Subir CVs</h2>
+            <h2 className="sidebar-title">Upload Resumes</h2>
 
             <div
               id="upload-zone"
@@ -476,8 +476,8 @@ useEffect(() => {
               ) : (
                 <div className="upload-idle">
                   <span className="upload-icon">⬆</span>
-                  <p>Arrastra PDFs aquí</p>
-                  <p className="upload-sub">o haz clic para seleccionar</p>
+                  <p>Drop PDFs here</p>
+                  <p className="upload-sub">or click to select</p>
                 </div>
               )}
             </div>
@@ -487,16 +487,16 @@ useEffect(() => {
             )}
           </section>
 
-          {/* Vacantes */}
+          {/* Job Openings */}
           <section className="sidebar-section">
             <div className="sidebar-section-header">
-              <h2 className="sidebar-title">Vacantes</h2>
+              <h2 className="sidebar-title">Job Openings</h2>
               <button
                 id="nueva-vacante-btn"
                 className="btn btn-ghost btn-sm"
                 onClick={() => setShowNewVacante((v) => !v)}
               >
-                {showNewVacante ? "✕" : "+ Nueva"}
+                {showNewVacante ? "✕" : "+ New"}
               </button>
             </div>
 
@@ -505,14 +505,14 @@ useEffect(() => {
                 <input
                   id="vacante-titulo"
                   type="text"
-                  placeholder="Título del puesto"
+                  placeholder="Job title"
                   value={newVacanteTitulo}
                   onChange={(e) => setNewVacanteTitulo(e.target.value)}
                   required
                 />
                 <textarea
                   id="vacante-requisitos"
-                  placeholder="Requisitos: experiencia mínima, skills, educación…"
+                  placeholder="Requirements: minimum experience, skills, education…"
                   value={newVacanteRequisitos}
                   onChange={(e) => setNewVacanteRequisitos(e.target.value)}
                   rows={4}
@@ -525,7 +525,7 @@ useEffect(() => {
                   className="btn btn-primary btn-full"
                   disabled={creandoVacante}
                 >
-                  {creandoVacante ? "Creando…" : "Crear vacante"}
+                  {creandoVacante ? "Creating…" : "Create opening"}
                 </button>
               </form>
             )}
@@ -535,7 +535,7 @@ useEffect(() => {
             )}
 
             {vacantes.length === 0 ? (
-              <p className="sidebar-empty">No hay vacantes creadas aún.</p>
+              <p className="sidebar-empty">No job openings created yet.</p>
             ) : (
               <ul className="vacantes-list" id="vacantes-list">
                 {vacantes.map((v) => (
@@ -553,7 +553,7 @@ useEffect(() => {
                     <button
                       className="vacante-del"
                       onClick={() => handleEliminarVacante(v)}
-                      title="Eliminar vacante"
+                      title="Delete job opening"
                       disabled={deletingVacanteId === v.id}
                     >
                       {deletingVacanteId === v.id ? "…" : "✕"}
@@ -570,20 +570,20 @@ useEffect(() => {
           {/* Controls bar */}
           <div className="controls-bar">
             {/* View toggle */}
-            <div className="view-toggle" role="group" aria-label="Vista">
+            <div className="view-toggle" role="group" aria-label="View">
               <button
                 id="view-cards"
                 className={`toggle-btn ${view === "cards" ? "toggle-btn--active" : ""}`}
                 onClick={() => setView("cards")}
               >
-                ⊞ Tarjetas
+                ⊞ Cards
               </button>
               <button
                 id="view-table"
                 className={`toggle-btn ${view === "table" ? "toggle-btn--active" : ""}`}
                 onClick={() => setView("table")}
               >
-                ≡ Tabla
+                ≡ Table
               </button>
             </div>
 
@@ -593,7 +593,7 @@ useEffect(() => {
               className={`btn ${soloSeleccionados ? "btn-accent" : "btn-ghost"}`}
               onClick={() => setSoloSeleccionados((v) => !v)}
             >
-              {soloSeleccionados ? "★ Solo preseleccionados" : "☆ Todos los candidatos"}
+              {soloSeleccionados ? "★ Selected only" : "☆ All candidates"}
             </button>
 
             {/* Score button */}
@@ -605,7 +605,7 @@ useEffect(() => {
                   onClick={handleCalcularPuntajes}
                   disabled={isScoring}
                 >
-                  {isScoring ? "Calculando…" : `Puntuar para: ${vacante.titulo}`}
+                  {isScoring ? "Scoring…" : `Score for: ${vacante.titulo}`}
                 </button>
                 {scoringError && <p className="score-error">{scoringError}</p>}
               </div>

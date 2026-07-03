@@ -28,13 +28,13 @@ export default function CandidateCards({
   } =
     useCandidates(userId, refreshKey, vacante, soloSeleccionados, onDelete);
 
-  if (cargando) return <p className="estado-vacio">Cargando candidatos…</p>;
+  if (cargando) return <p className="estado-vacio">Loading candidates…</p>;
   if (candidatosOrdenados.length === 0) {
     return (
       <p className="estado-vacio">
-        {soloSeleccionados
-          ? "Aún no has preseleccionado a nadie."
-          : "Aún no hay CVs cargados. Sube tu primer PDF."}
+{soloSeleccionados
+      ? "No candidates selected yet."
+      : "No resumes uploaded yet. Upload your first PDF."}
       </p>
     );
   }
@@ -56,7 +56,7 @@ export default function CandidateCards({
               id={`star-${c.id}`}
               className="card-estrella"
               onClick={() => alternarSeleccion(c)}
-              title={c.seleccionado ? "Quitar de preseleccionados" : "Preseleccionar"}
+              title={c.seleccionado ? "Remove from selected" : "Select"}
             >
               {c.seleccionado ? "★" : "☆"}
             </button>
@@ -66,7 +66,7 @@ export default function CandidateCards({
               id={`delete-${c.id}`}
               className="card-eliminar"
               onClick={() => eliminar(c)}
-              title="Eliminar candidato"
+              title="Delete candidate"
             >
               ✕
             </button>
@@ -76,7 +76,7 @@ export default function CandidateCards({
               {fotos[c.id] ? (
                 <img
                   src={fotos[c.id]}
-                  alt={`Vista previa del CV de ${c.campos?.nombre || c.file_name}`}
+                  alt={`Resume preview of ${c.campos?.nombre || c.file_name}`}
                 />
               ) : (
                 <div className="card-foto-vacia">
@@ -112,10 +112,10 @@ export default function CandidateCards({
 
 <div className="card-meta">
 {c.campos?.edad != null && (
-<span>{c.campos.edad} años</span>
+<span>{c.campos.edad} yrs</span>
 )}
 {c.campos?.anios_experiencia != null && (
-<span>{c.campos.anios_experiencia} años exp.</span>
+<span>{c.campos.anios_experiencia} yrs exp.</span>
 )}
 {c.campos?.nivel_educativo && (
 <span>{c.campos.nivel_educativo}</span>
@@ -152,11 +152,11 @@ export default function CandidateCards({
 
               {/* Processing / error state */}
               {c.status === "processing" && (
-                <p className="card-procesando">Analizando CV con IA…</p>
+                <p className="card-procesando">Analyzing resume with AI…</p>
               )}
               {c.status === "error" && (
                 <p className="card-error" title={c.error_message ?? ""}>
-                  Error al analizar CV
+                  Error analyzing resume
                 </p>
               )}
 
@@ -169,7 +169,7 @@ export default function CandidateCards({
     window.open(url, "_blank", "noopener,noreferrer");
   }}
 >
-                Ver CV completo →
+                View full resume →
               </a>
             </div>
           </div>

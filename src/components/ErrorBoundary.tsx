@@ -34,8 +34,8 @@ export default class ErrorBoundary extends Component<Props, State> {
           <div className="auth-card" style={{ textAlign: "center", gap: "16px" }}>
             <div className="auth-logo">
               <span className="auth-logo-icon">⚠️</span>
-              <h1>Algo salió mal</h1>
-              <p>Ocurrió un error inesperado en la aplicación.</p>
+              <h1>Something went wrong</h1>
+              <p>An unexpected error occurred in the application.</p>
             </div>
             <p className="auth-error" style={{ marginTop: 8 }}>
               {this.state.message}
@@ -45,7 +45,7 @@ export default class ErrorBoundary extends Component<Props, State> {
               style={{ marginTop: 8 }}
               onClick={() => window.location.reload()}
             >
-              Recargar aplicación
+              Reload application
             </button>
           </div>
         </div>

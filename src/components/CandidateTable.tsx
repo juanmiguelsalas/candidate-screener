@@ -27,13 +27,13 @@ export default function CandidateTable({
   } =
     useCandidates(userId, refreshKey, vacante, soloSeleccionados, onDelete);
 
-  if (cargando) return <p className="estado-vacio">Cargando candidatos…</p>;
+  if (cargando) return <p className="estado-vacio">Loading candidates…</p>;
   if (candidatosOrdenados.length === 0) {
     return (
       <p className="estado-vacio">
-        {soloSeleccionados
-          ? "Aún no has preseleccionado a nadie."
-          : "Aún no hay CVs cargados. Sube tu primer PDF."}
+{soloSeleccionados
+        ? "No candidates selected yet."
+        : "No resumes uploaded yet. Upload your first PDF."}
       </p>
     );
   }
@@ -44,14 +44,14 @@ export default function CandidateTable({
         <thead>
           <tr>
             <th>#</th>
-            <th>Candidato</th>
-            <th>Contacto</th>
+            <th>Candidate</th>
+            <th>Contact</th>
             <th>Exp.</th>
-            <th>Educación</th>
-            <th>Habilidades</th>
-            {vacante && <th>Puntaje</th>}
-            <th>Estado</th>
-            <th title="Preseleccionar">★</th>
+            <th>Education</th>
+            <th>Skills</th>
+            {vacante && <th>Score</th>}
+            <th>Status</th>
+            <th title="Select">★</th>
             <th></th>
           </tr>
         </thead>
@@ -121,7 +121,7 @@ export default function CandidateTable({
                     id={`star-table-${c.id}`}
                     className="estrella-btn"
                     onClick={() => alternarSeleccion(c)}
-                    title={c.seleccionado ? "Quitar" : "Preseleccionar"}
+                    title={c.seleccionado ? "Deselect" : "Select"}
                   >
                     {c.seleccionado ? "★" : "☆"}
                   </button>
@@ -133,14 +133,14 @@ export default function CandidateTable({
           const url = await getSignedUrl(c.storage_path);
           window.open(url, "_blank", "noopener,noreferrer");
         }}
-        title="Ver CV"
+        title="View resume"
       >
                     Ver
                   </button>
                   <button
                     className="tabla-btn-del"
                     onClick={() => eliminar(c)}
-                    title="Eliminar"
+                    title="Delete"
                   >
                     ✕
                   </button>
