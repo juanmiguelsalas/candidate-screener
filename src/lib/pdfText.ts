@@ -44,7 +44,7 @@ export async function generateThumbnail(file: File): Promise<Blob | null> {
     canvas.height = viewport.height;
     const ctx = canvas.getContext('2d')!;
 
-    await page.render({ canvasContext: ctx as unknown as object, viewport }).promise;
+    await page.render({ canvasContext: ctx, viewport }).promise;
 
     return new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/jpeg', 0.8)
