@@ -99,28 +99,29 @@ export default function CandidateCards({
               )}
             </div>
 
-            {/* Body */}
-            <div className="card-body">
-              <h3>{c.campos?.nombre || c.file_name}</h3>
+{/* Body */}
+<div className="card-body">
+  <h3>{c.campos?.nombre || c.file_name}</h3>
 
-              {c.campos?.email && (
-                <p className="card-contacto">{c.campos.email}</p>
-              )}
-              {c.campos?.telefono && (
-                <p className="card-contacto">{c.campos.telefono}</p>
-              )}
+  {c.campos?.edad != null && (
+    <p className="card-contacto">{c.campos.edad} yrs</p>
+  )}
 
-<div className="card-meta">
-{c.campos?.edad != null && (
-<span>{c.campos.edad} yrs</span>
-)}
-{c.campos?.anios_experiencia != null && (
-<span>{c.campos.anios_experiencia} yrs exp.</span>
-)}
-{c.campos?.nivel_educativo && (
-<span>{c.campos.nivel_educativo}</span>
-)}
-</div>
+  {c.campos?.email && (
+    <p className="card-contacto">{c.campos.email}</p>
+  )}
+  {c.campos?.telefono && (
+    <p className="card-contacto">{c.campos.telefono}</p>
+  )}
+
+  <div className="card-meta">
+    {c.campos?.anios_experiencia != null && (
+      <span>{c.campos.anios_experiencia} yrs exp.</span>
+    )}
+    {c.campos?.nivel_educativo && (
+      <span>{c.campos.nivel_educativo}</span>
+    )}
+  </div>
 
               {habilidades.length > 0 && (
                 <div className="habilidades-tags">

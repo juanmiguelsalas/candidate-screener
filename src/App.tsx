@@ -119,7 +119,7 @@ useEffect(() => {
   }
 
   // ── Job Openings ────────────────────────────────────────────────────────────────
-  const cargarJob Openings = useCallback(async () => {
+  const cargarJobOpenings = useCallback(async () => {
     if (!session) return;
     setVacanteListError(null);
     const { data, error } = await supabase
@@ -133,7 +133,7 @@ useEffect(() => {
     setVacantes(data ?? []);
   }, [session]);
 
-  useEffect(() => { cargarJob Openings(); }, [cargarJob Openings]);
+  useEffect(() => { cargarJobOpenings(); }, [cargarJobOpenings]);
 
   // Dynamic page title
   useEffect(() => {
