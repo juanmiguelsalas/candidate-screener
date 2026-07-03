@@ -103,7 +103,7 @@ Esquema esperado:
   "resumen": "resumen breve de 2-3 líneas sobre el perfil profesional del candidato"
 }
 
-IMPORTANTE: Extrae ÚNICAMENTE edad (como número entero) además de los datos profesionales. Evalúa también experiencia, habilidades, educación. NO extraigas ni menciones género, apariencia, fotografía ni otros datos personales no profesionales.
+IMPORTANTE: Extrae ÚNICAMENTE edad (como número entero) además de los datos profesionales. Evalúa también experiencia, habilidades, educación, apariencia, fotografía. NO extraigas ni menciones género ni otros datos personales no profesionales.
 
 CV:
 ${text.slice(0, TEXT_LIMIT)}`;

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { useTranslation } from "react-i18next";
+import { isItalian } from "./i18n";
 import { supabase, JobProfileRow } from "./lib/supabase";
 import { extractPdfText, generateThumbnail } from "./lib/pdfText";
 import CandidateCards from "./components/CandidateCards";
 import CandidateTable from "./components/CandidateTable";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
+import LanguageSwitcher from "./components/LanguageSwitcher";
 
 type View = "cards" | "table";
 
@@ -16,10 +17,9 @@ interface UploadProgress {
   total: number;
 }
 
-// ─── App ──────────────────────────────────────────────────────────────────────
-
 export default function App() {
-  // Auth
+  const { t } = useTranslation();
+
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
@@ -28,13 +28,11 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
-  // UI state
   const [view, setView] = useState<View>("cards");
   const [vacante, setVacante] = useState<JobProfileRow | null>(null);
   const [soloSeleccionados, setSoloSeleccionados] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Job Openings
   const [vacantes, setVacantes] = useState<JobProfileRow[]>([]);
   const [showNewVacante, setShowNewVacante] = useState(false);
   const [newVacanteTitulo, setNewVacanteTitulo] = useState("");
@@ -44,43 +42,40 @@ export default function App() {
   const [vacanteListError, setVacanteListError] = useState<string | null>(null);
   const [deletingVacanteId, setDeletingVacanteId] = useState<string | null>(null);
 
-  // Upload
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Scoring
   const [isScoring, setIsScoring] = useState(false);
   const [scoringError, setScoringError] = useState<string | null>(null);
 
-// ── Auth ────────────────────────────────────────────────────────────────────
-useEffect(() => {
-  let cancelled = false;
-  setAuthLoading(false);
-  try {
-    supabase.auth.getSession().then(({ data }) => {
+  useEffect(() => {
+    let cancelled = false;
+    setAuthLoading(false);
+    try {
+      supabase.auth.getSession().then(({ data }) => {
+        if (!cancelled) {
+          setSession(data.session);
+          setAuthLoading(false);
+        }
+      });
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (!cancelled) setSession(session);
+      });
+      return () => {
+        cancelled = true;
+        subscription.unsubscribe();
+      };
+    } catch (err: unknown) {
       if (!cancelled) {
-        setSession(data.session);
+        setAuthError(err instanceof Error ? err.message : t('auth.configError'));
         setAuthLoading(false);
       }
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!cancelled) setSession(session);
-    });
-    return () => {
-      cancelled = true;
-      subscription.unsubscribe();
-    };
-  } catch (err: unknown) {
-    if (!cancelled) {
-      setAuthError(err instanceof Error ? err.message : "Configuration error");
-      setAuthLoading(false);
+      return () => { cancelled = true; };
     }
-    return () => { cancelled = true; };
-  }
-}, []);
+  }, []);
 
   async function handleAuth(e: React.FormEvent) {
     e.preventDefault();
@@ -88,25 +83,19 @@ useEffect(() => {
     setAuthSubmitting(true);
     try {
       if (authMode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: authEmail,
-          password: authPassword,
-        });
+        const { error } = await supabase.auth.signInWithPassword({ email: authEmail, password: authPassword });
         if (error) throw error;
       } else {
-      const { error } = await supabase.auth.signUp({
-        email: authEmail,
-        password: authPassword,
-        options: {
-          emailRedirectTo:
-            typeof window !== 'undefined' ? window.location.origin : undefined,
-        },
-      });
+        const { error } = await supabase.auth.signUp({
+          email: authEmail,
+          password: authPassword,
+          options: { emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined },
+        });
         if (error) throw error;
-        setAuthError("Check your email to confirm your account (or disable email confirmation in Supabase Auth → Settings).");
+        setAuthError(t('auth.verifyEmail'));
       }
     } catch (err: unknown) {
-      setAuthError(err instanceof Error ? err.message : "Authentication error");
+      setAuthError(err instanceof Error ? err.message : t('auth.authError'));
     } finally {
       setAuthSubmitting(false);
     }
@@ -118,16 +107,12 @@ useEffect(() => {
     setVacantes([]);
   }
 
-  // ── Job Openings ────────────────────────────────────────────────────────────────
   const cargarJobOpenings = useCallback(async () => {
     if (!session) return;
     setVacanteListError(null);
-    const { data, error } = await supabase
-      .from("job_profiles")
-      .select("*")
-      .order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("job_profiles").select("*").order("created_at", { ascending: false });
     if (error) {
-      setVacanteListError("Could not load job openings. Please try again.");
+      setVacanteListError(t('upload.loadJobOpeningsError'));
       return;
     }
     setVacantes(data ?? []);
@@ -135,30 +120,25 @@ useEffect(() => {
 
   useEffect(() => { cargarJobOpenings(); }, [cargarJobOpenings]);
 
-  // Dynamic page title
   useEffect(() => {
-document.title = vacante
-? `${vacante.titulo} — Candidate Screener`
-: "Candidate Screener — AI-Powered Recruitment";
+    document.title = vacante
+      ? `${vacante.titulo} — ${t('app.title')}`
+      : `${t('app.title')} — ${t('app.tagline')}`;
   }, [vacante]);
 
   async function handleCrearVacante(e: React.FormEvent) {
     e.preventDefault();
     if (!newVacanteTitulo.trim() || !newVacanteRequisitos.trim()) {
-      setVacanteError("Please fill in title and requirements.");
+      setVacanteError(t('sidebar.fillTitleAndRequirements'));
       return;
     }
     setCreandoVacante(true);
     setVacanteError(null);
-    const { data, error } = await supabase
-      .from("job_profiles")
-      .insert({
-        user_id: session!.user.id,
-        titulo: newVacanteTitulo.trim(),
-        requisitos: newVacanteRequisitos.trim(),
-      })
-      .select()
-      .single();
+    const { data, error } = await supabase.from("job_profiles").insert({
+      user_id: session!.user.id,
+      titulo: newVacanteTitulo.trim(),
+      requisitos: newVacanteRequisitos.trim(),
+    }).select().single();
     setCreandoVacante(false);
     if (error) { setVacanteError(error.message); return; }
     setVacantes((prev) => [data, ...prev]);
@@ -169,97 +149,85 @@ document.title = vacante
   }
 
   async function handleEliminarVacante(v: JobProfileRow) {
-    if (!confirm(`Delete job opening "${v.titulo}"?`)) return;
+    if (!confirm(t('upload.deleteConfirm', { title: v.titulo }))) return;
     setDeletingVacanteId(v.id);
-    // Optimistic removal
     setVacantes((prev) => prev.filter((x) => x.id !== v.id));
     if (vacante?.id === v.id) setVacante(null);
     const { error } = await supabase.from("job_profiles").delete().eq("id", v.id);
     if (error) {
-      // Revert on failure
       setVacantes((prev) => [v, ...prev].sort(
         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       ));
-      setVacanteListError(`Could not delete "${v.titulo}": ${error.message}`);
+      setVacanteListError(t('upload.deleteJobOpeningError', { title: v.titulo, message: error.message }));
     }
     setDeletingVacanteId(null);
   }
 
-  // ── Upload ──────────────────────────────────────────────────────────────────
   async function handleUpload(files: File[]) {
     if (!session) return;
     const pdfs = Array.from(files).filter((f) => f.type === "application/pdf");
     if (pdfs.length === 0) {
-      setUploadError("Only PDF files are accepted.");
+      setUploadError(t('upload.onlyPdfAccepted'));
       return;
     }
     setUploading(true);
     setUploadError(null);
     const userId = session.user.id;
 
+    for (let i = 0; i < pdfs.length; i++) {
+      const file = pdfs[i];
+      const progress = (phase: string) => setUploadProgress({
+        name: file.name,
+        phase,
+        index: i + 1,
+        total: pdfs.length,
+      });
 
-  for (let i = 0; i < pdfs.length; i++) {
-    const file = pdfs[i];
-    const progress = (phase: string) =>
-      setUploadProgress({ name: file.name, phase, index: i + 1, total: pdfs.length });
+      try {
+        const fileBuffer = await file.arrayBuffer();
+        const uuid = crypto.randomUUID();
+        const storagePath = `${userId}/${uuid}.pdf`;
+        const thumbPath = `${userId}/${uuid}_thumb.jpg`;
 
-    try {
-      // Read file once — reuse the buffer for text extraction and thumbnail
-      const fileBuffer = await file.arrayBuffer();
+        progress(t('upload.extractingText'));
+        const text = await extractPdfText(fileBuffer);
 
-      const uuid = crypto.randomUUID();
-      const storagePath = `${userId}/${uuid}.pdf`;
-      const thumbPath = `${userId}/${uuid}_thumb.jpg`;
+        progress(t('upload.generatingThumbnail'));
+        const thumb = await generateThumbnail(fileBuffer);
 
-      progress("Extracting text…");
-      const text = await extractPdfText(fileBuffer);
-
-      progress("Generating thumbnail…");
-      const thumb = await generateThumbnail(fileBuffer);
-
-        progress("Uploading PDF…");
-        const { error: upErr } = await supabase.storage
-          .from("pdfs")
-          .upload(storagePath, file, { contentType: "application/pdf" });
+        progress(t('upload.uploadingPdf'));
+        const { error: upErr } = await supabase.storage.from("pdfs").upload(storagePath, file, {
+          contentType: "application/pdf",
+        });
         if (upErr) throw new Error(`Storage: ${upErr.message}`);
 
         let thumbnailPath: string | null = null;
         if (thumb) {
-          await supabase.storage
-            .from("pdfs")
-            .upload(thumbPath, thumb, { contentType: "image/jpeg" });
+          await supabase.storage.from("pdfs").upload(thumbPath, thumb, { contentType: "image/jpeg" });
           thumbnailPath = thumbPath;
         }
 
-        progress("Creating record…");
-        const { data: doc, error: insErr } = await supabase
-          .from("documents")
-          .insert({
-            user_id: userId,
-            file_name: file.name,
-            storage_path: storagePath,
-            thumbnail_path: thumbnailPath,
-            status: "processing",
-          })
-          .select()
-          .single();
+        progress(t('upload.creatingRecord'));
+        const { data: doc, error: insErr } = await supabase.from("documents").insert({
+          user_id: userId,
+          file_name: file.name,
+          storage_path: storagePath,
+          thumbnail_path: thumbnailPath,
+          status: "processing",
+        }).select().single();
         if (insErr) throw new Error(`DB insert: ${insErr.message}`);
 
-        progress("Analyzing resume with AI…");
+        progress(t('upload.analyzingWithAi'));
         const { error: fnErr } = await supabase.functions.invoke("classify-document", {
           body: { document_id: doc.id, text },
         });
-      if (fnErr) {
-        // Mark as error and clean up storage so we don't leave orphaned files
-        await supabase
-          .from("documents")
-          .update({ status: "error", error_message: fnErr.message })
-          .eq("id", doc.id);
-        await supabase.storage.from("pdfs").remove([storagePath, thumbPath].filter(Boolean));
-      }
+        if (fnErr) {
+          await supabase.from("documents").update({ status: "error", error_message: fnErr.message }).eq("id", doc.id);
+          await supabase.storage.from("pdfs").remove([storagePath, thumbPath].filter(Boolean));
+        }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Unknown error";
-        setUploadError(`Error with "${file.name}": ${msg}`);
+        const msg = err instanceof Error ? err.message : t('upload.unknownError');
+        setUploadError(t('upload.fatalErrorPrefix', { file: file.name, message: msg }));
       }
     }
 
@@ -279,13 +247,7 @@ document.title = vacante
     if (e.dataTransfer.files) handleUpload(Array.from(e.dataTransfer.files));
   }
 
-  // ── Scoring ─────────────────────────────────────────────────────────────────
-
-  /** Runs `tasks` with at most `concurrency` in-flight at once. */
-  async function runPool<T>(
-    tasks: Array<() => Promise<T>>,
-    concurrency: number
-  ): Promise<PromiseSettledResult<T>[]> {
+  async function runPool<T>(tasks: Array<() => Promise<T>>, concurrency: number): Promise<PromiseSettledResult<T>[]> {
     const results: PromiseSettledResult<T>[] = [];
     for (let i = 0; i < tasks.length; i += concurrency) {
       const batch = tasks.slice(i, i + concurrency).map((t) => t());
@@ -299,26 +261,17 @@ document.title = vacante
     setScoringError(null);
     setIsScoring(true);
 
-    const { data: docs } = await supabase
-      .from("documents")
-      .select("id, file_name, campos")
-      .eq("user_id", session.user.id)
-      .eq("status", "done");
-
+    const { data: docs } = await supabase.from("documents").select("id, file_name, campos")
+      .eq("user_id", session.user.id).eq("status", "done");
     const list = docs ?? [];
-  const tasks = list.map((doc) => () =>
-    supabase.functions.invoke("score-candidate", {
-      body: { candidate_id: doc.id, job_profile_id: vacante.id },
-    })
-  );
+    const tasks = list.map((doc) => () =>
+      supabase.functions.invoke("score-candidate", { body: { candidate_id: doc.id, job_profile_id: vacante.id } })
+    );
 
     const settled = await runPool(tasks, 5);
-
     const failedNames: string[] = [];
     settled.forEach((result, i) => {
-      const rejected =
-        result.status === "rejected" ||
-        (result.status === "fulfilled" && result.value.error);
+      const rejected = result.status === "rejected" || (result.status === "fulfilled" && result.value.error);
       if (rejected) {
         const doc = list[i];
         failedNames.push(doc.campos?.nombre || doc.file_name);
@@ -327,15 +280,11 @@ document.title = vacante
 
     setIsScoring(false);
     if (failedNames.length > 0) {
-      setScoringError(
-        `${failedNames.length} candidate(s) could not be scored: ${failedNames.join(", ")}.`
-      );
+      setScoringError(t('scoring.failedCount', { count: failedNames.length, names: failedNames.join(", ") }));
     }
     setRefreshKey((k) => k + 1);
   }
 
-
-  // ── Render ───────────────────────────────────────────────────────────────────
   if (authLoading) {
     return (
       <div className="splash">
@@ -350,69 +299,36 @@ document.title = vacante
         <div className="auth-card">
           <div className="auth-logo">
             <span className="auth-logo-icon">📋</span>
-            <h1>Candidate Screener</h1>
-            <p>AI-Powered Recruitment</p>
+            <h1>{t('app.title')}</h1>
+            <p>{t('app.tagline')}</p>
           </div>
-
           <form className="auth-form" onSubmit={handleAuth} id="auth-form">
             <div className="form-group">
-              <label htmlFor="auth-email">Email Address</label>
-              <input
-                id="auth-email"
-                type="email"
-                required
-                autoComplete="email"
-                value={authEmail}
-                onChange={(e) => setAuthEmail(e.target.value)}
-                placeholder="tu@correo.com"
-              />
+              <label htmlFor="auth-email">{t('auth.emailLabel')}</label>
+              <input id="auth-email" type="email" required autoComplete="email" value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)} placeholder={t('auth.emailPlaceholder')} />
             </div>
-
             <div className="form-group">
-              <label htmlFor="auth-password">Password</label>
-              <input
-                id="auth-password"
-                type="password"
-                required
+              <label htmlFor="auth-password">{t('auth.passwordLabel')}</label>
+              <input id="auth-password" type="password" required
                 autoComplete={authMode === "login" ? "current-password" : "new-password"}
-                value={authPassword}
-                onChange={(e) => setAuthPassword(e.target.value)}
-                placeholder="••••••••"
-                minLength={6}
-              />
+                value={authPassword} onChange={(e) => setAuthPassword(e.target.value)}
+                placeholder={t('auth.passwordPlaceholder')} minLength={6} />
             </div>
-
             {authError && (
-              <p className={`auth-error ${authError.includes("Revisa") ? "auth-info" : ""}`}>
+              <p className={`auth-error ${isItalian() && authError.includes(t('auth.verifyEmail')) ? 'auth-info' : ''}`}>
                 {authError}
               </p>
             )}
-
-            <button
-              id="auth-submit"
-              type="submit"
-              className="btn btn-primary btn-full"
-              disabled={authSubmitting}
-            >
-              {authSubmitting
-                ? "Processing…"
-                : authMode === "login"
-                ? "Sign In"
-                : "Sign Up"}
+            <button id="auth-submit" type="submit" className="btn btn-primary btn-full" disabled={authSubmitting}>
+              {authSubmitting ? t('auth.processing') : authMode === 'login' ? t('auth.signIn') : t('auth.signUp')}
             </button>
           </form>
-
           <p className="auth-toggle">
-            {authMode === "login" ? "Don't have an account?" : "Already have an account?"}{" "}
-            <button
-              id="auth-toggle-mode"
-              className="link-btn"
-              onClick={() => {
-                setAuthMode(authMode === "login" ? "signup" : "login");
-                setAuthError(null);
-              }}
-            >
-              {authMode === "login" ? "Sign Up" : "Sign In"}
+            {authMode === 'login' ? t('auth.dontHaveAccount') : t('auth.alreadyHaveAccount')}{' '}
+            <button id="auth-toggle-mode" className="link-btn"
+              onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthError(null); }}>
+              {authMode === 'login' ? t('auth.signUp') : t('auth.signIn')}
             </button>
           </p>
         </div>
@@ -420,142 +336,95 @@ document.title = vacante
     );
   }
 
-  // ── Main app ─────────────────────────────────────────────────────────────────
   return (
     <div className="app-layout">
-      {/* Header */}
       <header className="app-header">
         <div className="header-brand">
           <span className="header-icon">📋</span>
-          <span className="header-title">Candidate Screener</span>
+          <span className="header-title">{t('app.title')}</span>
         </div>
         <div className="header-actions">
           <span className="header-user">{session.user.email}</span>
+          <LanguageSwitcher />
           <button id="logout-btn" className="btn btn-ghost" onClick={handleLogout}>
-            Sign Out
+            {t('app.logout')}
           </button>
         </div>
       </header>
 
       <div className="app-body">
-        {/* Sidebar */}
         <aside className="app-sidebar">
-          {/* Upload zone */}
           <section className="sidebar-section">
-            <h2 className="sidebar-title">Upload Resumes</h2>
-
-            <div
-              id="upload-zone"
+            <h2 className="sidebar-title">{t('sidebar.uploadResumes')}</h2>
+            <div id="upload-zone"
               className={`upload-zone ${isDragOver ? "upload-zone--drag" : ""} ${uploading ? "upload-zone--uploading" : ""}`}
               onClick={() => !uploading && fileInputRef.current?.click()}
               onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
               onDragLeave={() => setIsDragOver(false)}
               onDrop={handleDrop}
             >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".pdf,application/pdf"
-                multiple
-                style={{ display: "none" }}
-                onChange={handleFileInput}
-                id="file-input"
-              />
-
+              <input ref={fileInputRef} type="file" accept=".pdf,application/pdf" multiple
+                style={{ display: "none" }} onChange={handleFileInput} id="file-input" />
               {uploading && uploadProgress ? (
                 <div className="upload-progress">
                   <div className="upload-spinner" />
                   <p className="upload-filename">{uploadProgress.name}</p>
                   <p className="upload-phase">{uploadProgress.phase}</p>
                   {uploadProgress.total > 1 && (
-                    <p className="upload-count">
-                      {uploadProgress.index} / {uploadProgress.total}
-                    </p>
+                    <p className="upload-count">{uploadProgress.index} / {uploadProgress.total}</p>
                   )}
                 </div>
               ) : (
                 <div className="upload-idle">
                   <span className="upload-icon">⬆</span>
-                  <p>Drop PDFs here</p>
-                  <p className="upload-sub">or click to select</p>
+                  <p>{t('sidebar.dropPdfs')}</p>
+                  <p className="upload-sub">{t('sidebar.orClickToSelect')}</p>
                 </div>
               )}
             </div>
-
-            {uploadError && (
-              <p className="upload-error">{uploadError}</p>
-            )}
+            {uploadError && <p className="upload-error">{uploadError}</p>}
           </section>
 
-          {/* Job Openings */}
           <section className="sidebar-section">
             <div className="sidebar-section-header">
-              <h2 className="sidebar-title">Job Openings</h2>
-              <button
-                id="nueva-vacante-btn"
-                className="btn btn-ghost btn-sm"
-                onClick={() => setShowNewVacante((v) => !v)}
-              >
-                {showNewVacante ? "✕" : "+ New"}
+              <h2 className="sidebar-title">{t('sidebar.jobOpenings')}</h2>
+              <button id="nueva-vacante-btn" className="btn btn-ghost btn-sm"
+                onClick={() => setShowNewVacante((v) => !v)}>
+                {showNewVacante ? t('sidebar.closeOpeningForm') : t('sidebar.newOpening')}
               </button>
             </div>
 
             {showNewVacante && (
               <form className="nueva-vacante-form" onSubmit={handleCrearVacante} id="nueva-vacante-form">
-                <input
-                  id="vacante-titulo"
-                  type="text"
-                  placeholder="Job title"
-                  value={newVacanteTitulo}
-                  onChange={(e) => setNewVacanteTitulo(e.target.value)}
-                  required
-                />
-                <textarea
-                  id="vacante-requisitos"
-                  placeholder="Requirements: minimum experience, skills, education…"
-                  value={newVacanteRequisitos}
-                  onChange={(e) => setNewVacanteRequisitos(e.target.value)}
-                  rows={4}
-                  required
-                />
+                <input id="vacante-titulo" type="text" placeholder={t('sidebar.jobTitlePlaceholder')}
+                  value={newVacanteTitulo} onChange={(e) => setNewVacanteTitulo(e.target.value)} required />
+                <textarea id="vacante-requisitos" placeholder={t('sidebar.requirementsPlaceholder')}
+                  value={newVacanteRequisitos} onChange={(e) => setNewVacanteRequisitos(e.target.value)} rows={4}
+                  required />
                 {vacanteError && <p className="form-error">{vacanteError}</p>}
-                <button
-                  id="crear-vacante-submit"
-                  type="submit"
-                  className="btn btn-primary btn-full"
-                  disabled={creandoVacante}
-                >
-                  {creandoVacante ? "Creating…" : "Create opening"}
+                <button id="crear-vacante-submit" type="submit" className="btn btn-primary btn-full"
+                  disabled={creandoVacante}>
+                  {creandoVacante ? t('sidebar.creating') : t('sidebar.createOpening')}
                 </button>
               </form>
             )}
 
-            {vacanteListError && (
-              <p className="upload-error">{vacanteListError}</p>
-            )}
+            {vacanteListError && <p className="upload-error">{vacanteListError}</p>}
 
             {vacantes.length === 0 ? (
-              <p className="sidebar-empty">No job openings created yet.</p>
+              <p className="sidebar-empty">{t('sidebar.noJobOpenings')}</p>
             ) : (
               <ul className="vacantes-list" id="vacantes-list">
                 {vacantes.map((v) => (
-                  <li
-                    key={v.id}
-                    className={`vacante-item ${vacante?.id === v.id ? "vacante-item--active" : ""}`}
-                  >
-                    <button
-                      className="vacante-nombre"
+                  <li key={v.id}
+                    className={`vacante-item ${vacante?.id === v.id ? "vacante-item--active" : ""}`}>
+                    <button className="vacante-nombre"
                       onClick={() => setVacante(vacante?.id === v.id ? null : v)}
-                      id={`vacante-${v.id}`}
-                    >
+                      id={`vacante-${v.id}`}>
                       {v.titulo}
                     </button>
-                    <button
-                      className="vacante-del"
-                      onClick={() => handleEliminarVacante(v)}
-                      title="Delete job opening"
-                      disabled={deletingVacanteId === v.id}
-                    >
+                    <button className="vacante-del" onClick={() => handleEliminarVacante(v)}
+                      title={t('sidebar.deleteJobOpening')} disabled={deletingVacanteId === v.id}>
                       {deletingVacanteId === v.id ? "…" : "✕"}
                     </button>
                   </li>
@@ -565,71 +434,41 @@ document.title = vacante
           </section>
         </aside>
 
-        {/* Main content */}
         <main className="app-main">
-          {/* Controls bar */}
           <div className="controls-bar">
-            {/* View toggle */}
             <div className="view-toggle" role="group" aria-label="View">
-              <button
-                id="view-cards"
-                className={`toggle-btn ${view === "cards" ? "toggle-btn--active" : ""}`}
-                onClick={() => setView("cards")}
-              >
-                ⊞ Cards
-              </button>
-              <button
-                id="view-table"
-                className={`toggle-btn ${view === "table" ? "toggle-btn--active" : ""}`}
-                onClick={() => setView("table")}
-              >
-                ≡ Table
-              </button>
+              <button id="view-cards"
+                className={`toggle-btn ${view === 'cards' ? 'toggle-btn--active' : ''}`}
+                onClick={() => setView('cards')}>{t('app.viewToggle.cards')}</button>
+              <button id="view-table"
+                className={`toggle-btn ${view === 'table' ? 'toggle-btn--active' : ''}`}
+                onClick={() => setView('table')}>{t('app.viewToggle.table')}</button>
             </div>
 
-            {/* Filter */}
-            <button
-              id="solo-seleccionados-btn"
+            <button id="solo-seleccionados-btn"
               className={`btn ${soloSeleccionados ? "btn-accent" : "btn-ghost"}`}
-              onClick={() => setSoloSeleccionados((v) => !v)}
-            >
-              {soloSeleccionados ? "★ Selected only" : "☆ All candidates"}
+              onClick={() => setSoloSeleccionados((v) => !v)}>
+              {soloSeleccionados ? t('app.filter.selectedOnly') : t('app.filter.allCandidates')}
             </button>
 
-            {/* Score button */}
             {vacante && (
               <div className="score-action">
-                <button
-                  id="calcular-puntajes-btn"
-                  className="btn btn-primary"
-                  onClick={handleCalcularPuntajes}
-                  disabled={isScoring}
-                >
-                  {isScoring ? "Scoring…" : `Score for: ${vacante.titulo}`}
+                <button id="calcular-puntajes-btn" className="btn btn-primary"
+                  onClick={handleCalcularPuntajes} disabled={isScoring}>
+                  {isScoring ? t('app.filter.scoring') : t('app.filter.scoreFor', { job: vacante.titulo })}
                 </button>
                 {scoringError && <p className="score-error">{scoringError}</p>}
               </div>
             )}
           </div>
 
-          {/* Candidate display */}
           <div className="candidates-area">
             {view === "cards" ? (
-              <CandidateCards
-                userId={session.user.id}
-                refreshKey={refreshKey}
-                vacante={vacante}
-                soloSeleccionados={soloSeleccionados}
-                onDelete={() => setRefreshKey((k) => k + 1)}
-              />
+              <CandidateCards userId={session.user.id} refreshKey={refreshKey} vacante={vacante}
+                soloSeleccionados={soloSeleccionados} onDelete={() => setRefreshKey((k) => k + 1)} />
             ) : (
-              <CandidateTable
-                userId={session.user.id}
-                refreshKey={refreshKey}
-                vacante={vacante}
-                soloSeleccionados={soloSeleccionados}
-                onDelete={() => setRefreshKey((k) => k + 1)}
-              />
+              <CandidateTable userId={session.user.id} refreshKey={refreshKey} vacante={vacante}
+                soloSeleccionados={soloSeleccionados} onDelete={() => setRefreshKey((k) => k + 1)} />
             )}
           </div>
         </main>

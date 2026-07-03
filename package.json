@@ -7,14 +7,16 @@
     "dev": "vite",
     "build": "node node_modules/typescript/bin/tsc && node node_modules/vite/bin/vite.js build",
     "preview": "vite preview",
-  "postinstall": "node scripts/setup-pdf-worker.cjs"
+    "postinstall": "node scripts/setup-pdf-worker.cjs"
   },
-
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
+    "i18next": "^26.3.4",
+    "i18next-browser-languagedetector": "^8.2.1",
     "pdfjs-dist": "^4.6.82",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "react-i18next": "^17.0.8"
   },
   "devDependencies": {
     "@types/react": "^18.3.5",

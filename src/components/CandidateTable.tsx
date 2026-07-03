@@ -1,4 +1,5 @@
 import { JobProfileRow } from "../lib/supabase";
+import { useTranslation } from "react-i18next";
 import { useCandidates } from "../hooks/useCandidates";
 import { nivelPuntaje } from "../lib/scoring";
 
@@ -10,13 +11,8 @@ interface Props {
   onDelete?: (id: string) => void;
 }
 
-export default function CandidateTable({
-  userId,
-  refreshKey,
-  vacante,
-  soloSeleccionados,
-  onDelete,
-}: Props) {
+export default function CandidateTable({ userId, refreshKey, vacante, soloSeleccionados, onDelete, }: Props) {
+  const { t } = useTranslation();
   const {
     cargando,
     candidatosOrdenados,
@@ -24,16 +20,15 @@ export default function CandidateTable({
     alternarSeleccion,
     eliminar,
     getSignedUrl,
-  } =
-    useCandidates(userId, refreshKey, vacante, soloSeleccionados, onDelete);
+  } = useCandidates(userId, refreshKey, vacante, soloSeleccionados, onDelete);
 
-  if (cargando) return <p className="estado-vacio">Loading candidates…</p>;
+  if (cargando) return <p className="estado-vacio">{t('candidates.loading')}</p>;
   if (candidatosOrdenados.length === 0) {
     return (
       <p className="estado-vacio">
-{soloSeleccionados
-        ? "No candidates selected yet."
-        : "No resumes uploaded yet. Upload your first PDF."}
+        {soloSeleccionados
+          ? t('candidates.noSelectedYet')
+          : t('candidates.noResumesUploaded')}
       </p>
     );
   }
@@ -44,14 +39,14 @@ export default function CandidateTable({
         <thead>
           <tr>
             <th>#</th>
-            <th>Candidate</th>
-            <th>Contact</th>
-            <th>Exp.</th>
-            <th>Education</th>
-            <th>Skills</th>
-            {vacante && <th>Score</th>}
-            <th>Status</th>
-            <th title="Select">★</th>
+        <th>{t('candidates.tableHeaders.candidate')}</th>
+        <th>{t('candidates.tableHeaders.contact')}</th>
+        <th>{t('candidates.tableHeaders.experience')}</th>
+        <th>{t('candidates.tableHeaders.education')}</th>
+        <th>{t('candidates.tableHeaders.skills')}</th>
+        {vacante && <th>{t('candidates.tableHeaders.score')}</th>}
+        <th>{t('candidates.tableHeaders.status')}</th>
+        <th title={t('candidates.tableHeaders.selectColumn')}>★</th>
             <th></th>
           </tr>
         </thead>
@@ -75,13 +70,11 @@ export default function CandidateTable({
                     <div className="text-muted">{c.campos.telefono}</div>
                   )}
                 </td>
-<td className="col-exp">
-{c.campos?.edad != null
-? `${c.campos.edad} a.`
-: c.campos?.anios_experiencia != null
-? `${c.campos.anios_experiencia} a.`
-: "—"}
-</td>
+    <td className="col-exp">{c.campos?.edad != null
+      ? `${c.campos.edad} yrs`
+      : c.campos?.anios_experiencia != null
+        ? `${c.campos.anios_experiencia} yrs`
+        : "—"}</td>
                 <td className="col-edu">{c.campos?.nivel_educativo || "—"}</td>
                 <td className="col-skills">
                   <div className="habilidades-tags">
@@ -121,7 +114,7 @@ export default function CandidateTable({
                     id={`star-table-${c.id}`}
                     className="estrella-btn"
                     onClick={() => alternarSeleccion(c)}
-                    title={c.seleccionado ? "Deselect" : "Select"}
+                    title={c.seleccionado ? t('candidates.deselect') : t('candidates.select')}
                   >
                     {c.seleccionado ? "★" : "☆"}
                   </button>
@@ -129,19 +122,19 @@ export default function CandidateTable({
                 <td className="col-actions">
 <button
         className="tabla-btn-ver"
-        onClick={async () => {
-          const url = await getSignedUrl(c.storage_path);
-          window.open(url, "_blank", "noopener,noreferrer");
-        }}
-        title="View resume"
-      >
-                    Ver
+          onClick={async () => {
+            const url = await getSignedUrl(c.storage_path);
+            window.open(url, "_blank", "noopener,noreferrer");
+          }}
+          title={t('candidates.viewResume')}
+        >
+          {t('candidates.viewResume')}
                   </button>
                   <button
                     className="tabla-btn-del"
-                    onClick={() => eliminar(c)}
-                    title="Delete"
-                  >
+        onClick={() => eliminar(c)}
+        title={t('candidates.deleteCandidate')}
+      >
                     ✕
                   </button>
                 </td>

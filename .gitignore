@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+dist/
+
+# Editor
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Locked temp file (TS server holds it open)
+src/i18n/useTranslation.ts
