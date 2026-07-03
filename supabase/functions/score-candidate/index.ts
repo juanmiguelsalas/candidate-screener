@@ -2,7 +2,7 @@
 // Scores a candidate against a job profile using NVIDIA NIM API.
 // Upserts result into candidate_scores table.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "@supabase/supabase-js";
 
 const allowedOrigin = Deno.env.get("ALLOWED_ORIGIN");
 if (!allowedOrigin) throw new Error("ALLOWED_ORIGIN is required");

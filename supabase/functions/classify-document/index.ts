@@ -1,7 +1,7 @@
 // Supabase Edge Function — Deno runtime
 // Extracts structured candidate data from CV text using NVIDIA NIM API.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "@supabase/supabase-js";
 
 const allowedOrigin = Deno.env.get("ALLOWED_ORIGIN");
 if (!allowedOrigin) throw new Error("ALLOWED_ORIGIN is required");
