@@ -1,3 +1,4 @@
+/// <reference types="https://deno.land/x/deno/cli/tsc/dts/lib.deno.ns.d.ts" />
 // Supabase Edge Function — Deno runtime
 // Extracts structured candidate data from CV text using NVIDIA NIM API.
 
