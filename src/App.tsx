@@ -7,6 +7,23 @@ import CandidateTable from "./components/CandidateTable";
 
 type View = "cards" | "table";
 
+function LogoIcon({ size = 56 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="56" height="56" rx="14" fill="url(#logo-grad)" />
+      <text x="50%" y="54%" dominantBaseline="middle" textAnchor="middle"
+        fontFamily="Inter, system-ui, sans-serif" fontWeight="800" fontSize="22" fill="#fff"
+        letterSpacing="-0.5">CS</text>
+      <defs>
+        <linearGradient id="logo-grad" x1="0" y1="0" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#818cf8" />
+          <stop offset="1" stopColor="#6366f1" />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
+}
+
 interface UploadProgress {
   name: string;
   phase: string;
@@ -312,9 +329,9 @@ export default function App() {
       <div className="auth-screen">
         <div className="auth-card">
           <div className="auth-logo">
-            <span className="auth-logo-icon">📋</span>
+            <span className="auth-logo-icon"><LogoIcon size={56} /></span>
             <h1>Candidate Screener</h1>
-            <p>AI-Powered Recruitment</p>
+            <p>Upload resumes. Let AI do the screening.</p>
           </div>
           <form className="auth-form" onSubmit={handleAuth} id="auth-form">
             <div className="form-group">
@@ -352,11 +369,14 @@ export default function App() {
     <div className="app-layout">
       <header className="app-header">
         <div className="header-brand">
-          <span className="header-icon">📋</span>
+          <span className="header-icon"><LogoIcon size={28} /></span>
           <span className="header-title">Candidate Screener</span>
         </div>
         <div className="header-actions">
-          <span className="header-user">{session.user.email}</span>
+          <div className="header-user-badge">
+            <span className="header-avatar">{session.user.email?.charAt(0) ?? '?'}</span>
+            <span className="header-user">{session.user.email}</span>
+          </div>
           <button id="logout-btn" className="btn btn-ghost" onClick={handleLogout}>
             Sign Out
           </button>

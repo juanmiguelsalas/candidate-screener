@@ -23,11 +23,17 @@ export default function CandidateTable({ userId, refreshKey, jobOpening, selecte
   if (loading) return <p className="empty-state">Loading candidates…</p>;
   if (sortedCandidates.length === 0) {
     return (
-      <p className="empty-state">
-        {selectedOnly
-          ? "No candidates selected yet."
-          : "No resumes uploaded yet. Upload your first PDF."}
-      </p>
+      <div className="empty-state">
+        <span className="empty-state-icon">{selectedOnly ? "⭐" : "📄"}</span>
+        <span className="empty-state-title">
+          {selectedOnly ? "No candidates selected yet" : "No resumes uploaded yet"}
+        </span>
+        <span className="empty-state-sub">
+          {selectedOnly
+            ? "Star candidates from the main view to see them here."
+            : "Drop your first PDF in the upload area to get started."}
+        </span>
+      </div>
     );
   }
 

@@ -30,11 +30,17 @@ export default function CandidateCards({
   if (loading) return <p className="empty-state">Loading candidates…</p>;
   if (sortedCandidates.length === 0) {
     return (
-      <p className="empty-state">
-        {selectedOnly
-          ? "No candidates selected yet."
-          : "No resumes uploaded yet. Upload your first PDF."}
-      </p>
+      <div className="empty-state">
+        <span className="empty-state-icon">{selectedOnly ? "⭐" : "📄"}</span>
+        <span className="empty-state-title">
+          {selectedOnly ? "No candidates selected yet" : "No resumes uploaded yet"}
+        </span>
+        <span className="empty-state-sub">
+          {selectedOnly
+            ? "Star candidates from the main view to see them here."
+            : "Drop your first PDF in the upload area to get started."}
+        </span>
+      </div>
     );
   }
 
@@ -96,16 +102,17 @@ export default function CandidateCards({
             <div className="card-body">
               <h3>{c.campos?.fullName || c.file_name}</h3>
 
-              {c.campos?.age != null && (
-                <p className="card-contact">{c.campos.age} yrs</p>
-              )}
-
-              {c.campos?.email && (
-                <p className="card-contact">{c.campos.email}</p>
-              )}
-              {c.campos?.phone && (
-                <p className="card-contact">{c.campos.phone}</p>
-              )}
+              <div className="card-contact-group">
+                {c.campos?.age != null && (
+                  <p className="card-contact">{c.campos.age} yrs</p>
+                )}
+                {c.campos?.email && (
+                  <p className="card-contact">✉ {c.campos.email}</p>
+                )}
+                {c.campos?.phone && (
+                  <p className="card-contact">☎ {c.campos.phone}</p>
+                )}
+              </div>
 
               <div className="card-meta">
                 {c.campos?.yearsExperience != null && (
@@ -132,14 +139,17 @@ export default function CandidateCards({
               )}
 
               {score?.status === "done" && (
-                <div className="card-score-detalle">
-                  {score.strengths && (
-                    <p className="strengths">✓ {score.strengths}</p>
-                  )}
-                  {score.flags && score.flags.toLowerCase() !== "none" && (
-                    <p className="flags">⚠ {score.flags}</p>
-                  )}
-                </div>
+                <>
+                  <hr className="card-divider" />
+                  <div className="card-score-detalle">
+                    {score.strengths && (
+                      <p className="strengths">✓ {score.strengths}</p>
+                    )}
+                    {score.flags && score.flags.toLowerCase() !== "none" && (
+                      <p className="flags">⚠ {score.flags}</p>
+                    )}
+                  </div>
+                </>
               )}
 
               {c.status === "processing" && (
@@ -151,17 +161,19 @@ export default function CandidateCards({
                 </p>
               )}
 
-              <a
-                className="card-ver-pdf"
-                href="#"
-                onClick={async (e) => {
-                  e.preventDefault();
-                  const url = await getSignedUrl(c.storage_path);
-                  window.open(url, "_blank", "noopener,noreferrer");
-                }}
-              >
-                View full resume →
-              </a>
+              <div className="card-footer">
+                <a
+                  className="card-ver-pdf"
+                  href="#"
+                  onClick={async (e) => {
+                    e.preventDefault();
+                    const url = await getSignedUrl(c.storage_path);
+                    window.open(url, "_blank", "noopener,noreferrer");
+                  }}
+                >
+                  View full resume →
+                </a>
+              </div>
             </div>
           </div>
         );
