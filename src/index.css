@@ -801,7 +801,7 @@ input, textarea, select { font-family: inherit; }
 .col-num  { width: 40px;  color: var(--text-subtle); text-align: center; }
 .col-name { min-width: 160px; max-width: 240px; }
 .col-name strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.col-contacto { min-width: 160px; font-size: 12px; color: var(--text-muted); }
+.col-contact { min-width: 160px; font-size: 12px; color: var(--text-muted); }
 .col-exp  { width: 60px;  white-space: nowrap; text-align: center; }
 .col-edu  { min-width: 120px; color: var(--text-muted); }
 .col-skills { min-width: 180px; }

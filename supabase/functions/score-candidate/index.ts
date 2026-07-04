@@ -223,10 +223,10 @@ let result: { score?: number; strengths?: string; flags?: string; reasoning?: st
         job_profile_id,
     status: "error",
     error_message: message,
-    score: null,
-    strengths: null,
-    flags: null,
-    reasoning: null,
+    puntaje: null,
+    fortalezas: null,
+    alertas: null,
+    justificacion: null,
       },
       { onConflict: "candidate_id,job_profile_id" }
     );

@@ -171,7 +171,7 @@ ${text.slice(0, TEXT_LIMIT)}`;
     fullName: toStr(parsed.fullName),
     email: toStr(parsed.email),
     phone: toStr(parsed.phone),
-    age: parsed.age !== undefined && parsed.age !== null ? toNum(parsed.age) : null,
+    age: toNumOrNull(parsed.age),
     yearsExperience: toNumOrNull(parsed.yearsExperience),
     educationLevel: toStr(parsed.educationLevel),
     skills: habilidades,
