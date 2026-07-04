@@ -88,27 +88,34 @@ Deno.serve(async (req: Request) => {
     if (truncated) {
       console.warn(`[classify-document] CV text truncated from ${text.length} to ${TEXT_LIMIT} chars for document ${document_id}`);
     }
+    console.log(`[classify-document] Document ${document_id} — text length: ${text.length} chars. Preview: "${text.slice(0, 500)}"`);
 
-  const prompt = `Extract the following fields from the CV as a JSON object. Reply ONLY with the pure JSON, no additional text, no code blocks, no explanations.
+  const systemMessage = `You are a professional CV/resume data extraction assistant. Your ONLY job is to read CV text and output a complete JSON object with ALL the requested fields. You must ALWAYS populate every field — use your best judgment to infer values from context when not explicitly stated. Never return empty or partial results. Output raw JSON only, no markdown, no code fences, no explanation.`;
 
-Expected schema:
+  const prompt = `Analyze the following CV/resume text carefully and extract ALL of the following fields into a JSON object.
+
+You MUST return a JSON object with exactly these keys. Do NOT skip any field. If a value is not explicitly stated, make your best inference from context (e.g., infer years of experience from work history dates, infer education level from mentioned degrees, extract ALL skills mentioned anywhere in the CV).
+
+Required JSON schema:
 {
-  "fullName": "candidate's full name or null",
-  "email": "email address or null",
-  "phone": "phone number or null",
-  "age": 25,
-  "yearsExperience": 5,
-  "educationLevel": "highest level: High School | Technical | Bachelor's | Master's | Doctorate | null",
-  "skills": ["list", "of", "hard", "and", "soft", "skills"],
-  "summary": "brief 2-3 line summary of the candidate's professional profile"
+  "fullName": "string — the candidate's full name",
+  "email": "string or null — email address",
+  "phone": "string or null — phone number",
+  "age": number or null — age in years (calculate from birth date, or estimate from graduation year / work history),
+  "yearsExperience": number — total years of professional experience (calculate from earliest job start date to present, or estimate from the CV context; use 0 if fresh graduate),
+  "educationLevel": "string — one of: High School | Technical | Bachelor's | Master's | Doctorate | null",
+  "skills": ["array of strings — ALL technical skills, tools, programming languages, frameworks, soft skills, certifications, and competencies mentioned anywhere in the CV"],
+  "summary": "string — a 2-3 sentence professional summary of the candidate highlighting their main expertise, industry, and career level"
 }
 
-Instructions:
-- Calculate the candidate's age (in years) from the birth date if it appears in the CV; if there is no birth date, estimate the age based on graduation year or work experience.
-- Also extract work experience, skills, education level, and a professional summary.
-- Do NOT extract or mention gender or other non-professional personal data.
+IMPORTANT RULES:
+1. "skills" must contain EVERY skill, tool, technology, language, framework, and competency mentioned in the CV. Look in job descriptions, education, certifications, and summary sections. This should typically have 5-20 items.
+2. "yearsExperience" — count from the earliest work start date to today (${new Date().getFullYear()}). If only graduation year is available, estimate from there.
+3. "educationLevel" — map the highest degree: PhD/Doctorado → "Doctorate", MBA/Master/Maestría → "Master's", Licenciatura/Bachelor/BSc/BA/Ingeniería → "Bachelor's", Técnico/Associate/Diplomado → "Technical", Bachillerato/High School → "High School".
+4. "summary" — write a concise professional profile summary even if the CV doesn't have one explicitly.
+5. Return ONLY the JSON object. No markdown, no backticks, no extra text.
 
-CV:
+CV TEXT:
 ${text.slice(0, TEXT_LIMIT)}`;
 
     const nvidiaRes = await fetch(
@@ -121,7 +128,10 @@ ${text.slice(0, TEXT_LIMIT)}`;
         },
         body: JSON.stringify({
           model,
-          messages: [{ role: "user", content: prompt }],
+          messages: [
+            { role: "system", content: systemMessage },
+            { role: "user", content: prompt },
+          ],
           temperature: 0.1,
           max_tokens: 1024,
         }),
@@ -133,12 +143,16 @@ ${text.slice(0, TEXT_LIMIT)}`;
       throw new Error(`NVIDIA API error ${nvidiaRes.status}: ${errText}`);
     }
 
-    const nvidiaData = await nvidiaRes.json();
+     const nvidiaData = await nvidiaRes.json();
     const raw: string = nvidiaData.choices?.[0]?.message?.content ?? "{}";
+
+    // ── Diagnostic logging ──────────────────────────────────────────────────
+    console.log(`[classify-document] Document ${document_id} — raw AI response (first 2000 chars):`, raw.slice(0, 2000));
 
     // Parse the JSON blob from the response (model sometimes wraps in ```json)
   const jsonMatch = raw.match(/\{[\s\S]*\}/);
   if (!jsonMatch) {
+    console.error(`[classify-document] No JSON found in AI response for ${document_id}. Full response:`, raw);
     throw new Error("AI response could not be parsed — no JSON object found");
   }
 
@@ -146,8 +160,11 @@ ${text.slice(0, TEXT_LIMIT)}`;
   try {
     parsed = JSON.parse(jsonMatch[0]);
   } catch {
+    console.error(`[classify-document] Invalid JSON for ${document_id}. Matched text:`, jsonMatch[0].slice(0, 1000));
     throw new Error("AI response could not be parsed — invalid JSON");
   }
+
+  console.log(`[classify-document] Parsed keys for ${document_id}:`, Object.keys(parsed));
 
   // ── Schema validation and normalization ──────────────────────────────────
   const toStr = (v: unknown): string | null =>
@@ -177,6 +194,8 @@ ${text.slice(0, TEXT_LIMIT)}`;
     skills: habilidades,
     summary: toStr(parsed.summary),
   };
+
+  console.log(`[classify-document] Final campos for ${document_id}:`, JSON.stringify(campos));
 
   // ── Update document in DB ─────────────────────────────────────────────────
     // Note: updated_at is handled automatically by the set_updated_at DB trigger.
