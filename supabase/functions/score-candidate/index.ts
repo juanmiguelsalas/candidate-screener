@@ -21,10 +21,12 @@ Deno.serve(async (req: Request) => {
   // Parse body early so candidate_id is available in the catch block
   let candidate_id = "";
   let job_profile_id = "";
+  let force = false;
   try {
     const body = await req.json();
     candidate_id = body.candidate_id ?? "";
     job_profile_id = body.job_profile_id ?? "";
+    force = body.force === true;
   } catch {
     return new Response(
       JSON.stringify({ error: "Invalid JSON body" }),
@@ -82,7 +84,7 @@ Deno.serve(async (req: Request) => {
 
     if (!doc?.campos) throw new Error("Candidate has no extracted data yet (status may not be 'done')");
 
-  // ── Concurrency guard: refuse to re-process an in-flight or done score ───
+  // ── Concurrency guard ────────────────────────────────────────────────────
   const { data: existingScore } = await supabase
     .from("candidate_scores")
     .select("status, puntaje")
@@ -97,12 +99,13 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-if (existingScore && existingScore.status === "done" && existingScore.puntaje != null) {
-  return new Response(
-    JSON.stringify({ score: existingScore.puntaje, cached: true }),
-    { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-  );
-}
+  // Return cached score unless force re-score was requested
+  if (!force && existingScore && existingScore.status === "done" && existingScore.puntaje != null) {
+    return new Response(
+      JSON.stringify({ score: existingScore.puntaje, cached: true }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
 
   // Mark as processing (or reset if it was error)
   await supabase.from("candidate_scores").upsert(

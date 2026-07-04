@@ -45,6 +45,29 @@ export type CamposCV = {
   summary?: string | null;
 };
 
+export type PipelineStage =
+  | 'new'
+  | 'reviewed'
+  | 'phone_screen'
+  | 'interview'
+  | 'offer'
+  | 'hired'
+  | 'rejected';
+
+export const PIPELINE_STAGES: { value: PipelineStage; label: string; color: string }[] = [
+  { value: 'new',          label: 'New',          color: '#94a3b8' },
+  { value: 'reviewed',     label: 'Reviewed',     color: '#818cf8' },
+  { value: 'phone_screen', label: 'Phone Screen', color: '#f59e0b' },
+  { value: 'interview',    label: 'Interview',    color: '#3b82f6' },
+  { value: 'offer',        label: 'Offer',        color: '#8b5cf6' },
+  { value: 'hired',        label: 'Hired',        color: '#10b981' },
+  { value: 'rejected',     label: 'Rejected',     color: '#ef4444' },
+];
+
+export function getStageMeta(stage: PipelineStage) {
+  return PIPELINE_STAGES.find((s) => s.value === stage) ?? PIPELINE_STAGES[0];
+}
+
 export type DocumentRow = {
   id: string;
   user_id: string;
@@ -54,6 +77,7 @@ export type DocumentRow = {
   status: 'pending' | 'processing' | 'done' | 'error';
   campos: CamposCV | null;
   selected: boolean;
+  stage: PipelineStage;
   error_message: string | null;
   created_at: string;
   updated_at: string;
@@ -78,5 +102,13 @@ export type CandidateScoreRow = {
   reasoning: string | null;
   status: 'pending' | 'processing' | 'done' | 'error';
   error_message: string | null;
+  created_at: string;
+};
+
+export type CandidateNoteRow = {
+  id: string;
+  user_id: string;
+  candidate_id: string;
+  content: string;
   created_at: string;
 };

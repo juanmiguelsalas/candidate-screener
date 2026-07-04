@@ -1,6 +1,8 @@
-import { JobProfileRow } from "../lib/supabase";
-import { useCandidates } from "../hooks/useCandidates";
+import { useState } from "react";
+import { JobProfileRow, DocumentRow, getStageMeta } from "../lib/supabase";
+import { useCandidates, CandidateFilters, EMPTY_FILTERS, SortField, SortDir } from "../hooks/useCandidates";
 import { getScoreLevel } from "../lib/scoring";
+import CandidateDetailModal from "./CandidateDetailModal";
 
 interface Props {
   userId: string;
@@ -8,6 +10,9 @@ interface Props {
   jobOpening: JobProfileRow | null;
   selectedOnly: boolean;
   onDelete?: (id: string) => void;
+  filters?: CandidateFilters;
+  sortField?: SortField;
+  sortDir?: SortDir;
 }
 
 export default function CandidateCards({
@@ -16,16 +21,27 @@ export default function CandidateCards({
   jobOpening,
   selectedOnly,
   onDelete,
+  filters = EMPTY_FILTERS,
+  sortField = "date",
+  sortDir = "desc",
 }: Props) {
   const {
     loading,
     sortedCandidates,
     scores,
     photos,
+    notes,
+    noteCounts,
     toggleSelection,
+    updateStage,
+    fetchNotes,
+    addNote,
+    deleteNote,
     remove,
     getSignedUrl,
-  } = useCandidates(userId, refreshKey, jobOpening, selectedOnly, onDelete);
+  } = useCandidates(userId, refreshKey, jobOpening, selectedOnly, onDelete, filters, sortField, sortDir);
+
+  const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
 
   if (loading) return <p className="empty-state">Loading candidates…</p>;
   if (sortedCandidates.length === 0) {
@@ -44,140 +60,189 @@ export default function CandidateCards({
     );
   }
 
+  async function handleViewPdf(storagePath: string) {
+    const url = await getSignedUrl(storagePath);
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+
   return (
-    <div className="cards-grid">
-      {sortedCandidates.map((c) => {
-        const score = jobOpening ? scores[c.id] : null;
-        const skills = c.campos?.skills ?? [];
-        const extraSkillsCount = skills.length > 6 ? skills.length - 6 : 0;
+    <>
+      <div className="cards-grid">
+        {sortedCandidates.map((c) => {
+          const score = jobOpening ? scores[c.id] : null;
+          const skills = c.campos?.skills ?? [];
+          const extraSkillsCount = skills.length > 6 ? skills.length - 6 : 0;
+          const stageMeta = getStageMeta(c.stage);
+          const noteCount = noteCounts[c.id] ?? 0;
 
-        return (
-          <div
-            key={c.id}
-            className={`candidate-card ${c.selected ? "candidate-card--sel" : ""}`}
-          >
-            <button
-              id={`star-${c.id}`}
-              className="card-star"
-              onClick={() => toggleSelection(c)}
-              title={c.selected ? "Remove from selected" : "Select"}
+          return (
+            <div
+              key={c.id}
+              className={`candidate-card ${c.selected ? "candidate-card--sel" : ""}`}
             >
-              {c.selected ? "★" : "☆"}
-            </button>
+              <button
+                id={`star-${c.id}`}
+                className="card-star"
+                onClick={() => toggleSelection(c)}
+                title={c.selected ? "Remove from selected" : "Select"}
+              >
+                {c.selected ? "★" : "☆"}
+              </button>
 
-            <button
-              id={`delete-${c.id}`}
-              className="card-eliminar"
-              onClick={() => remove(c)}
-              title="Delete candidate"
-            >
-              ✕
-            </button>
+              <button
+                id={`delete-${c.id}`}
+                className="card-eliminar"
+                onClick={() => remove(c)}
+                title="Delete candidate"
+              >
+                ✕
+              </button>
 
-            <div className="card-photo">
-              {photos[c.id] ? (
-                <img
-                  src={photos[c.id]}
-                  alt={`Resume preview of ${c.campos?.fullName || c.file_name}`}
-                />
-              ) : (
-                <div className="card-photo-empty">
-                  <span>CV</span>
-                </div>
-              )}
-
-              {score?.status === "done" && score.score !== null && (
-                <span className={`card-score score--${getScoreLevel(score.score)}`}>
-                  {score.score}
-                </span>
-              )}
-              {score?.status === "processing" && (
-                <span className="card-score score--processing">…</span>
-              )}
-              {c.status !== "done" && (
-                <span className={`card-status-dot status--${c.status}`} title={c.status} />
-              )}
-            </div>
-
-            <div className="card-body">
-              <h3>{c.campos?.fullName || c.file_name}</h3>
-
-              <div className="card-contact-group">
-                {c.campos?.age != null && (
-                  <p className="card-contact">{c.campos.age} yrs</p>
-                )}
-                {c.campos?.email && (
-                  <p className="card-contact">✉ {c.campos.email}</p>
-                )}
-                {c.campos?.phone && (
-                  <p className="card-contact">☎ {c.campos.phone}</p>
-                )}
-              </div>
-
-              <div className="card-meta">
-                {c.campos?.yearsExperience != null && (
-                  <span>{c.campos.yearsExperience} yrs exp.</span>
-                )}
-                {c.campos?.educationLevel && (
-                  <span>{c.campos.educationLevel}</span>
-                )}
-              </div>
-
-              {skills.length > 0 && (
-                <div className="habilidades-tags">
-                  {skills.slice(0, 6).map((h, i) => (
-                    <span key={`${h}-${i}`} className="skill-tag">{h}</span>
-                  ))}
-                  {extraSkillsCount > 0 && (
-                    <span className="skill-tag skill-tag--extra">+{extraSkillsCount}</span>
-                  )}
-                </div>
-              )}
-
-              {c.campos?.summary && (
-                <p className="resume-summary">{c.campos.summary}</p>
-              )}
-
-              {score?.status === "done" && (
-                <>
-                  <hr className="card-divider" />
-                  <div className="card-score-detalle">
-                    {score.strengths && (
-                      <p className="strengths">✓ {score.strengths}</p>
-                    )}
-                    {score.flags && score.flags.toLowerCase() !== "none" && (
-                      <p className="flags">⚠ {score.flags}</p>
-                    )}
+              <div
+                className="card-photo"
+                onClick={() => setDetailCandidate(c)}
+                style={{ cursor: "pointer" }}
+                title="View details"
+              >
+                {photos[c.id] ? (
+                  <img
+                    src={photos[c.id]}
+                    alt={`Resume preview of ${c.campos?.fullName || c.file_name}`}
+                  />
+                ) : (
+                  <div className="card-photo-empty">
+                    <span>CV</span>
                   </div>
-                </>
-              )}
+                )}
 
-              {c.status === "processing" && (
-                <p className="card-procesando">Analyzing resume with AI…</p>
-              )}
-              {c.status === "error" && (
-                <p className="card-error" title={c.error_message ?? ""}>
-                  Error analyzing resume
-                </p>
-              )}
+                {score?.status === "done" && score.score !== null && (
+                  <span className={`card-score score--${getScoreLevel(score.score)}`}>
+                    {score.score}
+                  </span>
+                )}
+                {score?.status === "processing" && (
+                  <span className="card-score score--processing">…</span>
+                )}
+                {c.status !== "done" && (
+                  <span className={`card-status-dot status--${c.status}`} title={c.status} />
+                )}
+              </div>
 
-              <div className="card-footer">
-                <a
-                  className="card-ver-pdf"
-                  href="#"
-                  onClick={async (e) => {
-                    e.preventDefault();
-                    const url = await getSignedUrl(c.storage_path);
-                    window.open(url, "_blank", "noopener,noreferrer");
+              <div className="card-body" onClick={() => setDetailCandidate(c)} style={{ cursor: "pointer" }}>
+                <h3>{c.campos?.fullName || c.file_name}</h3>
+
+                {/* Stage badge */}
+                <span
+                  className="stage-badge"
+                  style={{
+                    color: stageMeta.color,
+                    borderColor: stageMeta.color,
+                    background: `${stageMeta.color}18`,
                   }}
                 >
-                  View full resume →
-                </a>
+                  {stageMeta.label}
+                </span>
+
+                <div className="card-contact-group">
+                  {c.campos?.age != null && (
+                    <p className="card-contact">{c.campos.age} yrs</p>
+                  )}
+                  {c.campos?.email && (
+                    <p className="card-contact">✉ {c.campos.email}</p>
+                  )}
+                  {c.campos?.phone && (
+                    <p className="card-contact">☎ {c.campos.phone}</p>
+                  )}
+                </div>
+
+                <div className="card-meta">
+                  {c.campos?.yearsExperience != null && (
+                    <span>{c.campos.yearsExperience} yrs exp.</span>
+                  )}
+                  {c.campos?.educationLevel && (
+                    <span>{c.campos.educationLevel}</span>
+                  )}
+                </div>
+
+                {skills.length > 0 && (
+                  <div className="habilidades-tags">
+                    {skills.slice(0, 6).map((h, i) => (
+                      <span key={`${h}-${i}`} className="skill-tag">{h}</span>
+                    ))}
+                    {extraSkillsCount > 0 && (
+                      <span className="skill-tag skill-tag--extra">+{extraSkillsCount}</span>
+                    )}
+                  </div>
+                )}
+
+                {c.campos?.summary && (
+                  <p className="resume-summary">{c.campos.summary}</p>
+                )}
+
+                {score?.status === "done" && (
+                  <>
+                    <hr className="card-divider" />
+                    <div className="card-score-detalle">
+                      {score.strengths && (
+                        <p className="strengths">✓ {score.strengths}</p>
+                      )}
+                      {score.flags && score.flags.toLowerCase() !== "none" && (
+                        <p className="flags">⚠ {score.flags}</p>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {c.status === "processing" && (
+                  <p className="card-procesando">Analyzing resume with AI…</p>
+                )}
+                {c.status === "error" && (
+                  <p className="card-error" title={c.error_message ?? ""}>
+                    Error analyzing resume
+                  </p>
+                )}
+
+                <div className="card-footer">
+                  <a
+                    className="card-ver-pdf"
+                    href="#"
+                    onClick={async (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleViewPdf(c.storage_path);
+                    }}
+                  >
+                    View full resume →
+                  </a>
+                  {noteCount > 0 && (
+                    <span className="card-note-count" title={`${noteCount} note(s)`}>
+                      📝 {noteCount}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        );
-      })}
-    </div>
+          );
+        })}
+      </div>
+
+      {detailCandidate && (
+        <CandidateDetailModal
+          candidate={detailCandidate}
+          score={jobOpening ? scores[detailCandidate.id] ?? null : null}
+          photoUrl={photos[detailCandidate.id] ?? null}
+          notes={notes[detailCandidate.id] ?? []}
+          onClose={() => setDetailCandidate(null)}
+          onStageChange={(id, stage) => {
+            updateStage(id, stage);
+            setDetailCandidate((prev) => prev ? { ...prev, stage } : null);
+          }}
+          onAddNote={addNote}
+          onDeleteNote={deleteNote}
+          onViewPdf={handleViewPdf}
+          onFetchNotes={fetchNotes}
+        />
+      )}
+    </>
   );
 }

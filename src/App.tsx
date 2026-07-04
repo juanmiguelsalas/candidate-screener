@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, JobProfileRow } from "./lib/supabase";
 import { extractPdfText, generateThumbnail, ObjectError } from "./lib/pdfText";
+import { exportCandidatesCsv } from "./lib/exportCsv";
 import CandidateCards from "./components/CandidateCards";
 import CandidateTable from "./components/CandidateTable";
+import FilterBar from "./components/FilterBar";
+import { CandidateFilters, EMPTY_FILTERS, SortField, SortDir } from "./hooks/useCandidates";
 
 type View = "cards" | "table";
 
@@ -55,6 +58,12 @@ export default function App() {
   const [jobListError, setJobListError] = useState<string | null>(null);
   const [deletingJobId, setDeletingJobId] = useState<string | null>(null);
 
+  const [editingJobId, setEditingJobId] = useState<string | null>(null);
+  const [editJobTitle, setEditJobTitle] = useState("");
+  const [editJobRequirements, setEditJobRequirements] = useState("");
+  const [savingJob, setSavingJob] = useState(false);
+  const [editJobError, setEditJobError] = useState<string | null>(null);
+
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -63,6 +72,21 @@ export default function App() {
 
   const [isScoring, setIsScoring] = useState(false);
   const [scoringError, setScoringError] = useState<string | null>(null);
+
+  // Filter & sort state
+  const [filters, setFilters] = useState<CandidateFilters>(EMPTY_FILTERS);
+  const [sortField, setSortField] = useState<SortField>("date");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [showFilters, setShowFilters] = useState(false);
+
+  function handleSort(field: SortField) {
+    if (sortField === field) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortField(field);
+      setSortDir("desc");
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -173,6 +197,34 @@ export default function App() {
       setJobListError(`Could not delete "${v.titulo}": ${error.message}`);
     }
     setDeletingJobId(null);
+  }
+
+  function startEditJob(v: JobProfileRow) {
+    setEditingJobId(v.id);
+    setEditJobTitle(v.titulo);
+    setEditJobRequirements(v.requisitos);
+    setEditJobError(null);
+    setShowNewJobOpeningForm(false);
+  }
+
+  async function handleSaveEditJob(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingJobId || !editJobTitle.trim() || !editJobRequirements.trim()) {
+      setEditJobError("Please fill in title and requirements.");
+      return;
+    }
+    setSavingJob(true);
+    setEditJobError(null);
+    const { data, error } = await supabase.from("job_profiles")
+      .update({ titulo: editJobTitle.trim(), requisitos: editJobRequirements.trim() })
+      .eq("id", editingJobId)
+      .select()
+      .single();
+    setSavingJob(false);
+    if (error) { setEditJobError(error.message); return; }
+    setJobOpenings((prev) => prev.map((j) => (j.id === editingJobId ? data : j)));
+    if (jobOpening?.id === editingJobId) setJobOpening(data);
+    setEditingJobId(null);
   }
 
   async function handleUpload(files: File[]) {
@@ -286,7 +338,7 @@ export default function App() {
     return results;
   }
 
-  async function handleCalculateScores() {
+  async function handleCalculateScores(force = false) {
     if (!jobOpening || !session) return;
     setScoringError(null);
     setIsScoring(true);
@@ -296,7 +348,7 @@ export default function App() {
     const list = docs ?? [];
     const tasks = list.map((doc) => () =>
       supabase.functions.invoke("score-candidate", {
-        body: { candidate_id: doc.id, job_profile_id: jobOpening.id },
+        body: { candidate_id: doc.id, job_profile_id: jobOpening.id, force },
       })
     );
 
@@ -461,15 +513,42 @@ export default function App() {
                 {jobOpenings.map((v) => (
                   <li key={v.id}
                     className={`job-item ${jobOpening?.id === v.id ? "job-item--active" : ""}`}>
-                    <button className="job-title"
-                      onClick={() => setJobOpening(jobOpening?.id === v.id ? null : v)}
-                      id={`job-${v.id}`}>
-                      {v.titulo}
-                    </button>
-                    <button className="job-delete" onClick={() => handleDeleteJob(v)}
-                      title="Delete job opening" disabled={deletingJobId === v.id}>
-                      {deletingJobId === v.id ? "…" : "✕"}
-                    </button>
+                    {editingJobId === v.id ? (
+                      <form className="job-edit-form" onSubmit={handleSaveEditJob}>
+                        <input type="text" value={editJobTitle}
+                          onChange={(e) => setEditJobTitle(e.target.value)}
+                          placeholder="Job title" required />
+                        <textarea value={editJobRequirements}
+                          onChange={(e) => setEditJobRequirements(e.target.value)}
+                          placeholder="Requirements" rows={3} required />
+                        {editJobError && <p className="form-error">{editJobError}</p>}
+                        <div className="job-edit-actions">
+                          <button type="submit" className="btn btn-primary btn-sm" disabled={savingJob}>
+                            {savingJob ? "Saving…" : "Save"}
+                          </button>
+                          <button type="button" className="btn btn-ghost btn-sm"
+                            onClick={() => setEditingJobId(null)}>Cancel</button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <button className="job-title"
+                          onClick={() => setJobOpening(jobOpening?.id === v.id ? null : v)}
+                          id={`job-${v.id}`}>
+                          {v.titulo}
+                        </button>
+                        <div className="job-item-actions">
+                          <button className="job-edit" onClick={() => startEditJob(v)}
+                            title="Edit job opening">
+                            ✎
+                          </button>
+                          <button className="job-delete" onClick={() => handleDeleteJob(v)}
+                            title="Delete job opening" disabled={deletingJobId === v.id}>
+                            {deletingJobId === v.id ? "…" : "✕"}
+                          </button>
+                        </div>
+                      </>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -494,24 +573,94 @@ export default function App() {
               {selectedOnly ? "★ Selected only" : "☆ All candidates"}
             </button>
 
+            <button
+              className={`btn ${showFilters ? "btn-accent" : "btn-ghost"}`}
+              onClick={() => setShowFilters((v) => !v)}
+              title="Toggle filters"
+            >
+              {showFilters ? "▼ Filters" : "▶ Filters"}
+            </button>
+
+            <button
+              id="export-csv-btn"
+              className="btn btn-ghost"
+              onClick={() => {
+                // We need the sorted/filtered candidates from the hook.
+                // Since App doesn't directly have them, we trigger via a ref callback.
+                // For simplicity, we'll fetch and export here.
+                (async () => {
+                  const { data: docs } = await supabase.from("documents")
+                    .select("id, file_name, campos, stage, seleccionado")
+                    .eq("user_id", session.user.id)
+                    .order("created_at", { ascending: false });
+                  const mapped = (docs ?? []).map((r: Record<string, unknown>) => ({
+                    ...r,
+                    selected: !!r.seleccionado,
+                    stage: r.stage || "new",
+                  })) as import("./lib/supabase").DocumentRow[];
+
+                  let scoreMap: Record<string, import("./lib/supabase").CandidateScoreRow> = {};
+                  if (jobOpening) {
+                    const { data: scoreData } = await supabase.from("candidate_scores")
+                      .select("*")
+                      .eq("job_profile_id", jobOpening.id);
+                    (scoreData ?? []).forEach((s: Record<string, unknown>) => {
+                      scoreMap[s.candidate_id as string] = {
+                        id: s.id as string,
+                        user_id: s.user_id as string,
+                        candidate_id: s.candidate_id as string,
+                        job_profile_id: s.job_profile_id as string,
+                        score: s.puntaje as number | null,
+                        strengths: s.fortalezas as string | null,
+                        flags: s.alertas as string | null,
+                        reasoning: s.justificacion as string | null,
+                        status: s.status as 'done',
+                        error_message: s.error_message as string | null,
+                        created_at: s.created_at as string,
+                      };
+                    });
+                  }
+                  exportCandidatesCsv(mapped, scoreMap, jobOpening?.titulo ?? null);
+                })();
+              }}
+              title="Download CSV of current candidates"
+            >
+              ⬇ Export CSV
+            </button>
+
             {jobOpening && (
               <div className="score-action">
                 <button id="calculate-scores-btn" className="btn btn-primary"
-                  onClick={handleCalculateScores} disabled={isScoring}>
+                  onClick={() => handleCalculateScores(false)} disabled={isScoring}>
                   {isScoring ? "Scoring…" : `Score for: ${jobOpening.titulo}`}
+                </button>
+                <button id="rescore-btn" className="btn btn-outline"
+                  onClick={() => handleCalculateScores(true)} disabled={isScoring}
+                  title="Force re-score all candidates against current requirements">
+                  {isScoring ? "Re-scoring…" : "↻ Re-score all"}
                 </button>
                 {scoringError && <p className="score-error">{scoringError}</p>}
               </div>
             )}
           </div>
 
+          {showFilters && (
+            <FilterBar
+              filters={filters}
+              onChange={setFilters}
+              showScoreFilter={!!jobOpening}
+            />
+          )}
+
           <div className="candidates-area">
             {view === "cards" ? (
               <CandidateCards userId={session.user.id} refreshKey={refreshKey} jobOpening={jobOpening}
-                selectedOnly={selectedOnly} onDelete={() => setRefreshKey((k) => k + 1)} />
+                selectedOnly={selectedOnly} onDelete={() => setRefreshKey((k) => k + 1)}
+                filters={filters} sortField={sortField} sortDir={sortDir} />
             ) : (
               <CandidateTable userId={session.user.id} refreshKey={refreshKey} jobOpening={jobOpening}
-                selectedOnly={selectedOnly} onDelete={() => setRefreshKey((k) => k + 1)} />
+                selectedOnly={selectedOnly} onDelete={() => setRefreshKey((k) => k + 1)}
+                filters={filters} sortField={sortField} sortDir={sortDir} onSort={handleSort} />
             )}
           </div>
         </main>
