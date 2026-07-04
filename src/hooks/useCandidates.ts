@@ -26,15 +26,17 @@ export function useCandidates(
     setLoading(true);
     supabase
       .from("documents")
-      .select("id, file_name, status, selected, thumbnail_path, campos, created_at, updated_at, error_message, storage_path, user_id")
+      .select("id, file_name, status, thumbnail_path, campos, created_at, updated_at, error_message, storage_path, user_id, seleccionado")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
-      .then(({ data }) => {
-        if (!cancelled) {
-          setCandidates(data ?? []);
-          setLoading(false);
-        }
-      });
+  .then(({ data }) => {
+    if (!cancelled) {
+      const rows = (data ?? []) as Record<string, unknown>[];
+      const mapped = rows.map(r => ({ ...r as DocumentRow, selected: !!(r as Record<string, unknown>).seleccionado }));
+      setCandidates(mapped);
+      setLoading(false);
+    }
+  });
     return () => { cancelled = true; };
   }, [userId, refreshKey]);
 
@@ -43,15 +45,29 @@ export function useCandidates(
     let cancelled = false;
     supabase
       .from("candidate_scores")
-      .select("*")
-      .eq("user_id", userId)
-      .eq("job_profile_id", jobOpening.id)
-      .then(({ data }) => {
-        if (cancelled) return;
-        const map: Record<string, CandidateScoreRow> = {};
-        (data ?? []).forEach((s) => (map[s.candidate_id] = s));
-        setScores(map);
-      });
+  .select("*")
+  .then(({ data }) => {
+    if (cancelled) return;
+    const rows = (data ?? []) as Record<string, unknown>[];
+    const map: Record<string, CandidateScoreRow> = {};
+    rows.forEach((s) => {
+      const mapped: CandidateScoreRow = {
+        id: s.id as string,
+        user_id: s.user_id as string,
+        candidate_id: s.candidate_id as string,
+        job_profile_id: s.job_profile_id as string,
+        score: s.puntaje as number | null,
+        strengths: s.fortalezas as string | null,
+        flags: s.alertas as string | null,
+        reasoning: s.justificacion as string | null,
+        status: s.status as 'pending' | 'processing' | 'done' | 'error',
+        error_message: s.error_message as string | null,
+        created_at: s.created_at as string,
+      };
+      map[s.candidate_id as string] = mapped;
+    });
+    setScores(map);
+  });
     return () => { cancelled = true; };
   }, [jobOpening, userId, refreshKey]);
 

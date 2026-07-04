@@ -53,7 +53,7 @@ export type DocumentRow = {
   thumbnail_path: string | null;
   status: 'pending' | 'processing' | 'done' | 'error';
   campos: CamposCV | null;
-  seleccionado: boolean;
+  selected: boolean;
   error_message: string | null;
   created_at: string;
   updated_at: string;
@@ -72,10 +72,10 @@ export type CandidateScoreRow = {
   user_id: string;
   candidate_id: string;
   job_profile_id: string;
-  puntaje: number | null;
-  fortalezas: string | null;
-  alertas: string | null;
-  justificacion: string | null;
+  score: number | null;
+  strengths: string | null;
+  flags: string | null;
+  reasoning: string | null;
   status: 'pending' | 'processing' | 'done' | 'error';
   error_message: string | null;
   created_at: string;
