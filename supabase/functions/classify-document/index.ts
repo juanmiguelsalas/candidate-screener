@@ -89,21 +89,24 @@ Deno.serve(async (req: Request) => {
       console.warn(`[classify-document] CV text truncated from ${text.length} to ${TEXT_LIMIT} chars for document ${document_id}`);
     }
 
-    const prompt = `Extrae los siguientes datos del CV en formato JSON. Responde SOLO con el JSON puro, sin texto adicional, sin bloques de código, sin explicaciones.
+const prompt = `Extrae los siguientes datos del CV en formato JSON. Responde SOLO con el JSON puro, sin texto adicional, sin bloques de código, sin explicaciones.
 
 Esquema esperado:
 {
   "nombre": "nombre completo del candidato o null",
   "email": "correo electrónico o null",
-"telefono": "número de teléfono o null",
-"edad": <número entero de edad del candidato, o null>,
-"anios_experiencia": <número entero de años totales de experiencia laboral, 0 si no hay>,
-"nivel_educativo": "máximo nivel: Secundaria | Técnico | Grado/Licenciatura | Maestría | Doctorado | null",
+  "telefono": "número de teléfono o null",
+  "edad": 25,
+  "anios_experiencia": 5,
+  "nivel_educativo": "máximo nivel: Secundaria | Técnico | Grado/Licenciatura | Maestría | Doctorado | null",
   "habilidades": ["lista", "de", "habilidades", "técnicas", "y", "blandas"],
   "resumen": "resumen breve de 2-3 líneas sobre el perfil profesional del candidato"
 }
 
-IMPORTANTE: Extrae ÚNICAMENTE edad (como número entero) además de los datos profesionales. Evalúa también experiencia, habilidades, educación, apariencia, fotografía. NO extraigas ni menciones género ni otros datos personales no profesionales.
+Instrucciones:
+- Calcula la edad del candidato (en años) a partir de la fecha de nacimiento si aparece en el CV; si no hay fecha de nacimiento, estima la edad según el año de graduación o experiencia laboral.
+- Extrae también experiencia laboral, habilidades, nivel educativo y un resumen profesional.
+- NO extraigas ni menciones género ni otros datos personales no profesionales.
 
 CV:
 ${text.slice(0, TEXT_LIMIT)}`;

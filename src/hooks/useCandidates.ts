@@ -21,12 +21,12 @@ export function useCandidates(
 
   // Use a ref for the fotos map so signed-URL caching never causes extra re-renders.
   // We expose a derived state copy so components can still react to new URLs.
-  const fotosRef = useRef<Record<string, string>>({});
-  const [fotos, setFotos] = useState<Record<string, string>>({});
+const fotosRef = useRef<Record<string, string>>({});
+const [fotos, setFotos] = useState<Record<string, string>>({});
 
-// Separate cache for "Ver PDF" signed URLs (keyed by storage_path)
 const pdfUrlRef = useRef<Record<string, string>>({});
 const thumbTsRef = useRef<Record<string, number>>({});
+const thumbErrRef = useRef<Record<string, boolean>>({});
 
   // ── Fetch candidates ──────────────────────────────────────────────────────
   useEffect(() => {
@@ -70,23 +70,26 @@ const URL_TTL_MS = 55 * 60 * 1000;
 useEffect(() => {
   let cancelado = false;
   async function cargarFotos() {
-    const pendientes = candidatos.filter(
-      (c) =>
-        c.thumbnail_path &&
-        (!fotosRef.current[c.id] ||
-          Date.now() - (thumbTsRef.current[c.id] ?? 0) > URL_TTL_MS)
-    );
-    for (const c of pendientes) {
-      if (cancelado) break;
-      const { data } = await supabase.storage
-        .from("pdfs")
-        .createSignedUrl(c.thumbnail_path!, 3600);
-      if (data?.signedUrl && !cancelado) {
-        fotosRef.current = { ...fotosRef.current, [c.id]: data.signedUrl };
-        thumbTsRef.current = { ...thumbTsRef.current, [c.id]: Date.now() };
-        setFotos({ ...fotosRef.current });
-      }
+  const pendientes = candidatos.filter(
+    (c) =>
+      c.thumbnail_path &&
+      (!fotosRef.current[c.id] ||
+        Date.now() - (thumbTsRef.current[c.id] ?? 0) > URL_TTL_MS) &&
+      !thumbErrRef.current[c.id]
+  );
+  for (const c of pendientes) {
+    if (cancelado) break;
+    const { data } = await supabase.storage
+      .from("pdfs")
+      .createSignedUrl(c.thumbnail_path!, 3600);
+    if (data?.signedUrl && !cancelado) {
+      fotosRef.current = { ...fotosRef.current, [c.id]: data.signedUrl };
+      thumbTsRef.current = { ...thumbTsRef.current, [c.id]: Date.now() };
+      setFotos({ ...fotosRef.current });
+    } else if (!cancelado) {
+      thumbErrRef.current = { ...thumbErrRef.current, [c.id]: true };
     }
+  }
   }
   cargarFotos();
   return () => { cancelado = true; };
@@ -124,8 +127,11 @@ async function eliminar(c: DocumentRow) {
   delete nextFotos[c.id];
   const nextTs = { ...thumbTsRef.current };
   delete nextTs[c.id];
+  const nextErr = { ...thumbErrRef.current };
+  delete nextErr[c.id];
   thumbTsRef.current = nextTs;
-    fotosRef.current = nextFotos;
+  thumbErrRef.current = nextErr;
+  fotosRef.current = nextFotos;
     setFotos(nextFotos);
 
       await supabase.storage.from("pdfs").remove([c.storage_path]);
