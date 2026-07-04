@@ -63,7 +63,7 @@ export default function CandidateCards({
 
             <button
               id={`delete-${c.id}`}
-              className="card-delete"
+              className="card-eliminar"
               onClick={() => {
                 if (confirm(t('candidates.deleteConfirmation', { name: c.campos?.fullName || c.file_name }))) {
                   remove(c);
@@ -123,7 +123,7 @@ export default function CandidateCards({
               </div>
 
               {skills.length > 0 && (
-                <div className="skills-tags">
+                <div className="habilidades-tags">
                   {skills.slice(0, 6).map((h, i) => (
                     <span key={`${h}-${i}`} className="skill-tag">{h}</span>
                   ))}
@@ -138,7 +138,7 @@ export default function CandidateCards({
               )}
 
               {score?.status === "done" && (
-                <div className="card-score-detail">
+                <div className="card-score-detalle">
                   {score.strengths && (
                     <p className="strengths">✓ {score.strengths}</p>
                   )}
@@ -149,7 +149,7 @@ export default function CandidateCards({
               )}
 
               {c.status === "processing" && (
-                <p className="card-processing">{t('candidates.analyzingResume')}</p>
+                <p className="card-procesando">{t('candidates.analyzingResume')}</p>
               )}
               {c.status === "error" && (
                 <p className="card-error" title={c.error_message ?? ""}>
@@ -158,7 +158,7 @@ export default function CandidateCards({
               )}
 
               <a
-                className="card-view-pdf"
+                className="card-ver-pdf"
                 href="#"
                 onClick={async (e) => {
                   e.preventDefault();

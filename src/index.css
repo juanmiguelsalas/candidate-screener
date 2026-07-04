@@ -160,13 +160,6 @@ input, textarea, select { font-family: inherit; }
 .new-job-form textarea::placeholder {
   color: var(--text-subtle);
 }
-.form-group input:focus,
-.form-group textarea:focus,
-.new-job-form input:focus,
-.new-job-form textarea:focus {
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--accent-muted);
-}
 .form-group input::placeholder,
 .new-job-form input::placeholder,
 .new-job-form textarea::placeholder {
@@ -567,7 +560,7 @@ input, textarea, select { font-family: inherit; }
 }
 
 /* Star button */
-.card-star {
+.card-star { position: absolute;
   position: absolute;
   top: 10px;
   right: 10px;
@@ -607,8 +600,8 @@ input, textarea, select { font-family: inherit; }
   transition: opacity 0.15s, color 0.15s, background 0.15s;
   backdrop-filter: blur(4px);
 }
-.candidate-card:hover .card-delete { opacity: 1; }
-.card-delete:hover { color: var(--danger); background: var(--danger-bg); }
+.candidate-card:hover .card-eliminar { opacity: 1; }
+.card-eliminar:hover { color: var(--danger); background: var(--danger-bg); }
 
 /* Photo */
 .card-photo {
@@ -750,9 +743,9 @@ input, textarea, select { font-family: inherit; }
 }
 
 /* ============================================================
-   Resumen CV
-   ============================================================ */
-.resumen-cv {
+ Resume Summary
+ ============================================================ */
+.resume-summary {
   font-size: 12px;
   color: var(--text-muted);
   line-height: 1.5;
@@ -818,7 +811,7 @@ input, textarea, select { font-family: inherit; }
 .col-puntaje { width: 80px; text-align: center; }
 .col-status  { width: 50px; text-align: center; }
 .col-star    { width: 44px; text-align: center; }
-.col-actions { width: 90px; }
+.col-actions { width: 90px; display: flex; gap: 6px; align-items: center; }
 
 .score-badge {
   display: inline-flex;

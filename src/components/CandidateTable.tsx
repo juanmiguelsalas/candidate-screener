@@ -61,7 +61,7 @@ export default function CandidateTable({ userId, refreshKey, jobOpening, selecte
                 <td className="col-name">
                   <strong>{c.campos?.fullName || c.file_name}</strong>
                   {score?.status === "done" && score.reasoning && (
-                    <p className="table-reasoning">{score.reasoning}</p>
+                    <p className="tabla-justificacion">{score.reasoning}</p>
                   )}
                 </td>
                 <td className="col-contact">
@@ -79,7 +79,7 @@ export default function CandidateTable({ userId, refreshKey, jobOpening, selecte
                 </td>
                 <td className="col-edu">{c.campos?.educationLevel || t('common.na')}</td>
                 <td className="col-skills">
-                  <div className="skills-tags">
+                  <div className="habilidades-tags">
                     {skills.slice(0, 3).map((h, idx) => (
                       <span key={`${h}-${idx}`} className="skill-tag">{h}</span>
                     ))}
@@ -91,7 +91,7 @@ export default function CandidateTable({ userId, refreshKey, jobOpening, selecte
                   </div>
                 </td>
                 {jobOpening && (
-                  <td className="col-score">
+                  <td className="col-puntaje">
                     {score?.status === "done" && score.score !== null ? (
                       <span className={`score-badge score--${getScoreLevel(score.score)}`}>
                         {score.score}
@@ -109,7 +109,7 @@ export default function CandidateTable({ userId, refreshKey, jobOpening, selecte
                 <td className="col-star">
                   <button
                     id={`star-table-${c.id}`}
-                    className="star-btn"
+                    className="estrella-btn"
                     onClick={() => toggleSelection(c)}
                     title={c.selected ? t('candidates.deselect') : t('candidates.select')}
                   >
@@ -118,7 +118,7 @@ export default function CandidateTable({ userId, refreshKey, jobOpening, selecte
                 </td>
                 <td className="col-actions">
                   <button
-                    className="table-btn-view"
+                    className="tabla-btn-ver"
                     onClick={async () => {
                       const url = await getSignedUrl(c.storage_path);
                       window.open(url, "_blank", "noopener,noreferrer");
@@ -128,7 +128,7 @@ export default function CandidateTable({ userId, refreshKey, jobOpening, selecte
                     {t('candidates.viewResume')}
                   </button>
                   <button
-                    className="table-btn-del"
+                    className="tabla-btn-del"
                     onClick={() => remove(c)}
                     title={t('candidates.deleteCandidate')}
                   >

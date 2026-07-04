@@ -71,7 +71,7 @@
     "analyzingResume": "Analisi del CV con AI…",
     "errorAnalyzing": "Errore durante l'analisi del CV",
     "viewFullResume": "Visualizza CV completo →",
-    "resumePreviewAlt": "Anteprima del CV di {{nombre}}",
+    "resumePreviewAlt": "Anteprima del CV di {{fullName}}",
     "yearsOld": "{{age}} anni",
     "yearsExpTable": "{{age}} anni",
     "yearsExperience": "{{yrs}} anni di esperienza",
