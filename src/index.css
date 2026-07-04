@@ -136,6 +136,8 @@ input, textarea, select { font-family: inherit; }
 
 .form-group { display: flex; flex-direction: column; gap: 6px; }
 .form-group label { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+.form-group input,
+.form-group textarea,
 .new-job-form input,
 .new-job-form textarea {
   background: var(--surface);
@@ -154,11 +156,6 @@ input, textarea, select { font-family: inherit; }
 .new-job-form textarea:focus {
   border-color: var(--border-focus);
   box-shadow: 0 0 0 3px var(--accent-muted);
-}
-.form-group input::placeholder,
-.new-job-form input::placeholder,
-.new-job-form textarea::placeholder {
-  color: var(--text-subtle);
 }
 .form-group input::placeholder,
 .new-job-form input::placeholder,
@@ -560,7 +557,7 @@ input, textarea, select { font-family: inherit; }
 }
 
 /* Star button */
-.card-star { position: absolute;
+.card-star {
   position: absolute;
   top: 10px;
   right: 10px;
@@ -861,7 +858,7 @@ input, textarea, select { font-family: inherit; }
   color: var(--danger);
   border-color: var(--danger);
 }
-.col-actions { display: flex; gap: 6px; align-items: center; }
+
 
 .tabla-justificacion {
   font-size: 11px;

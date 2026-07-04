@@ -52,7 +52,6 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
-    setAuthLoading(false);
     try {
       supabase.auth.getSession().then(({ data }) => {
         if (!cancelled) {

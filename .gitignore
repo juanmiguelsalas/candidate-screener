@@ -2,6 +2,10 @@
 node_modules/
 dist/
 
+# Environment
+.env
+.env.local
+
 # Editor
 .vscode/
 .idea/
@@ -9,6 +13,9 @@ dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# Temp / debug files
+_tmp_check.sql
 
 # Locked temp file (TS server holds it open)
 src/i18n/useTranslation.ts

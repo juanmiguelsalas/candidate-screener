@@ -169,7 +169,7 @@ ${text.slice(0, TEXT_LIMIT)}`;
     age: parsed.age !== undefined && parsed.age !== null ? toNum(parsed.age) : null,
     yearsExperience: toNum(parsed.yearsExperience),
     educationLevel: toStr(parsed.educationLevel),
-    habilidades,
+    skills: habilidades,
     summary: toStr(parsed.summary),
   };
 

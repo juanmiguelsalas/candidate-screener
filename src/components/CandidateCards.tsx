@@ -64,11 +64,7 @@ export default function CandidateCards({
             <button
               id={`delete-${c.id}`}
               className="card-eliminar"
-              onClick={() => {
-                if (confirm(t('candidates.deleteConfirmation', { name: c.campos?.fullName || c.file_name }))) {
-                  remove(c);
-                }
-              }}
+              onClick={() => remove(c)}
               title={t('candidates.deleteCandidate')}
             >
               ✕

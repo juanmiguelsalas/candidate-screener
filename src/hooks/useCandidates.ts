@@ -18,6 +18,7 @@ export function useCandidates(
   const [photos, setPhotos] = useState<Record<string, string>>({});
 
   const pdfUrlRef = useRef<Record<string, string>>({});
+  const pdfUrlTsRef = useRef<Record<string, number>>({});
   const thumbTsRef = useRef<Record<string, number>>({});
   const thumbErrRef = useRef<Record<string, boolean>>({});
 
@@ -46,6 +47,7 @@ export function useCandidates(
     supabase
       .from("candidate_scores")
   .select("*")
+  .eq("job_profile_id", jobOpening.id)
   .then(({ data }) => {
     if (cancelled) return;
     const rows = (data ?? []) as Record<string, unknown>[];
@@ -105,7 +107,7 @@ export function useCandidates(
     setCandidates((prev) => prev.map((d) => (d.id === c.id ? { ...d, selected: newVal } : d)));
     const { error } = await supabase
       .from("documents")
-      .update({ selected: newVal })
+      .update({ seleccionado: newVal })
       .eq("id", c.id);
     if (error) {
       setCandidates((prev) => prev.map((d) => (d.id === c.id ? { ...d, selected: c.selected } : d)));
@@ -139,10 +141,13 @@ export function useCandidates(
   }
 
   async function getSignedUrl(storagePath: string): Promise<string> {
-    if (pdfUrlRef.current[storagePath]) return pdfUrlRef.current[storagePath];
+    const cached = pdfUrlRef.current[storagePath];
+    const ts = pdfUrlTsRef.current[storagePath] ?? 0;
+    if (cached && Date.now() - ts < URL_TTL_MS) return cached;
     const { data } = await supabase.storage.from("pdfs").createSignedUrl(storagePath, 3600);
     if (data?.signedUrl) {
       pdfUrlRef.current = { ...pdfUrlRef.current, [storagePath]: data.signedUrl };
+      pdfUrlTsRef.current = { ...pdfUrlTsRef.current, [storagePath]: Date.now() };
       return data.signedUrl;
     }
     return storagePath;
