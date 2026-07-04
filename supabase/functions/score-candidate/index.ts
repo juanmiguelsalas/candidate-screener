@@ -132,13 +132,14 @@ IMPORTANT:
 - Evaluate ONLY professional experience, technical skills, and education level.
 - Completely IGNORE age, gender, physical appearance, photo, and any other non-professional personal data.
 - Score 100 = perfectly meets all requirements; 0 = meets nothing.
+- ALWAYS respond in English, regardless of the language of the job description or candidate data.
 
 Reply ONLY with the pure JSON, no additional text, no code blocks:
 {
   "score": <integer 0-100>,
-  "strengths": "brief description of the strengths for this role (max 2 lines)",
-  "flags": "possible gaps or areas for improvement, or 'None' if none",
-  "reasoning": "brief explanation of why you assigned this score (1 line)"
+  "strengths": "brief description of the strengths for this role (max 2 lines, in English)",
+  "flags": "possible gaps or areas for improvement, or 'None' if none (in English)",
+  "reasoning": "brief explanation of why you assigned this score (1 line, in English)"
 }
 
 JOB OPENING:
