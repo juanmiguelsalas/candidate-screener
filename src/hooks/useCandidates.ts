@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { supabase, DocumentRow, JobProfileRow, CandidateScoreRow } from "../lib/supabase";
 
 export function useCandidates(
@@ -9,7 +8,6 @@ export function useCandidates(
   selectedOnly: boolean,
   onDelete?: (id: string) => void
 ) {
-  const { t } = useTranslation();
   const [candidates, setCandidates] = useState<DocumentRow[]>([]);
   const [scores, setScores] = useState<Record<string, CandidateScoreRow>>({});
   const [loading, setLoading] = useState(true);
@@ -117,7 +115,7 @@ export function useCandidates(
   async function remove(c: DocumentRow) {
     if (
       !confirm(
-        t('candidates.deleteConfirmation', { name: c.campos?.fullName || c.file_name })
+        `Delete "${c.campos?.fullName || c.file_name}"? This action cannot be undone.`
       )
     )
       return;

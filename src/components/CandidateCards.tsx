@@ -1,7 +1,6 @@
 import { JobProfileRow } from "../lib/supabase";
 import { useCandidates } from "../hooks/useCandidates";
 import { getScoreLevel } from "../lib/scoring";
-import { useTranslation } from "react-i18next";
 
 interface Props {
   userId: string;
@@ -18,7 +17,6 @@ export default function CandidateCards({
   selectedOnly,
   onDelete,
 }: Props) {
-  const { t } = useTranslation();
   const {
     loading,
     sortedCandidates,
@@ -29,13 +27,13 @@ export default function CandidateCards({
     getSignedUrl,
   } = useCandidates(userId, refreshKey, jobOpening, selectedOnly, onDelete);
 
-  if (loading) return <p className="empty-state">{t('candidates.loading')}</p>;
+  if (loading) return <p className="empty-state">Loading candidates…</p>;
   if (sortedCandidates.length === 0) {
     return (
       <p className="empty-state">
         {selectedOnly
-          ? t('candidates.noSelectedYet')
-          : t('candidates.noResumesUploaded')}
+          ? "No candidates selected yet."
+          : "No resumes uploaded yet. Upload your first PDF."}
       </p>
     );
   }
@@ -56,7 +54,7 @@ export default function CandidateCards({
               id={`star-${c.id}`}
               className="card-star"
               onClick={() => toggleSelection(c)}
-              title={c.selected ? t('candidates.removeFromSelected') : t('candidates.select')}
+              title={c.selected ? "Remove from selected" : "Select"}
             >
               {c.selected ? "★" : "☆"}
             </button>
@@ -65,7 +63,7 @@ export default function CandidateCards({
               id={`delete-${c.id}`}
               className="card-eliminar"
               onClick={() => remove(c)}
-              title={t('candidates.deleteCandidate')}
+              title="Delete candidate"
             >
               ✕
             </button>
@@ -74,7 +72,7 @@ export default function CandidateCards({
               {photos[c.id] ? (
                 <img
                   src={photos[c.id]}
-                  alt={t('candidates.resumePreviewAlt', { fullName: c.campos?.fullName || c.file_name })}
+                  alt={`Resume preview of ${c.campos?.fullName || c.file_name}`}
                 />
               ) : (
                 <div className="card-photo-empty">
@@ -99,7 +97,7 @@ export default function CandidateCards({
               <h3>{c.campos?.fullName || c.file_name}</h3>
 
               {c.campos?.age != null && (
-                <p className="card-contact">{t('candidates.yearsOld', { age: c.campos.age })}</p>
+                <p className="card-contact">{c.campos.age} yrs</p>
               )}
 
               {c.campos?.email && (
@@ -111,7 +109,7 @@ export default function CandidateCards({
 
               <div className="card-meta">
                 {c.campos?.yearsExperience != null && (
-                  <span>{t('candidates.yearsExperience', { yrs: c.campos.yearsExperience })}</span>
+                  <span>{c.campos.yearsExperience} yrs exp.</span>
                 )}
                 {c.campos?.educationLevel && (
                   <span>{c.campos.educationLevel}</span>
@@ -145,11 +143,11 @@ export default function CandidateCards({
               )}
 
               {c.status === "processing" && (
-                <p className="card-procesando">{t('candidates.analyzingResume')}</p>
+                <p className="card-procesando">Analyzing resume with AI…</p>
               )}
               {c.status === "error" && (
                 <p className="card-error" title={c.error_message ?? ""}>
-                  {t('candidates.errorAnalyzing')}
+                  Error analyzing resume
                 </p>
               )}
 
@@ -162,7 +160,7 @@ export default function CandidateCards({
                   window.open(url, "_blank", "noopener,noreferrer");
                 }}
               >
-                {t('candidates.viewFullResume')}
+                View full resume →
               </a>
             </div>
           </div>

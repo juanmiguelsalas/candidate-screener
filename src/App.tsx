@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { useTranslation } from "react-i18next";
 import { supabase, JobProfileRow } from "./lib/supabase";
 import { extractPdfText, generateThumbnail, ObjectError } from "./lib/pdfText";
 import CandidateCards from "./components/CandidateCards";
 import CandidateTable from "./components/CandidateTable";
-import LanguageSwitcher from "./components/LanguageSwitcher";
 
 type View = "cards" | "table";
 
@@ -17,8 +15,6 @@ interface UploadProgress {
 }
 
 export default function App() {
-  const { t } = useTranslation();
-
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
@@ -68,7 +64,7 @@ export default function App() {
       };
     } catch (err: unknown) {
       if (!cancelled) {
-        setAuthError(err instanceof Error ? err.message : t('auth.configError'));
+        setAuthError(err instanceof Error ? err.message : "Configuration error");
         setAuthLoading(false);
       }
       return () => { cancelled = true; };
@@ -90,10 +86,10 @@ export default function App() {
           options: { emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined },
         });
         if (error) throw error;
-        setAuthError(t('auth.verifyEmail'));
+        setAuthError("Check your email to confirm your account (or disable email confirmation in Supabase Auth → Settings).");
       }
     } catch (err: unknown) {
-      setAuthError(err instanceof Error ? err.message : t('auth.authError'));
+      setAuthError(err instanceof Error ? err.message : "Authentication error");
     } finally {
       setAuthSubmitting(false);
     }
@@ -110,7 +106,7 @@ export default function App() {
     setJobListError(null);
     const { data, error } = await supabase.from("job_profiles").select("*").order("created_at", { ascending: false });
     if (error) {
-      setJobListError(t('upload.loadJobOpeningsError'));
+      setJobListError("Could not load job openings. Please try again.");
       return;
     }
     setJobOpenings(data ?? []);
@@ -120,14 +116,14 @@ export default function App() {
 
   useEffect(() => {
     document.title = jobOpening
-      ? `${jobOpening.titulo} — ${t('app.title')}`
-      : `${t('app.title')} — ${t('app.tagline')}`;
+      ? `${jobOpening.titulo} — Candidate Screener`
+      : "Candidate Screener — AI-Powered Recruitment";
   }, [jobOpening]);
 
   async function handleCreateJob(e: React.FormEvent) {
     e.preventDefault();
     if (!newJobTitle.trim() || !newJobRequirements.trim()) {
-      setJobError(t('sidebar.fillTitleAndRequirements'));
+      setJobError("Please fill in title and requirements.");
       return;
     }
     setCreatingJob(true);
@@ -147,7 +143,7 @@ export default function App() {
   }
 
   async function handleDeleteJob(v: JobProfileRow) {
-    if (!confirm(t('upload.deleteConfirm', { title: v.titulo }))) return;
+    if (!confirm(`Delete job opening "${v.titulo}"?`)) return;
     setDeletingJobId(v.id);
     setJobOpenings((prev) => prev.filter((x) => x.id !== v.id));
     if (jobOpening?.id === v.id) setJobOpening(null);
@@ -156,7 +152,7 @@ export default function App() {
       setJobOpenings((prev) => [v, ...prev].sort(
         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       ));
-      setJobListError(t('upload.deleteJobOpeningError', { title: v.titulo, message: error.message }));
+      setJobListError(`Could not delete "${v.titulo}": ${error.message}`);
     }
     setDeletingJobId(null);
   }
@@ -165,7 +161,7 @@ export default function App() {
     if (!session) return;
     const pdfs = Array.from(files).filter((f) => f.type === "application/pdf");
     if (pdfs.length === 0) {
-      setUploadError(t('upload.onlyPdfAccepted'));
+      setUploadError("Only PDF files are accepted.");
       return;
     }
     setUploading(true);
@@ -187,13 +183,13 @@ export default function App() {
         const storagePath = `${userId}/${uuid}.pdf`;
         const thumbPath = `${userId}/${uuid}_thumb.jpg`;
 
-        progress(t('upload.extractingText'));
+        progress("Extracting text…");
         const text = await extractPdfText(fileBuffer);
 
-        progress(t('upload.generatingThumbnail'));
+        progress("Generating thumbnail…");
         const thumb = await generateThumbnail(fileBuffer);
 
-        progress(t('upload.uploadingPdf'));
+        progress("Uploading PDF…");
         const { error: upErr } = await supabase.storage.from("pdfs").upload(storagePath, file, {
           contentType: "application/pdf",
         });
@@ -205,7 +201,7 @@ export default function App() {
           thumbnailPath = thumbPath;
         }
 
-        progress(t('upload.creatingRecord'));
+        progress("Creating record…");
         const { data: doc, error: insErr } = await supabase.from("documents").insert({
           user_id: userId,
           file_name: file.name,
@@ -215,7 +211,7 @@ export default function App() {
         }).select().single();
         if (insErr) throw new Error(`DB insert: ${insErr.message}`);
 
-        progress(t('upload.analyzingWithAi'));
+        progress("Analyzing resume with AI…");
         const { error: fnErr } = await supabase.functions.invoke("classify-document", {
           body: { document_id: doc.id, text },
         });
@@ -225,14 +221,14 @@ export default function App() {
         }
       } catch (err: unknown) {
         let msg: string;
-        if (err instanceof ObjectError && err.i18nKey) {
-          msg = t(err.i18nKey);
+        if (err instanceof ObjectError) {
+          msg = err.message;
         } else if (err instanceof Error) {
           msg = err.message;
         } else {
-          msg = t('upload.unknownError');
+          msg = "Unknown error";
         }
-        setUploadError(t('upload.fatalErrorPrefix', { file: file.name, message: msg }));
+        setUploadError(`Error with "${file.name}": ${msg}`);
       }
     }
 
@@ -287,7 +283,7 @@ export default function App() {
 
     setIsScoring(false);
     if (failedNames.length > 0) {
-      setScoringError(t('scoring.failedCount', { count: failedNames.length, names: failedNames.join(", ") }));
+      setScoringError(`${failedNames.length} candidate(s) could not be scored: ${failedNames.join(", ")}.`);
     }
     setRefreshKey((k) => k + 1);
   }
@@ -306,34 +302,34 @@ export default function App() {
         <div className="auth-card">
           <div className="auth-logo">
             <span className="auth-logo-icon">📋</span>
-            <h1>{t('app.title')}</h1>
-            <p>{t('app.tagline')}</p>
+            <h1>Candidate Screener</h1>
+            <p>AI-Powered Recruitment</p>
           </div>
           <form className="auth-form" onSubmit={handleAuth} id="auth-form">
             <div className="form-group">
-              <label htmlFor="auth-email">{t('auth.emailLabel')}</label>
+              <label htmlFor="auth-email">Email Address</label>
               <input id="auth-email" type="email" required autoComplete="email" value={authEmail}
-                onChange={(e) => setAuthEmail(e.target.value)} placeholder={t('auth.emailPlaceholder')} />
+                onChange={(e) => setAuthEmail(e.target.value)} placeholder="you@example.com" />
             </div>
             <div className="form-group">
-              <label htmlFor="auth-password">{t('auth.passwordLabel')}</label>
+              <label htmlFor="auth-password">Password</label>
               <input id="auth-password" type="password" required
                 autoComplete={authMode === "login" ? "current-password" : "new-password"}
                 value={authPassword} onChange={(e) => setAuthPassword(e.target.value)}
-                placeholder={t('auth.passwordPlaceholder')} minLength={6} />
+                placeholder="••••••••" minLength={6} />
             </div>
             {authError && (
               <p className="auth-error">{authError}</p>
             )}
             <button id="auth-submit" type="submit" className="btn btn-primary btn-full" disabled={authSubmitting}>
-              {authSubmitting ? t('auth.processing') : authMode === 'login' ? t('auth.signIn') : t('auth.signUp')}
+              {authSubmitting ? "Processing…" : authMode === 'login' ? "Sign In" : "Sign Up"}
             </button>
           </form>
           <p className="auth-toggle">
-            {authMode === 'login' ? t('auth.dontHaveAccount') : t('auth.alreadyHaveAccount')}{' '}
+            {authMode === 'login' ? "Don't have an account?" : "Already have an account?"}{' '}
             <button id="auth-toggle-mode" className="link-btn"
               onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthError(null); }}>
-              {authMode === 'login' ? t('auth.signUp') : t('auth.signIn')}
+              {authMode === 'login' ? "Sign Up" : "Sign In"}
             </button>
           </p>
         </div>
@@ -346,13 +342,12 @@ export default function App() {
       <header className="app-header">
         <div className="header-brand">
           <span className="header-icon">📋</span>
-          <span className="header-title">{t('app.title')}</span>
+          <span className="header-title">Candidate Screener</span>
         </div>
         <div className="header-actions">
           <span className="header-user">{session.user.email}</span>
-          <LanguageSwitcher />
           <button id="logout-btn" className="btn btn-ghost" onClick={handleLogout}>
-            {t('app.logout')}
+            Sign Out
           </button>
         </div>
       </header>
@@ -360,7 +355,7 @@ export default function App() {
       <div className="app-body">
         <aside className="app-sidebar">
           <section className="sidebar-section">
-            <h2 className="sidebar-title">{t('sidebar.uploadResumes')}</h2>
+            <h2 className="sidebar-title">Upload Resumes</h2>
             <div id="upload-zone"
               className={`upload-zone ${isDragOver ? "upload-zone--drag" : ""} ${uploading ? "upload-zone--uploading" : ""}`}
               onClick={() => !uploading && fileInputRef.current?.click()}
@@ -382,8 +377,8 @@ export default function App() {
               ) : (
                 <div className="upload-idle">
                   <span className="upload-icon">⬆</span>
-                  <p>{t('sidebar.dropPdfs')}</p>
-                  <p className="upload-sub">{t('sidebar.orClickToSelect')}</p>
+                  <p>Drop PDFs here</p>
+                  <p className="upload-sub">or click to select</p>
                 </div>
               )}
             </div>
@@ -392,24 +387,24 @@ export default function App() {
 
           <section className="sidebar-section">
             <div className="sidebar-section-header">
-              <h2 className="sidebar-title">{t('sidebar.jobOpenings')}</h2>
+              <h2 className="sidebar-title">Job Openings</h2>
               <button id="new-opening-btn" className="btn btn-ghost btn-sm"
                 onClick={() => setShowNewJobOpeningForm((v) => !v)}>
-                {showNewJobOpeningForm ? t('sidebar.closeOpeningForm') : t('sidebar.newOpening')}
+                {showNewJobOpeningForm ? "✕" : "+ New"}
               </button>
             </div>
 
             {showNewJobOpeningForm && (
               <form className="new-job-form" onSubmit={handleCreateJob} id="new-job-form">
-                <input id="job-title-input" type="text" placeholder={t('sidebar.jobTitlePlaceholder')}
+                <input id="job-title-input" type="text" placeholder="Job title"
                   value={newJobTitle} onChange={(e) => setNewJobTitle(e.target.value)} required />
-                <textarea id="job-requirements-input" placeholder={t('sidebar.requirementsPlaceholder')}
+                <textarea id="job-requirements-input" placeholder="Requirements: minimum experience, skills, education…"
                   value={newJobRequirements} onChange={(e) => setNewJobRequirements(e.target.value)} rows={4}
                   required />
                 {jobError && <p className="form-error">{jobError}</p>}
                 <button id="create-job-submit" type="submit" className="btn btn-primary btn-full"
                   disabled={creatingJob}>
-                  {creatingJob ? t('sidebar.creating') : t('sidebar.createOpening')}
+                  {creatingJob ? "Creating…" : "Create opening"}
                 </button>
               </form>
             )}
@@ -417,7 +412,7 @@ export default function App() {
             {jobListError && <p className="upload-error">{jobListError}</p>}
 
             {jobOpenings.length === 0 ? (
-              <p className="sidebar-empty">{t('sidebar.noJobOpenings')}</p>
+              <p className="sidebar-empty">No job openings created yet.</p>
             ) : (
               <ul className="job-openings-list" id="job-openings-list">
                 {jobOpenings.map((v) => (
@@ -429,7 +424,7 @@ export default function App() {
                       {v.titulo}
                     </button>
                     <button className="job-delete" onClick={() => handleDeleteJob(v)}
-                      title={t('sidebar.deleteJobOpening')} disabled={deletingJobId === v.id}>
+                      title="Delete job opening" disabled={deletingJobId === v.id}>
                       {deletingJobId === v.id ? "…" : "✕"}
                     </button>
                   </li>
@@ -444,23 +439,23 @@ export default function App() {
             <div className="view-toggle" role="group" aria-label="View">
               <button id="view-cards"
                 className={`toggle-btn ${view === 'cards' ? 'toggle-btn--active' : ''}`}
-                onClick={() => setView('cards')}>{t('app.viewToggle.cards')}</button>
+                onClick={() => setView('cards')}>Cards</button>
               <button id="view-table"
                 className={`toggle-btn ${view === 'table' ? 'toggle-btn--active' : ''}`}
-                onClick={() => setView('table')}>{t('app.viewToggle.table')}</button>
+                onClick={() => setView('table')}>Table</button>
             </div>
 
             <button id="selected-only-btn"
               className={`btn ${selectedOnly ? "btn-accent" : "btn-ghost"}`}
               onClick={() => setSelectedOnly((v) => !v)}>
-              {selectedOnly ? t('app.filter.selectedOnly') : t('app.filter.allCandidates')}
+              {selectedOnly ? "★ Selected only" : "☆ All candidates"}
             </button>
 
             {jobOpening && (
               <div className="score-action">
                 <button id="calculate-scores-btn" className="btn btn-primary"
                   onClick={handleCalculateScores} disabled={isScoring}>
-                  {isScoring ? t('app.filter.scoring') : t('app.filter.scoreFor', { job: jobOpening.titulo })}
+                  {isScoring ? "Scoring…" : `Score for: ${jobOpening.titulo}`}
                 </button>
                 {scoringError && <p className="score-error">{scoringError}</p>}
               </div>

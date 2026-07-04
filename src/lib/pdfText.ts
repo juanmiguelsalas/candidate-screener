@@ -35,7 +35,7 @@ export async function extractPdfText(
 const fullText = texts.join('\n\n');
 if (fullText.trim().length === 0) {
   throw new ObjectError(
-    'upload.scannedPdfError'
+    'The PDF does not contain selectable text. It may be a scanned or protected document.'
   );
 }
 
@@ -43,10 +43,8 @@ return fullText;
 }
 
 export class ObjectError extends Error {
-  readonly i18nKey: string;
-  constructor(key: string) {
-    super(key);
-    this.i18nKey = key;
+  constructor(message: string) {
+    super(message);
     Object.setPrototypeOf(this, ObjectError.prototype);
   }
 }

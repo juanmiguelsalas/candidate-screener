@@ -1,5 +1,4 @@
 import { Component, ErrorInfo, ReactNode } from "react";
-import { useTranslation } from "react-i18next";
 
 interface Props {
   children: ReactNode;
@@ -37,14 +36,13 @@ export default class ErrorBoundary extends Component<Props, State> {
 }
 
 function ErrorBoundaryFallback({ message }: { message: string }) {
-  const { t } = useTranslation();
   return (
     <div className="auth-screen">
       <div className="auth-card" style={{ textAlign: "center", gap: "16px" }}>
         <div className="auth-logo">
           <span className="auth-logo-icon">⚠️</span>
-          <h1>{t('errorBoundary.title')}</h1>
-          <p>{t('errorBoundary.subtitle')}</p>
+          <h1>Something went wrong</h1>
+          <p>An unexpected error occurred in the application.</p>
         </div>
         <p className="auth-error" style={{ marginTop: 8 }}>
           {message}
@@ -54,7 +52,7 @@ function ErrorBoundaryFallback({ message }: { message: string }) {
           style={{ marginTop: 8 }}
           onClick={() => window.location.reload()}
         >
-          {t('errorBoundary.reload')}
+          Reload application
         </button>
       </div>
     </div>

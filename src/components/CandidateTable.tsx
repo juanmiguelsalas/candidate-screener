@@ -1,5 +1,4 @@
 import { JobProfileRow } from "../lib/supabase";
-import { useTranslation } from "react-i18next";
 import { useCandidates } from "../hooks/useCandidates";
 import { getScoreLevel } from "../lib/scoring";
 
@@ -12,7 +11,6 @@ interface Props {
 }
 
 export default function CandidateTable({ userId, refreshKey, jobOpening, selectedOnly, onDelete }: Props) {
-  const { t } = useTranslation();
   const {
     loading,
     sortedCandidates,
@@ -22,13 +20,13 @@ export default function CandidateTable({ userId, refreshKey, jobOpening, selecte
     getSignedUrl,
   } = useCandidates(userId, refreshKey, jobOpening, selectedOnly, onDelete);
 
-  if (loading) return <p className="empty-state">{t('candidates.loading')}</p>;
+  if (loading) return <p className="empty-state">Loading candidates…</p>;
   if (sortedCandidates.length === 0) {
     return (
       <p className="empty-state">
         {selectedOnly
-          ? t('candidates.noSelectedYet')
-          : t('candidates.noResumesUploaded')}
+          ? "No candidates selected yet."
+          : "No resumes uploaded yet. Upload your first PDF."}
       </p>
     );
   }
@@ -39,14 +37,14 @@ export default function CandidateTable({ userId, refreshKey, jobOpening, selecte
         <thead>
           <tr>
             <th>#</th>
-            <th>{t('candidates.tableHeaders.candidate')}</th>
-            <th>{t('candidates.tableHeaders.contact')}</th>
-            <th>{t('candidates.tableHeaders.experience')}</th>
-            <th>{t('candidates.tableHeaders.education')}</th>
-            <th>{t('candidates.tableHeaders.skills')}</th>
-            {jobOpening && <th>{t('candidates.tableHeaders.score')}</th>}
-            <th>{t('candidates.tableHeaders.status')}</th>
-            <th title={t('candidates.tableHeaders.selectColumn')}>★</th>
+            <th>Candidate</th>
+            <th>Contact</th>
+            <th>Exp.</th>
+            <th>Education</th>
+            <th>Skills</th>
+            {jobOpening && <th>Score</th>}
+            <th>Status</th>
+            <th title="Select">★</th>
             <th></th>
           </tr>
         </thead>
@@ -72,12 +70,12 @@ export default function CandidateTable({ userId, refreshKey, jobOpening, selecte
                 </td>
                 <td className="col-exp">
                   {c.campos?.age != null
-                    ? `${t('candidates.yearsOld', { age: c.campos.age })}`
+                    ? `${c.campos.age} yrs`
                     : c.campos?.yearsExperience != null
-                    ? `${t('candidates.yearsExperience', { yrs: c.campos.yearsExperience })}`
-                    : t('common.na')}
+                    ? `${c.campos.yearsExperience} yrs exp.`
+                    : "—"}
                 </td>
-                <td className="col-edu">{c.campos?.educationLevel || t('common.na')}</td>
+                <td className="col-edu">{c.campos?.educationLevel || "—"}</td>
                 <td className="col-skills">
                   <div className="habilidades-tags">
                     {skills.slice(0, 3).map((h, idx) => (
@@ -111,7 +109,7 @@ export default function CandidateTable({ userId, refreshKey, jobOpening, selecte
                     id={`star-table-${c.id}`}
                     className="estrella-btn"
                     onClick={() => toggleSelection(c)}
-                    title={c.selected ? t('candidates.deselect') : t('candidates.select')}
+                    title={c.selected ? "Deselect" : "Select"}
                   >
                     {c.selected ? "★" : "☆"}
                   </button>
@@ -123,14 +121,14 @@ export default function CandidateTable({ userId, refreshKey, jobOpening, selecte
                       const url = await getSignedUrl(c.storage_path);
                       window.open(url, "_blank", "noopener,noreferrer");
                     }}
-                    title={t('candidates.viewResume')}
+                    title="View resume"
                   >
-                    {t('candidates.viewResume')}
+                    View resume
                   </button>
                   <button
                     className="tabla-btn-del"
                     onClick={() => remove(c)}
-                    title={t('candidates.deleteCandidate')}
+                    title="Delete candidate"
                   >
                     ✕
                   </button>
