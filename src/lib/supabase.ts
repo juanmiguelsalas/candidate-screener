@@ -39,7 +39,7 @@ export type CamposCV = {
   email?: string | null;
   phone?: string | null;
   age?: number | null;
-  yearsExperience?: number;
+  yearsExperience?: number | null;
   educationLevel?: string | null;
   skills?: string[];
   summary?: string | null;

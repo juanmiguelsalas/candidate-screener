@@ -218,7 +218,11 @@ export default function App() {
         if (fnErr) {
           await supabase.from("documents").update({ status: "error", error_message: fnErr.message }).eq("id", doc.id);
           await supabase.storage.from("pdfs").remove([storagePath, thumbPath].filter(Boolean));
+          setRefreshKey((k) => k + 1);
+          continue;
         }
+        // Refresh after each file so the card shows campos immediately
+        setRefreshKey((k) => k + 1);
       } catch (err: unknown) {
         let msg: string;
         if (err instanceof ObjectError) {
@@ -234,7 +238,6 @@ export default function App() {
 
     setUploading(false);
     setUploadProgress(null);
-    setRefreshKey((k) => k + 1);
   }
 
   function handleFileInput(e: React.ChangeEvent<HTMLInputElement>) {

@@ -156,6 +156,11 @@ ${text.slice(0, TEXT_LIMIT)}`;
     const n = typeof v === "number" ? v : Number(v);
     return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
   };
+  const toNumOrNull = (v: unknown): number | null => {
+    if (v === undefined || v === null) return null;
+    const n = typeof v === "number" ? v : Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.round(n)) : null;
+  };
 
   const habilidadesRaw = parsed.skills ?? [];
   const habilidades: string[] = Array.isArray(habilidadesRaw)
@@ -167,7 +172,7 @@ ${text.slice(0, TEXT_LIMIT)}`;
     email: toStr(parsed.email),
     phone: toStr(parsed.phone),
     age: parsed.age !== undefined && parsed.age !== null ? toNum(parsed.age) : null,
-    yearsExperience: toNum(parsed.yearsExperience),
+    yearsExperience: toNumOrNull(parsed.yearsExperience),
     educationLevel: toStr(parsed.educationLevel),
     skills: habilidades,
     summary: toStr(parsed.summary),
