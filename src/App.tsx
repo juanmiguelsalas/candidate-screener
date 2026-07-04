@@ -184,10 +184,11 @@ export default function App() {
         const thumbPath = `${userId}/${uuid}_thumb.jpg`;
 
         progress("Extracting text…");
-        const text = await extractPdfText(fileBuffer);
+        const text = await extractPdfText(fileBuffer.slice(0));
 
         progress("Generating thumbnail…");
-        const thumb = await generateThumbnail(fileBuffer);
+        const thumb = await generateThumbnail(fileBuffer.slice(0));
+        console.log('[upload] Thumbnail result:', thumb ? `Blob ${thumb.size} bytes` : 'null');
 
         progress("Uploading PDF…");
         const { error: upErr } = await supabase.storage.from("pdfs").upload(storagePath, file, {
@@ -197,8 +198,15 @@ export default function App() {
 
         let thumbnailPath: string | null = null;
         if (thumb) {
-          await supabase.storage.from("pdfs").upload(thumbPath, thumb, { contentType: "image/jpeg" });
-          thumbnailPath = thumbPath;
+          const { error: thumbUpErr } = await supabase.storage.from("pdfs").upload(thumbPath, thumb, { contentType: "image/jpeg" });
+          if (thumbUpErr) {
+            console.error('[upload] Thumbnail upload failed:', thumbUpErr.message);
+          } else {
+            thumbnailPath = thumbPath;
+            console.log('[upload] Thumbnail uploaded to:', thumbPath);
+          }
+        } else {
+          console.warn('[upload] No thumbnail generated — skipping upload');
         }
 
         progress("Creating record…");
