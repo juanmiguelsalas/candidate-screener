@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { supportedLanguages, changeLanguage } from "../i18n/LanguageProvider";
+import { supportedLanguages, switchLanguage } from "../i18n/LanguageProvider";
 import type { SupportedLanguage } from "../i18n/LanguageProvider";
 
 export default function LanguageSwitcher() {
@@ -7,7 +7,7 @@ export default function LanguageSwitcher() {
 
   const handleSwitch = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const lang = e.target.value as SupportedLanguage;
-    changeLanguage(lang);
+    switchLanguage(lang);
   };
 
   return (
