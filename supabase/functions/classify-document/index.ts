@@ -89,24 +89,24 @@ Deno.serve(async (req: Request) => {
       console.warn(`[classify-document] CV text truncated from ${text.length} to ${TEXT_LIMIT} chars for document ${document_id}`);
     }
 
-const prompt = `Extrae los siguientes datos del CV en formato JSON. Responde SOLO con el JSON puro, sin texto adicional, sin bloques de código, sin explicaciones.
+  const prompt = `Extract the following fields from the CV as a JSON object. Reply ONLY with the pure JSON, no additional text, no code blocks, no explanations.
 
-Esquema esperado:
+Expected schema:
 {
-  "nombre": "nombre completo del candidato o null",
-  "email": "correo electrónico o null",
-  "telefono": "número de teléfono o null",
-  "edad": 25,
-  "anios_experiencia": 5,
-  "nivel_educativo": "máximo nivel: Secundaria | Técnico | Grado/Licenciatura | Maestría | Doctorado | null",
-  "habilidades": ["lista", "de", "habilidades", "técnicas", "y", "blandas"],
-  "resumen": "resumen breve de 2-3 líneas sobre el perfil profesional del candidato"
+  "fullName": "candidate's full name or null",
+  "email": "email address or null",
+  "phone": "phone number or null",
+  "age": 25,
+  "yearsExperience": 5,
+  "educationLevel": "highest level: High School | Technical | Bachelor's | Master's | Doctorate | null",
+  "skills": ["list", "of", "hard", "and", "soft", "skills"],
+  "summary": "brief 2-3 line summary of the candidate's professional profile"
 }
 
-Instrucciones:
-- Calcula la edad del candidato (en años) a partir de la fecha de nacimiento si aparece en el CV; si no hay fecha de nacimiento, estima la edad según el año de graduación o experiencia laboral.
-- Extrae también experiencia laboral, habilidades, nivel educativo y un resumen profesional.
-- NO extraigas ni menciones género ni otros datos personales no profesionales.
+Instructions:
+- Calculate the candidate's age (in years) from the birth date if it appears in the CV; if there is no birth date, estimate the age based on graduation year or work experience.
+- Also extract work experience, skills, education level, and a professional summary.
+- Do NOT extract or mention gender or other non-professional personal data.
 
 CV:
 ${text.slice(0, TEXT_LIMIT)}`;
@@ -157,32 +157,32 @@ ${text.slice(0, TEXT_LIMIT)}`;
     return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
   };
 
-  const habilidadesRaw = parsed.habilidades ?? [];
+  const habilidadesRaw = parsed.skills ?? [];
   const habilidades: string[] = Array.isArray(habilidadesRaw)
     ? habilidadesRaw.filter((h): h is string => typeof h === "string")
     : [];
 
-const campos = {
-nombre: toStr(parsed.nombre),
-email: toStr(parsed.email),
-telefono: toStr(parsed.telefono),
-edad: parsed.edad !== undefined && parsed.edad !== null ? toNum(parsed.edad) : null,
-anios_experiencia: toNum(parsed.anios_experiencia),
-nivel_educativo: toStr(parsed.nivel_educativo),
-habilidades,
-resumen: toStr(parsed.resumen),
-};
+  const campos = {
+    fullName: toStr(parsed.fullName),
+    email: toStr(parsed.email),
+    phone: toStr(parsed.phone),
+    age: parsed.age !== undefined && parsed.age !== null ? toNum(parsed.age) : null,
+    yearsExperience: toNum(parsed.yearsExperience),
+    educationLevel: toStr(parsed.educationLevel),
+    habilidades,
+    summary: toStr(parsed.summary),
+  };
 
   // ── Update document in DB ─────────────────────────────────────────────────
     // Note: updated_at is handled automatically by the set_updated_at DB trigger.
-    const { error: updateErr } = await supabase
-      .from("documents")
-      .update({ campos, status: "done" })
-      .eq("id", document_id);
+const { error: updateErr } = await supabase
+.from("documents")
+.update({ campos, status: "done" })
+.eq("id", document_id);
 
     if (updateErr) throw new Error(`DB update error: ${updateErr.message}`);
 
-    return new Response(JSON.stringify({ campos, truncated }), {
+      return new Response(JSON.stringify({ campos, truncated }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err: unknown) {

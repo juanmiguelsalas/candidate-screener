@@ -1,39 +1,39 @@
 import { JobProfileRow } from "../lib/supabase";
 import { useCandidates } from "../hooks/useCandidates";
-import { nivelPuntaje } from "../lib/scoring";
+import { getScoreLevel } from "../lib/scoring";
 import { useTranslation } from "react-i18next";
 
 interface Props {
   userId: string;
   refreshKey: number;
-  vacante: JobProfileRow | null;
-  soloSeleccionados: boolean;
+  jobOpening: JobProfileRow | null;
+  selectedOnly: boolean;
   onDelete?: (id: string) => void;
 }
 
 export default function CandidateCards({
   userId,
   refreshKey,
-  vacante,
-  soloSeleccionados,
+  jobOpening,
+  selectedOnly,
   onDelete,
 }: Props) {
   const { t } = useTranslation();
   const {
-    cargando,
-    candidatosOrdenados,
+    loading,
+    sortedCandidates,
     scores,
-    fotos,
-    alternarSeleccion,
-    eliminar,
+    photos,
+    toggleSelection,
+    remove,
     getSignedUrl,
-  } = useCandidates(userId, refreshKey, vacante, soloSeleccionados, onDelete);
+  } = useCandidates(userId, refreshKey, jobOpening, selectedOnly, onDelete);
 
-  if (cargando) return <p className="estado-vacio">{t('candidates.loading')}</p>;
-  if (candidatosOrdenados.length === 0) {
+  if (loading) return <p className="empty-state">{t('candidates.loading')}</p>;
+  if (sortedCandidates.length === 0) {
     return (
-      <p className="estado-vacio">
-        {soloSeleccionados
+      <p className="empty-state">
+        {selectedOnly
           ? t('candidates.noSelectedYet')
           : t('candidates.noResumesUploaded')}
       </p>
@@ -42,31 +42,31 @@ export default function CandidateCards({
 
   return (
     <div className="cards-grid">
-      {candidatosOrdenados.map((c) => {
-        const score = vacante ? scores[c.id] : null;
-        const habilidades = c.campos?.habilidades ?? [];
-        const extraHabilidades = habilidades.length > 6 ? habilidades.length - 6 : 0;
+      {sortedCandidates.map((c) => {
+        const score = jobOpening ? scores[c.id] : null;
+        const skills = c.campos?.skills ?? [];
+        const extraSkillsCount = skills.length > 6 ? skills.length - 6 : 0;
 
         return (
           <div
             key={c.id}
-            className={`candidato-card ${c.seleccionado ? "candidato-card--sel" : ""}`}
+            className={`candidate-card ${c.selected ? "candidate-card--sel" : ""}`}
           >
             <button
               id={`star-${c.id}`}
-              className="card-estrella"
-              onClick={() => alternarSeleccion(c)}
-              title={c.seleccionado ? t('candidates.removeFromSelected') : t('candidates.select')}
+              className="card-star"
+              onClick={() => toggleSelection(c)}
+              title={c.selected ? t('candidates.removeFromSelected') : t('candidates.select')}
             >
-              {c.seleccionado ? "★" : "☆"}
+              {c.selected ? "★" : "☆"}
             </button>
 
             <button
               id={`delete-${c.id}`}
-              className="card-eliminar"
+              className="card-delete"
               onClick={() => {
-                if (confirm(t('candidates.deleteConfirmation', { name: c.campos?.nombre || c.file_name }))) {
-                  eliminar(c);
+                if (confirm(t('candidates.deleteConfirmation', { name: c.campos?.fullName || c.file_name }))) {
+                  remove(c);
                 }
               }}
               title={t('candidates.deleteCandidate')}
@@ -74,25 +74,25 @@ export default function CandidateCards({
               ✕
             </button>
 
-            <div className="card-foto">
-              {fotos[c.id] ? (
+            <div className="card-photo">
+              {photos[c.id] ? (
                 <img
-                  src={fotos[c.id]}
-                  alt={t('candidates.resumePreviewAlt', { nombre: c.campos?.nombre || c.file_name })}
+                  src={photos[c.id]}
+                  alt={t('candidates.resumePreviewAlt', { fullName: c.campos?.fullName || c.file_name })}
                 />
               ) : (
-                <div className="card-foto-vacia">
+                <div className="card-photo-empty">
                   <span>CV</span>
                 </div>
               )}
 
-              {score?.status === "done" && score.puntaje !== null && (
-                <span className={`card-puntaje puntaje--${nivelPuntaje(score.puntaje)}`}>
-                  {score.puntaje}
+              {score?.status === "done" && score.score !== null && (
+                <span className={`card-score score--${getScoreLevel(score.score)}`}>
+                  {score.score}
                 </span>
               )}
               {score?.status === "processing" && (
-                <span className="card-puntaje puntaje--procesando">…</span>
+                <span className="card-score score--processing">…</span>
               )}
               {c.status !== "done" && (
                 <span className={`card-status-dot status--${c.status}`} title={c.status} />
@@ -100,56 +100,56 @@ export default function CandidateCards({
             </div>
 
             <div className="card-body">
-              <h3>{c.campos?.nombre || c.file_name}</h3>
+              <h3>{c.campos?.fullName || c.file_name}</h3>
 
-              {c.campos?.edad != null && (
-                <p className="card-contacto">{t('candidates.yearsOld', { age: c.campos.edad })}</p>
+              {c.campos?.age != null && (
+                <p className="card-contact">{t('candidates.yearsOld', { age: c.campos.age })}</p>
               )}
 
               {c.campos?.email && (
-                <p className="card-contacto">{c.campos.email}</p>
+                <p className="card-contact">{c.campos.email}</p>
               )}
-              {c.campos?.telefono && (
-                <p className="card-contacto">{c.campos.telefono}</p>
+              {c.campos?.phone && (
+                <p className="card-contact">{c.campos.phone}</p>
               )}
 
               <div className="card-meta">
-                {c.campos?.anios_experiencia != null && (
-                  <span>{t('candidates.yearsExperience', { yrs: c.campos.anios_experiencia })}</span>
+                {c.campos?.yearsExperience != null && (
+                  <span>{t('candidates.yearsExperience', { yrs: c.campos.yearsExperience })}</span>
                 )}
-                {c.campos?.nivel_educativo && (
-                  <span>{c.campos.nivel_educativo}</span>
+                {c.campos?.educationLevel && (
+                  <span>{c.campos.educationLevel}</span>
                 )}
               </div>
 
-              {habilidades.length > 0 && (
-                <div className="habilidades-tags">
-                  {habilidades.slice(0, 6).map((h, i) => (
+              {skills.length > 0 && (
+                <div className="skills-tags">
+                  {skills.slice(0, 6).map((h, i) => (
                     <span key={`${h}-${i}`} className="skill-tag">{h}</span>
                   ))}
-                  {extraHabilidades > 0 && (
-                    <span className="skill-tag skill-tag--extra">+{extraHabilidades}</span>
+                  {extraSkillsCount > 0 && (
+                    <span className="skill-tag skill-tag--extra">+{extraSkillsCount}</span>
                   )}
                 </div>
               )}
 
-              {c.campos?.resumen && (
-                <p className="resumen-cv">{c.campos.resumen}</p>
+              {c.campos?.summary && (
+                <p className="resume-summary">{c.campos.summary}</p>
               )}
 
               {score?.status === "done" && (
-                <div className="card-score-detalle">
-                  {score.fortalezas && (
-                    <p className="fortalezas">✓ {score.fortalezas}</p>
+                <div className="card-score-detail">
+                  {score.strengths && (
+                    <p className="strengths">✓ {score.strengths}</p>
                   )}
-                  {score.alertas && score.alertas.toLowerCase() !== "ninguna" && (
-                    <p className="alertas">⚠ {score.alertas}</p>
+                  {score.flags && score.flags.toLowerCase() !== "none" && (
+                    <p className="flags">⚠ {score.flags}</p>
                   )}
                 </div>
               )}
 
               {c.status === "processing" && (
-                <p className="card-procesando">{t('candidates.analyzingResume')}</p>
+                <p className="card-processing">{t('candidates.analyzingResume')}</p>
               )}
               {c.status === "error" && (
                 <p className="card-error" title={c.error_message ?? ""}>
@@ -158,7 +158,7 @@ export default function CandidateCards({
               )}
 
               <a
-                className="card-ver-pdf"
+                className="card-view-pdf"
                 href="#"
                 onClick={async (e) => {
                   e.preventDefault();

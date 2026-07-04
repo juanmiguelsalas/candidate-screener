@@ -29,7 +29,7 @@
   "auth": {
     "emailLabel": "Email Address",
     "passwordLabel": "Password",
-    "emailPlaceholder": "tu@correo.com",
+    "emailPlaceholder": "you@example.com",
     "passwordPlaceholder": "••••••••",
     "signIn": "Sign In",
     "signUp": "Sign Up",
@@ -71,7 +71,7 @@
     "analyzingResume": "Analyzing resume with AI…",
     "errorAnalyzing": "Error analyzing resume",
     "viewFullResume": "View full resume →",
-    "resumePreviewAlt": "Resume preview of {{nombre}}",
+    "resumePreviewAlt": "Resume preview of {{fullName}}",
     "yearsOld": "{{age}} yrs",
     "yearsExpTable": "{{age}} yrs",
     "yearsExperience": "{{yrs}} yrs exp.",

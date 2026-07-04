@@ -35,14 +35,14 @@ export const supabase = new Proxy(
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type CamposCV = {
-nombre?: string | null;
-email?: string | null;
-telefono?: string | null;
-edad?: number | null;
-anios_experiencia?: number;
-nivel_educativo?: string | null;
-habilidades?: string[];
-resumen?: string | null;
+  fullName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  age?: number | null;
+  yearsExperience?: number;
+  educationLevel?: string | null;
+  skills?: string[];
+  summary?: string | null;
 };
 
 export type DocumentRow = {

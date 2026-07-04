@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { useTranslation } from "react-i18next";
-import { isItalian } from "./i18n";
 import { supabase, JobProfileRow } from "./lib/supabase";
 import { extractPdfText, generateThumbnail, ObjectError } from "./lib/pdfText";
 import CandidateCards from "./components/CandidateCards";
@@ -29,18 +28,18 @@ export default function App() {
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
   const [view, setView] = useState<View>("cards");
-  const [vacante, setVacante] = useState<JobProfileRow | null>(null);
-  const [soloSeleccionados, setSoloSeleccionados] = useState(false);
+  const [jobOpening, setJobOpening] = useState<JobProfileRow | null>(null);
+  const [selectedOnly, setSelectedOnly] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const [vacantes, setVacantes] = useState<JobProfileRow[]>([]);
-  const [showNewVacante, setShowNewVacante] = useState(false);
-  const [newVacanteTitulo, setNewVacanteTitulo] = useState("");
-  const [newVacanteRequisitos, setNewVacanteRequisitos] = useState("");
-  const [creandoVacante, setCreandoVacante] = useState(false);
-  const [vacanteError, setVacanteError] = useState<string | null>(null);
-  const [vacanteListError, setVacanteListError] = useState<string | null>(null);
-  const [deletingVacanteId, setDeletingVacanteId] = useState<string | null>(null);
+  const [jobOpenings, setJobOpenings] = useState<JobProfileRow[]>([]);
+  const [showNewJobOpeningForm, setShowNewJobOpeningForm] = useState(false);
+  const [newJobTitle, setNewJobTitle] = useState("");
+  const [newJobRequirements, setNewJobRequirements] = useState("");
+  const [creatingJob, setCreatingJob] = useState(false);
+  const [jobError, setJobError] = useState<string | null>(null);
+  const [jobListError, setJobListError] = useState<string | null>(null);
+  const [deletingJobId, setDeletingJobId] = useState<string | null>(null);
 
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
@@ -103,64 +102,64 @@ export default function App() {
 
   async function handleLogout() {
     await supabase.auth.signOut();
-    setVacante(null);
-    setVacantes([]);
+    setJobOpening(null);
+    setJobOpenings([]);
   }
 
-  const cargarJobOpenings = useCallback(async () => {
+  const loadJobOpenings = useCallback(async () => {
     if (!session) return;
-    setVacanteListError(null);
+    setJobListError(null);
     const { data, error } = await supabase.from("job_profiles").select("*").order("created_at", { ascending: false });
     if (error) {
-      setVacanteListError(t('upload.loadJobOpeningsError'));
+      setJobListError(t('upload.loadJobOpeningsError'));
       return;
     }
-    setVacantes(data ?? []);
+    setJobOpenings(data ?? []);
   }, [session]);
 
-  useEffect(() => { cargarJobOpenings(); }, [cargarJobOpenings]);
+  useEffect(() => { loadJobOpenings(); }, [loadJobOpenings]);
 
   useEffect(() => {
-    document.title = vacante
-      ? `${vacante.titulo} — ${t('app.title')}`
+    document.title = jobOpening
+      ? `${jobOpening.titulo} — ${t('app.title')}`
       : `${t('app.title')} — ${t('app.tagline')}`;
-  }, [vacante]);
+  }, [jobOpening]);
 
-  async function handleCrearVacante(e: React.FormEvent) {
+  async function handleCreateJob(e: React.FormEvent) {
     e.preventDefault();
-    if (!newVacanteTitulo.trim() || !newVacanteRequisitos.trim()) {
-      setVacanteError(t('sidebar.fillTitleAndRequirements'));
+    if (!newJobTitle.trim() || !newJobRequirements.trim()) {
+      setJobError(t('sidebar.fillTitleAndRequirements'));
       return;
     }
-    setCreandoVacante(true);
-    setVacanteError(null);
+    setCreatingJob(true);
+    setJobError(null);
     const { data, error } = await supabase.from("job_profiles").insert({
       user_id: session!.user.id,
-      titulo: newVacanteTitulo.trim(),
-      requisitos: newVacanteRequisitos.trim(),
+      titulo: newJobTitle.trim(),
+      requisitos: newJobRequirements.trim(),
     }).select().single();
-    setCreandoVacante(false);
-    if (error) { setVacanteError(error.message); return; }
-    setVacantes((prev) => [data, ...prev]);
-    setVacante(data);
-    setNewVacanteTitulo("");
-    setNewVacanteRequisitos("");
-    setShowNewVacante(false);
+    setCreatingJob(false);
+    if (error) { setJobError(error.message); return; }
+    setJobOpenings((prev) => [data, ...prev]);
+    setJobOpening(data);
+    setNewJobTitle("");
+    setNewJobRequirements("");
+    setShowNewJobOpeningForm(false);
   }
 
-  async function handleEliminarVacante(v: JobProfileRow) {
+  async function handleDeleteJob(v: JobProfileRow) {
     if (!confirm(t('upload.deleteConfirm', { title: v.titulo }))) return;
-    setDeletingVacanteId(v.id);
-    setVacantes((prev) => prev.filter((x) => x.id !== v.id));
-    if (vacante?.id === v.id) setVacante(null);
+    setDeletingJobId(v.id);
+    setJobOpenings((prev) => prev.filter((x) => x.id !== v.id));
+    if (jobOpening?.id === v.id) setJobOpening(null);
     const { error } = await supabase.from("job_profiles").delete().eq("id", v.id);
     if (error) {
-      setVacantes((prev) => [v, ...prev].sort(
+      setJobOpenings((prev) => [v, ...prev].sort(
         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       ));
-      setVacanteListError(t('upload.deleteJobOpeningError', { title: v.titulo, message: error.message }));
+      setJobListError(t('upload.deleteJobOpeningError', { title: v.titulo, message: error.message }));
     }
-    setDeletingVacanteId(null);
+    setDeletingJobId(null);
   }
 
   async function handleUpload(files: File[]) {
@@ -225,17 +224,17 @@ export default function App() {
           await supabase.from("documents").update({ status: "error", error_message: fnErr.message }).eq("id", doc.id);
           await supabase.storage.from("pdfs").remove([storagePath, thumbPath].filter(Boolean));
         }
-} catch (err: unknown) {
-  let msg: string;
-  if (err instanceof ObjectError && err.i18nKey) {
-    msg = t(err.i18nKey);
-  } else if (err instanceof Error) {
-    msg = err.message;
-  } else {
-    msg = t('upload.unknownError');
-  }
-  setUploadError(t('upload.fatalErrorPrefix', { file: file.name, message: msg }));
-}
+      } catch (err: unknown) {
+        let msg: string;
+        if (err instanceof ObjectError && err.i18nKey) {
+          msg = t(err.i18nKey);
+        } else if (err instanceof Error) {
+          msg = err.message;
+        } else {
+          msg = t('upload.unknownError');
+        }
+        setUploadError(t('upload.fatalErrorPrefix', { file: file.name, message: msg }));
+      }
     }
 
     setUploading(false);
@@ -263,8 +262,8 @@ export default function App() {
     return results;
   }
 
-  async function handleCalcularPuntajes() {
-    if (!vacante || !session) return;
+  async function handleCalculateScores() {
+    if (!jobOpening || !session) return;
     setScoringError(null);
     setIsScoring(true);
 
@@ -272,7 +271,9 @@ export default function App() {
       .eq("user_id", session.user.id).eq("status", "done");
     const list = docs ?? [];
     const tasks = list.map((doc) => () =>
-      supabase.functions.invoke("score-candidate", { body: { candidate_id: doc.id, job_profile_id: vacante.id } })
+      supabase.functions.invoke("score-candidate", {
+        body: { candidate_id: doc.id, job_profile_id: jobOpening.id },
+      })
     );
 
     const settled = await runPool(tasks, 5);
@@ -281,7 +282,7 @@ export default function App() {
       const rejected = result.status === "rejected" || (result.status === "fulfilled" && result.value.error);
       if (rejected) {
         const doc = list[i];
-        failedNames.push(doc.campos?.nombre || doc.file_name);
+        failedNames.push(doc.campos?.fullName || doc.file_name);
       }
     });
 
@@ -323,9 +324,7 @@ export default function App() {
                 placeholder={t('auth.passwordPlaceholder')} minLength={6} />
             </div>
             {authError && (
-              <p className={`auth-error ${isItalian() && authError.includes(t('auth.verifyEmail')) ? 'auth-info' : ''}`}>
-                {authError}
-              </p>
+              <p className="auth-error">{authError}</p>
             )}
             <button id="auth-submit" type="submit" className="btn btn-primary btn-full" disabled={authSubmitting}>
               {authSubmitting ? t('auth.processing') : authMode === 'login' ? t('auth.signIn') : t('auth.signUp')}
@@ -395,44 +394,44 @@ export default function App() {
           <section className="sidebar-section">
             <div className="sidebar-section-header">
               <h2 className="sidebar-title">{t('sidebar.jobOpenings')}</h2>
-              <button id="nueva-vacante-btn" className="btn btn-ghost btn-sm"
-                onClick={() => setShowNewVacante((v) => !v)}>
-                {showNewVacante ? t('sidebar.closeOpeningForm') : t('sidebar.newOpening')}
+              <button id="new-opening-btn" className="btn btn-ghost btn-sm"
+                onClick={() => setShowNewJobOpeningForm((v) => !v)}>
+                {showNewJobOpeningForm ? t('sidebar.closeOpeningForm') : t('sidebar.newOpening')}
               </button>
             </div>
 
-            {showNewVacante && (
-              <form className="nueva-vacante-form" onSubmit={handleCrearVacante} id="nueva-vacante-form">
-                <input id="vacante-titulo" type="text" placeholder={t('sidebar.jobTitlePlaceholder')}
-                  value={newVacanteTitulo} onChange={(e) => setNewVacanteTitulo(e.target.value)} required />
-                <textarea id="vacante-requisitos" placeholder={t('sidebar.requirementsPlaceholder')}
-                  value={newVacanteRequisitos} onChange={(e) => setNewVacanteRequisitos(e.target.value)} rows={4}
+            {showNewJobOpeningForm && (
+              <form className="new-job-form" onSubmit={handleCreateJob} id="new-job-form">
+                <input id="job-title-input" type="text" placeholder={t('sidebar.jobTitlePlaceholder')}
+                  value={newJobTitle} onChange={(e) => setNewJobTitle(e.target.value)} required />
+                <textarea id="job-requirements-input" placeholder={t('sidebar.requirementsPlaceholder')}
+                  value={newJobRequirements} onChange={(e) => setNewJobRequirements(e.target.value)} rows={4}
                   required />
-                {vacanteError && <p className="form-error">{vacanteError}</p>}
-                <button id="crear-vacante-submit" type="submit" className="btn btn-primary btn-full"
-                  disabled={creandoVacante}>
-                  {creandoVacante ? t('sidebar.creating') : t('sidebar.createOpening')}
+                {jobError && <p className="form-error">{jobError}</p>}
+                <button id="create-job-submit" type="submit" className="btn btn-primary btn-full"
+                  disabled={creatingJob}>
+                  {creatingJob ? t('sidebar.creating') : t('sidebar.createOpening')}
                 </button>
               </form>
             )}
 
-            {vacanteListError && <p className="upload-error">{vacanteListError}</p>}
+            {jobListError && <p className="upload-error">{jobListError}</p>}
 
-            {vacantes.length === 0 ? (
+            {jobOpenings.length === 0 ? (
               <p className="sidebar-empty">{t('sidebar.noJobOpenings')}</p>
             ) : (
-              <ul className="vacantes-list" id="vacantes-list">
-                {vacantes.map((v) => (
+              <ul className="job-openings-list" id="job-openings-list">
+                {jobOpenings.map((v) => (
                   <li key={v.id}
-                    className={`vacante-item ${vacante?.id === v.id ? "vacante-item--active" : ""}`}>
-                    <button className="vacante-nombre"
-                      onClick={() => setVacante(vacante?.id === v.id ? null : v)}
-                      id={`vacante-${v.id}`}>
+                    className={`job-item ${jobOpening?.id === v.id ? "job-item--active" : ""}`}>
+                    <button className="job-title"
+                      onClick={() => setJobOpening(jobOpening?.id === v.id ? null : v)}
+                      id={`job-${v.id}`}>
                       {v.titulo}
                     </button>
-                    <button className="vacante-del" onClick={() => handleEliminarVacante(v)}
-                      title={t('sidebar.deleteJobOpening')} disabled={deletingVacanteId === v.id}>
-                      {deletingVacanteId === v.id ? "…" : "✕"}
+                    <button className="job-delete" onClick={() => handleDeleteJob(v)}
+                      title={t('sidebar.deleteJobOpening')} disabled={deletingJobId === v.id}>
+                      {deletingJobId === v.id ? "…" : "✕"}
                     </button>
                   </li>
                 ))}
@@ -452,17 +451,17 @@ export default function App() {
                 onClick={() => setView('table')}>{t('app.viewToggle.table')}</button>
             </div>
 
-            <button id="solo-seleccionados-btn"
-              className={`btn ${soloSeleccionados ? "btn-accent" : "btn-ghost"}`}
-              onClick={() => setSoloSeleccionados((v) => !v)}>
-              {soloSeleccionados ? t('app.filter.selectedOnly') : t('app.filter.allCandidates')}
+            <button id="selected-only-btn"
+              className={`btn ${selectedOnly ? "btn-accent" : "btn-ghost"}`}
+              onClick={() => setSelectedOnly((v) => !v)}>
+              {selectedOnly ? t('app.filter.selectedOnly') : t('app.filter.allCandidates')}
             </button>
 
-            {vacante && (
+            {jobOpening && (
               <div className="score-action">
-                <button id="calcular-puntajes-btn" className="btn btn-primary"
-                  onClick={handleCalcularPuntajes} disabled={isScoring}>
-                  {isScoring ? t('app.filter.scoring') : t('app.filter.scoreFor', { job: vacante.titulo })}
+                <button id="calculate-scores-btn" className="btn btn-primary"
+                  onClick={handleCalculateScores} disabled={isScoring}>
+                  {isScoring ? t('app.filter.scoring') : t('app.filter.scoreFor', { job: jobOpening.titulo })}
                 </button>
                 {scoringError && <p className="score-error">{scoringError}</p>}
               </div>
@@ -471,11 +470,11 @@ export default function App() {
 
           <div className="candidates-area">
             {view === "cards" ? (
-              <CandidateCards userId={session.user.id} refreshKey={refreshKey} vacante={vacante}
-                soloSeleccionados={soloSeleccionados} onDelete={() => setRefreshKey((k) => k + 1)} />
+              <CandidateCards userId={session.user.id} refreshKey={refreshKey} jobOpening={jobOpening}
+                selectedOnly={selectedOnly} onDelete={() => setRefreshKey((k) => k + 1)} />
             ) : (
-              <CandidateTable userId={session.user.id} refreshKey={refreshKey} vacante={vacante}
-                soloSeleccionados={soloSeleccionados} onDelete={() => setRefreshKey((k) => k + 1)} />
+              <CandidateTable userId={session.user.id} refreshKey={refreshKey} jobOpening={jobOpening}
+                selectedOnly={selectedOnly} onDelete={() => setRefreshKey((k) => k + 1)} />
             )}
           </div>
         </main>

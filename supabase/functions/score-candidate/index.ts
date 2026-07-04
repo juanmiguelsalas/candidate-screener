@@ -81,7 +81,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    if (!doc?.campos) throw new Error("Candidate has no extracted campos yet (status may not be 'done')");
+    if (!doc?.campos) throw new Error("Candidate has no extracted data yet (status may not be 'done')");
 
   // ── Concurrency guard: refuse to re-process an in-flight or done score ───
   const { data: existingScore } = await supabase
@@ -98,12 +98,12 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  if (existingScore && existingScore.status === "done" && existingScore.puntaje != null) {
-    return new Response(
-      JSON.stringify({ puntaje: existingScore.puntaje, cached: true }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
+if (existingScore && existingScore.status === "done" && existingScore.puntaje != null) {
+  return new Response(
+    JSON.stringify({ score: existingScore.puntaje, cached: true }),
+    { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+  );
+}
 
   // Mark as processing (or reset if it was error)
   await supabase.from("candidate_scores").upsert(
@@ -126,26 +126,26 @@ Deno.serve(async (req: Request) => {
     const model =
       Deno.env.get("NVIDIA_MODEL") ?? "meta/llama-3.1-70b-instruct";
 
-    const prompt = `Eres un asistente de reclutamiento. Evalúa qué tan bien el candidato cumple con los requisitos de la vacante y asigna un puntaje de 0 a 100.
+    const prompt = `You are a recruitment assistant. Evaluate how well the candidate meets the job requirements and assign a score of 0 to 100.
 
-IMPORTANTE:
-- Evalúa ÚNICAMENTE experiencia profesional, habilidades técnicas y nivel educativo.
-- IGNORA completamente edad, género, apariencia física, foto y cualquier dato personal no profesional.
-- El puntaje 100 = cumple perfectamente todos los requisitos; 0 = no cumple nada.
+IMPORTANT:
+- Evaluate ONLY professional experience, technical skills, and education level.
+- Completely IGNORE age, gender, physical appearance, photo, and any other non-professional personal data.
+- Score 100 = perfectly meets all requirements; 0 = meets nothing.
 
-Responde SOLO con el JSON puro, sin texto adicional, sin bloques de código:
+Reply ONLY with the pure JSON, no additional text, no code blocks:
 {
-  "puntaje": <número entero 0-100>,
-  "fortalezas": "descripción breve de los puntos fuertes para este puesto (máx. 2 líneas)",
-  "alertas": "posibles brechas o áreas de mejora, o 'Ninguna' si no hay",
-  "justificacion": "explicación breve de por qué asignaste ese puntaje (1 línea)"
+  "score": <integer 0-100>,
+  "strengths": "brief description of the strengths for this role (max 2 lines)",
+  "flags": "possible gaps or areas for improvement, or 'None' if none",
+  "reasoning": "brief explanation of why you assigned this score (1 line)"
 }
 
-VACANTE:
-Título: ${job.titulo}
-Requisitos: ${job.requisitos}
+JOB OPENING:
+Title: ${job.titulo}
+Requirements: ${job.requisitos}
 
-CANDIDATO:
+CANDIDATE:
 ${JSON.stringify(doc.campos, null, 2)}`;
 
     const nvidiaRes = await fetch(
@@ -180,27 +180,27 @@ ${JSON.stringify(doc.campos, null, 2)}`;
       throw new Error("AI response could not be parsed — no JSON object found");
     }
 
-    let result: { puntaje?: number; fortalezas?: string; alertas?: string; justificacion?: string } = {};
-    try {
-      result = JSON.parse(jsonMatch[0]);
-    } catch {
-      throw new Error("AI response could not be parsed — invalid JSON");
-    }
+let result: { score?: number; strengths?: string; flags?: string; reasoning?: string } = {};
+  try {
+    result = JSON.parse(jsonMatch[0]);
+  } catch {
+    throw new Error("AI response could not be parsed — invalid JSON");
+  }
 
-    // Clamp score to 0-100
-    const puntaje = Math.max(0, Math.min(100, Math.round(result.puntaje ?? 0)));
+  const score = Math.max(0, Math.min(100, Math.round(result.score ?? 0)));
+
 
     // ── Upsert final score ────────────────────────────────────────────────────
     const { error: upsertErr } = await supabase.from("candidate_scores").upsert(
       {
-        user_id: doc.user_id,
-        candidate_id,
-        job_profile_id,
-        puntaje,
-        fortalezas: result.fortalezas ?? null,
-        alertas: result.alertas ?? null,
-        justificacion: result.justificacion ?? null,
-        status: "done",
+  user_id: doc.user_id,
+  candidate_id,
+  job_profile_id,
+  score,
+  strengths: result.strengths ?? null,
+  flags: result.flags ?? null,
+  reasoning: result.reasoning ?? null,
+  status: "done",
         error_message: null,
       },
       { onConflict: "candidate_id,job_profile_id" }
@@ -208,7 +208,7 @@ ${JSON.stringify(doc.campos, null, 2)}`;
 
     if (upsertErr) throw new Error(`DB upsert error: ${upsertErr.message}`);
 
-    return new Response(JSON.stringify({ puntaje, ...result }), {
+    return new Response(JSON.stringify({ score, ...result }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err: unknown) {
@@ -221,12 +221,12 @@ ${JSON.stringify(doc.campos, null, 2)}`;
         user_id: user.id,
         candidate_id,
         job_profile_id,
-        status: "error",
-        error_message: message,
-        puntaje: null,
-        fortalezas: null,
-        alertas: null,
-        justificacion: null,
+    status: "error",
+    error_message: message,
+    score: null,
+    strengths: null,
+    flags: null,
+    reasoning: null,
       },
       { onConflict: "candidate_id,job_profile_id" }
     );

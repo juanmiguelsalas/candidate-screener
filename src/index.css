@@ -136,10 +136,8 @@ input, textarea, select { font-family: inherit; }
 
 .form-group { display: flex; flex-direction: column; gap: 6px; }
 .form-group label { font-size: 13px; font-weight: 500; color: var(--text-muted); }
-.form-group input,
-.form-group textarea,
-.nueva-vacante-form input,
-.nueva-vacante-form textarea {
+.new-job-form input,
+.new-job-form textarea {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -152,14 +150,26 @@ input, textarea, select { font-family: inherit; }
 }
 .form-group input:focus,
 .form-group textarea:focus,
-.nueva-vacante-form input:focus,
-.nueva-vacante-form textarea:focus {
+.new-job-form input:focus,
+.new-job-form textarea:focus {
   border-color: var(--border-focus);
   box-shadow: 0 0 0 3px var(--accent-muted);
 }
 .form-group input::placeholder,
-.nueva-vacante-form input::placeholder,
-.nueva-vacante-form textarea::placeholder {
+.new-job-form input::placeholder,
+.new-job-form textarea::placeholder {
+  color: var(--text-subtle);
+}
+.form-group input:focus,
+.form-group textarea:focus,
+.new-job-form input:focus,
+.new-job-form textarea:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--accent-muted);
+}
+.form-group input::placeholder,
+.new-job-form input::placeholder,
+.new-job-form textarea::placeholder {
   color: var(--text-subtle);
 }
 
@@ -410,24 +420,24 @@ input, textarea, select { font-family: inherit; }
 /* ============================================================
    Vacante list
    ============================================================ */
-.vacantes-list {
+.job-openings-list {
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
-.vacante-item {
+.job-item {
   display: flex;
   align-items: center;
   border-radius: var(--radius-sm);
   overflow: hidden;
   transition: background 0.15s;
 }
-.vacante-item:hover { background: var(--accent-muted); }
-.vacante-item--active { background: var(--accent-muted); }
-.vacante-item--active .vacante-nombre { color: var(--accent-hover); }
+.job-item:hover { background: var(--accent-muted); }
+.job-item--active { background: var(--accent-muted); }
+.job-item--active .job-title { color: var(--accent-hover); }
 
-.vacante-nombre {
+.job-title {
   flex: 1;
   background: none;
   border: none;
@@ -440,9 +450,9 @@ input, textarea, select { font-family: inherit; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.vacante-nombre:hover { color: var(--text); }
+.job-title:hover { color: var(--text); }
 
-.vacante-del {
+.job-delete {
   background: none;
   border: none;
   color: var(--text-subtle);
@@ -452,15 +462,15 @@ input, textarea, select { font-family: inherit; }
   opacity: 0;
   transition: opacity 0.15s, color 0.15s;
 }
-.vacante-item:hover .vacante-del { opacity: 1; }
-.vacante-del:hover { color: var(--danger); }
+.job-item:hover .job-delete { opacity: 1; }
+.job-delete:hover { color: var(--danger); }
 
-.nueva-vacante-form {
+.new-job-form {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-.nueva-vacante-form textarea { resize: vertical; min-height: 80px; }
+.new-job-form textarea { resize: vertical; min-height: 80px; }
 .form-error {
   font-size: 12px;
   color: var(--danger);
@@ -520,7 +530,7 @@ input, textarea, select { font-family: inherit; }
   padding: 24px;
 }
 
-.estado-vacio {
+.empty-state {
   text-align: center;
   color: var(--text-subtle);
   padding: 80px 20px;
@@ -536,7 +546,7 @@ input, textarea, select { font-family: inherit; }
   gap: 20px;
 }
 
-.candidato-card {
+.candidate-card {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -546,18 +556,18 @@ input, textarea, select { font-family: inherit; }
   display: flex;
   flex-direction: column;
 }
-.candidato-card:hover {
+.candidate-card:hover {
   transform: translateY(-3px);
   box-shadow: var(--shadow-hover);
   border-color: rgba(255,255,255,0.12);
 }
-.candidato-card--sel {
+.candidate-card--sel {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent), var(--shadow-card);
 }
 
 /* Star button */
-.card-estrella {
+.card-star {
   position: absolute;
   top: 10px;
   right: 10px;
@@ -575,7 +585,7 @@ input, textarea, select { font-family: inherit; }
   transition: transform 0.15s, background 0.15s;
   backdrop-filter: blur(4px);
 }
-.card-estrella:hover { transform: scale(1.2); background: rgba(0,0,0,0.7); }
+.card-star:hover { transform: scale(1.2); background: rgba(0,0,0,0.7); }
 
 /* Delete button */
 .card-eliminar {
@@ -597,24 +607,24 @@ input, textarea, select { font-family: inherit; }
   transition: opacity 0.15s, color 0.15s, background 0.15s;
   backdrop-filter: blur(4px);
 }
-.candidato-card:hover .card-eliminar { opacity: 1; }
-.card-eliminar:hover { color: var(--danger); background: var(--danger-bg); }
+.candidate-card:hover .card-delete { opacity: 1; }
+.card-delete:hover { color: var(--danger); background: var(--danger-bg); }
 
 /* Photo */
-.card-foto {
+.card-photo {
   position: relative;
   height: 180px;
   background: var(--surface);
   overflow: hidden;
   flex-shrink: 0;
 }
-.card-foto img {
+.card-photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: top;
 }
-.card-foto-vacia {
+.card-photo-empty {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -627,7 +637,7 @@ input, textarea, select { font-family: inherit; }
 }
 
 /* Score badge */
-.card-puntaje {
+.card-score {
   position: absolute;
   bottom: 10px;
   right: 10px;
@@ -641,10 +651,10 @@ input, textarea, select { font-family: inherit; }
   font-weight: 700;
   box-shadow: 0 2px 12px rgba(0,0,0,0.5);
 }
-.puntaje--alto   { background: var(--success); color: #fff; }
-.puntaje--medio  { background: var(--warning); color: #000; }
-.puntaje--bajo   { background: var(--danger);  color: #fff; }
-.puntaje--procesando { background: var(--accent-muted); color: var(--accent-hover); font-size: 18px; }
+.score--high   { background: var(--success); color: #fff; }
+.score--medium  { background: var(--warning); color: #000; }
+.score--low   { background: var(--danger);  color: #fff; }
+.score--processing { background: var(--accent-muted); color: var(--accent-hover); font-size: 18px; }
 
 /* Status dot on card */
 .card-status-dot {
@@ -677,7 +687,7 @@ input, textarea, select { font-family: inherit; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.card-contacto {
+.card-contact {
   font-size: 12px;
   color: var(--text-muted);
   overflow: hidden;
@@ -701,8 +711,8 @@ input, textarea, select { font-family: inherit; }
 
 /* Score detail */
 .card-score-detalle { display: flex; flex-direction: column; gap: 4px; }
-.fortalezas { font-size: 12px; color: var(--success); }
-.alertas    { font-size: 12px; color: var(--warning); }
+.strengths { font-size: 12px; color: var(--success); }
+.flags    { font-size: 12px; color: var(--warning); }
 
 .card-procesando { font-size: 12px; color: var(--accent-hover); }
 .card-error      { font-size: 12px; color: var(--danger); }
@@ -762,17 +772,17 @@ input, textarea, select { font-family: inherit; }
   background: var(--card);
 }
 
-.candidatos-table {
+.candidates-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
 }
 
-.candidatos-table thead {
+.candidates-table thead {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
-.candidatos-table th {
+.candidates-table th {
   padding: 12px 14px;
   text-align: left;
   font-size: 11px;
@@ -783,24 +793,24 @@ input, textarea, select { font-family: inherit; }
   white-space: nowrap;
 }
 
-.candidatos-table tbody tr {
+.candidates-table tbody tr {
   border-bottom: 1px solid var(--border);
   transition: background 0.15s;
 }
-.candidatos-table tbody tr:last-child { border-bottom: none; }
-.candidatos-table tbody tr:hover { background: var(--card-hover); }
-.candidatos-table tbody tr.fila-sel { background: var(--accent-muted); }
-.candidatos-table tbody tr.fila-sel:hover { background: rgba(99,102,241,0.2); }
+.candidates-table tbody tr:last-child { border-bottom: none; }
+.candidates-table tbody tr:hover { background: var(--card-hover); }
+.candidates-table tbody tr.row-selected { background: var(--accent-muted); }
+.candidates-table tbody tr.row-selected:hover { background: rgba(99,102,241,0.2); }
 
-.candidatos-table td {
+.candidates-table td {
   padding: 11px 14px;
   vertical-align: middle;
   color: var(--text);
 }
 
 .col-num  { width: 40px;  color: var(--text-subtle); text-align: center; }
-.col-nombre { min-width: 160px; max-width: 240px; }
-.col-nombre strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.col-name { min-width: 160px; max-width: 240px; }
+.col-name strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .col-contacto { min-width: 160px; font-size: 12px; color: var(--text-muted); }
 .col-exp  { width: 60px;  white-space: nowrap; text-align: center; }
 .col-edu  { min-width: 120px; color: var(--text-muted); }
@@ -810,7 +820,7 @@ input, textarea, select { font-family: inherit; }
 .col-star    { width: 44px; text-align: center; }
 .col-actions { width: 90px; }
 
-.puntaje-badge {
+.score-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
