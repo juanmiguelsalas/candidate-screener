@@ -34,6 +34,11 @@ interface UploadProgress {
   total: number;
 }
 
+/** Check if we're on a mobile-width viewport */
+function isMobileViewport() {
+  return typeof window !== "undefined" && window.innerWidth <= 768;
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -44,7 +49,7 @@ export default function App() {
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
   const [view, setView] = useState<View>("cards");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !isMobileViewport());
   const [jobOpening, setJobOpening] = useState<JobProfileRow | null>(null);
   const [selectedOnly, setSelectedOnly] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -78,6 +83,11 @@ export default function App() {
   const [sortField, setSortField] = useState<SortField>("date");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [showFilters, setShowFilters] = useState(false);
+
+  /** Close the sidebar if on mobile */
+  function closeSidebarOnMobile() {
+    if (isMobileViewport()) setSidebarOpen(false);
+  }
 
   function handleSort(field: SortField) {
     if (sortField === field) {
@@ -182,6 +192,7 @@ export default function App() {
     setNewJobTitle("");
     setNewJobRequirements("");
     setShowNewJobOpeningForm(false);
+    closeSidebarOnMobile();
   }
 
   async function handleDeleteJob(v: JobProfileRow) {
@@ -448,6 +459,11 @@ export default function App() {
       </header>
 
       <div className="app-body">
+        {/* Backdrop for mobile sidebar drawer */}
+        <div
+          className={`sidebar-backdrop ${sidebarOpen ? '' : 'sidebar-backdrop--hidden'}`}
+          onClick={() => setSidebarOpen(false)}
+        />
         <aside className={`app-sidebar ${sidebarOpen ? '' : 'app-sidebar--collapsed'}`}>
           <section className="sidebar-section">
             <h2 className="sidebar-title">Upload Resumes</h2>
@@ -533,7 +549,7 @@ export default function App() {
                     ) : (
                       <>
                         <button className="job-title"
-                          onClick={() => setJobOpening(jobOpening?.id === v.id ? null : v)}
+                          onClick={() => { setJobOpening(jobOpening?.id === v.id ? null : v); closeSidebarOnMobile(); }}
                           id={`job-${v.id}`}>
                           {v.titulo}
                         </button>

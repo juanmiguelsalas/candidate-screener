@@ -1737,48 +1737,237 @@ input, textarea, select { font-family: inherit; }
 }
 
 /* ============================================================
-   Responsive — Tablet
+   Sidebar overlay backdrop (hidden on desktop, visible on mobile)
+   ============================================================ */
+.sidebar-backdrop {
+  display: none;
+}
+
+/* ============================================================
+   Responsive — Tablet & Mobile  (≤ 768px)
    ============================================================ */
 @media (max-width: 768px) {
-  .app-body {
+  /* ── Sidebar becomes an overlay drawer ── */
+  .app-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 50;
+    width: 300px;
+    max-height: none;
+    border-right: 1px solid var(--border);
+    border-bottom: none;
     flex-direction: column;
+    flex-wrap: nowrap;
+    padding: 72px 16px 24px;  /* top padding clears the header */
+    box-shadow: 8px 0 32px rgba(0,0,0,0.5);
+    transform: translateX(0);
+    transition: transform 0.3s ease, opacity 0.3s ease, box-shadow 0.3s ease;
+    overflow-y: auto;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .app-sidebar--collapsed {
+    transform: translateX(-100%);
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: none;
+    width: 300px;   /* keep width so the transition looks smooth */
+    padding: 72px 16px 24px;
   }
 
-  .app-sidebar {
-    width: 100%;
-    flex-shrink: 0;
-    max-height: 280px;
-    overflow-y: auto;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-    flex-direction: row;
-    flex-wrap: wrap;
-    padding: 16px;
-    gap: 16px;
+  /* Backdrop behind the drawer */
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 1;
+    transition: opacity 0.3s ease;
+  }
+  .sidebar-backdrop--hidden {
+    opacity: 0;
+    pointer-events: none;
   }
 
   .sidebar-section {
-    flex: 1;
-    min-width: 200px;
+    flex: unset;
+    min-width: 0;
   }
 
+  /* ── Body layout stays row since sidebar is fixed ── */
+  .app-body {
+    flex-direction: row;
+  }
+
+  /* ── Candidate area ── */
   .candidates-area {
     padding: 16px;
   }
 
+  /* ── Controls bar ── */
   .controls-bar {
     padding: 10px 16px;
     gap: 8px;
   }
 
+  /* ── Cards grid ── */
   .cards-grid {
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 16px;
   }
+
+  /* ── Touch-friendly tap targets (44px minimum) ── */
+  .btn {
+    min-height: 44px;
+    padding: 10px 18px;
+  }
+  .btn-sm {
+    min-height: 38px;
+    padding: 8px 14px;
+  }
+  .card-star {
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+  }
+  .card-eliminar {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+    opacity: 1;        /* Always visible on touch devices */
+  }
+  .job-edit, .job-delete {
+    opacity: 1;        /* Always visible on touch */
+    padding: 10px 8px;
+  }
+  .estrella-btn {
+    font-size: 22px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .tabla-btn-ver, .tabla-btn-del {
+    min-height: 38px;
+    padding: 6px 14px;
+  }
+  .notes-count-btn {
+    min-height: 38px;
+    padding: 6px 10px;
+  }
+
+  /* ── Header: email hidden, actions compact ── */
+  .header-user {
+    display: none;
+  }
+
+  /* ── Detail modal: almost full-screen on tablet ── */
+  .detail-overlay {
+    padding: 12px;
+  }
+  .detail-modal {
+    max-width: 100%;
+    max-height: 90vh;
+    padding: 24px 20px;
+    border-radius: var(--radius);
+  }
+  .detail-header {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+  }
+  .detail-photo {
+    width: 80px;
+    height: 104px;
+  }
+  .detail-header-info {
+    align-items: center;
+  }
+  .detail-contact {
+    justify-content: center;
+  }
+  .detail-meta-row {
+    justify-content: center;
+  }
+  .detail-footer {
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+    text-align: center;
+  }
+  .detail-footer .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* ── Filter bar: scroll chips horizontally ── */
+  .filter-bar {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+  .filter-chips {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .filter-chip {
+    flex-shrink: 0;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .filter-group--search {
+    min-width: 0;
+  }
+
+  /* ── Table: better scroll UX ── */
+  .table-wrapper {
+    border-radius: var(--radius-sm);
+    box-shadow: inset -20px 0 16px -16px rgba(0,0,0,0.3);
+  }
+  /* Sticky first column for context while scrolling */
+  .candidates-table th:first-child,
+  .candidates-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--card);
+  }
+  .candidates-table thead th:first-child {
+    background: var(--surface);
+  }
+
+  /* ── Stage pills on modal: scroll on narrow ── */
+  .detail-stage-pills {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+  .stage-pill {
+    flex-shrink: 0;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* ── Note form stacks ── */
+  .note-form {
+    flex-direction: column;
+  }
+  .note-form .btn {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 /* ============================================================
-   Responsive — Small mobile
+   Responsive — Small mobile  (≤ 480px)
    ============================================================ */
 @media (max-width: 480px) {
   .app-header {
@@ -1786,23 +1975,31 @@ input, textarea, select { font-family: inherit; }
     height: 52px;
   }
 
-  .header-user {
-    display: none;
+  .header-title {
+    font-size: 14px;
+  }
+
+  /* Hide Sign Out text, show just icon-sized button */
+  .header-actions .btn-ghost {
+    padding: 8px 10px;
+    font-size: 12px;
   }
 
   .auth-card {
-    padding: 32px 24px;
+    padding: 28px 20px;
     max-width: 100%;
+    border-radius: var(--radius);
+  }
+  .auth-logo h1 {
+    font-size: 20px;
   }
 
+  /* Sidebar drawer narrower on small phones */
   .app-sidebar {
-    flex-direction: column;
-    max-height: 200px;
-    padding: 12px;
+    width: 260px;
   }
-
-  .sidebar-section {
-    min-width: auto;
+  .app-sidebar--collapsed {
+    width: 260px;
   }
 
   .candidates-area {
@@ -1814,19 +2011,74 @@ input, textarea, select { font-family: inherit; }
     gap: 14px;
   }
 
+  /* Card photo shorter on small screens */
+  .card-photo {
+    height: 140px;
+  }
+
   .controls-bar {
     flex-direction: column;
     align-items: stretch;
     padding: 10px 12px;
+    gap: 8px;
+  }
+  .controls-bar .view-toggle {
+    width: 100%;
+  }
+  .controls-bar .view-toggle .toggle-btn {
+    flex: 1;
+    text-align: center;
   }
 
   .score-action {
     margin-left: 0;
+    flex-direction: column;
+  }
+  .score-action .btn {
+    width: 100%;
+    justify-content: center;
   }
 
-  .table-wrapper {
-    border-radius: var(--radius-sm);
-    /* Scroll hint */
-    box-shadow: inset -20px 0 16px -16px rgba(0,0,0,0.3);
+  /* ── Detail modal: true full-screen ── */
+  .detail-overlay {
+    padding: 0;
+  }
+  .detail-modal {
+    border-radius: 0;
+    max-height: 100vh;
+    height: 100%;
+    padding: 20px 16px;
+  }
+  .detail-close {
+    top: 10px;
+    right: 10px;
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+
+  /* ── Filter bar: fully stacked ── */
+  .filter-bar {
+    flex-direction: column;
+    padding: 12px;
+    gap: 12px;
+  }
+  .filter-group {
+    width: 100%;
+  }
+  .filter-group--search {
+    width: 100%;
+  }
+  .filter-range {
+    width: 100%;
+  }
+  .filter-input-sm {
+    flex: 1;
+    width: auto;
+  }
+
+  /* ── Upload zone: smaller padding ── */
+  .upload-zone {
+    padding: 20px 12px;
   }
 }
