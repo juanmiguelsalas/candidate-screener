@@ -41,6 +41,7 @@ export default function App() {
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
   const [view, setView] = useState<View>("cards");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [jobOpening, setJobOpening] = useState<JobProfileRow | null>(null);
   const [selectedOnly, setSelectedOnly] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -369,6 +370,17 @@ export default function App() {
     <div className="app-layout">
       <header className="app-header">
         <div className="header-brand">
+          <button
+            id="sidebar-toggle"
+            className="btn-sidebar-toggle"
+            onClick={() => setSidebarOpen((v) => !v)}
+            aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+            title={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+          >
+            <span className={`hamburger ${sidebarOpen ? '' : 'hamburger--closed'}`}>
+              <span /><span /><span />
+            </span>
+          </button>
           <span className="header-icon"><LogoIcon size={28} /></span>
           <span className="header-title">Candidate Screener</span>
         </div>
@@ -384,7 +396,7 @@ export default function App() {
       </header>
 
       <div className="app-body">
-        <aside className="app-sidebar">
+        <aside className={`app-sidebar ${sidebarOpen ? '' : 'app-sidebar--collapsed'}`}>
           <section className="sidebar-section">
             <h2 className="sidebar-title">Upload Resumes</h2>
             <div id="upload-zone"
