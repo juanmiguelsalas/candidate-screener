@@ -1,3 +1,4 @@
+/// <reference lib="deno.ns" />
 // Supabase Edge Function — Deno runtime
 // Scores a candidate against a job profile using NVIDIA NIM API.
 // Upserts result into candidate_scores table.
@@ -6,7 +7,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const allowedOrigins = (Deno.env.get("ALLOWED_ORIGINS") ?? Deno.env.get("ALLOWED_ORIGIN") ?? "")
   .split(",")
-  .map((o) => o.trim())
+  .map((o: string) => o.trim())
   .filter(Boolean);
 if (allowedOrigins.length === 0) throw new Error("ALLOWED_ORIGINS (or ALLOWED_ORIGIN) is required");
 

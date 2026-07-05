@@ -1,4 +1,4 @@
-/// <reference types="https://deno.land/x/deno/cli/tsc/dts/lib.deno.ns.d.ts" />
+/// <reference lib="deno.ns" />
 // Supabase Edge Function — Deno runtime
 // Extracts structured candidate data from CV text using NVIDIA NIM API.
 
@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const allowedOrigins = (Deno.env.get("ALLOWED_ORIGINS") ?? Deno.env.get("ALLOWED_ORIGIN") ?? "")
   .split(",")
-  .map((o) => o.trim())
+  .map((o: string) => o.trim())
   .filter(Boolean);
 if (allowedOrigins.length === 0) throw new Error("ALLOWED_ORIGINS (or ALLOWED_ORIGIN) is required");
 

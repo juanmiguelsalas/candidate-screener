@@ -1,9 +1,10 @@
+/// <reference lib="deno.ns" />
 // Supabase Edge Function — Deno runtime
 // Rates candidates against a natural language search query using NVIDIA NIM API.
 
 const allowedOrigins = (Deno.env.get("ALLOWED_ORIGINS") ?? Deno.env.get("ALLOWED_ORIGIN") ?? "")
   .split(",")
-  .map((o) => o.trim())
+  .map((o: string) => o.trim())
   .filter(Boolean);
 
 if (allowedOrigins.length === 0) {
