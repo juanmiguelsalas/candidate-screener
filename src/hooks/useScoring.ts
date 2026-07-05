@@ -1,0 +1,54 @@
+import { useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase, JobProfileRow } from "../lib/supabase";
+
+export function useScoring(session: Session | null, jobOpening: JobProfileRow | null, onScored?: () => void) {
+  const [isScoring, setIsScoring] = useState(false);
+  const [scoringError, setScoringError] = useState<string | null>(null);
+
+  async function runPool<T>(tasks: Array<() => Promise<T>>, concurrency: number): Promise<PromiseSettledResult<T>[]> {
+    const results: PromiseSettledResult<T>[] = [];
+    for (let i = 0; i < tasks.length; i += concurrency) {
+      const batch = tasks.slice(i, i + concurrency).map((t) => t());
+      results.push(...(await Promise.allSettled(batch)));
+    }
+    return results;
+  }
+
+  async function handleCalculateScores(force = false) {
+    if (!jobOpening || !session) return;
+    setScoringError(null);
+    setIsScoring(true);
+
+    const { data: docs } = await supabase.from("documents").select("id, file_name, campos")
+      .eq("user_id", session.user.id).eq("status", "done");
+    const list = docs ?? [];
+    const tasks = list.map((doc) => () =>
+      supabase.functions.invoke("score-candidate", {
+        body: { candidate_id: doc.id, job_profile_id: jobOpening.id, force },
+      })
+    );
+
+    const settled = await runPool(tasks, 5);
+    const failedNames: string[] = [];
+    settled.forEach((result, i) => {
+      const rejected = result.status === "rejected" || (result.status === "fulfilled" && result.value.error);
+      if (rejected) {
+        const doc = list[i];
+        failedNames.push(doc.campos?.fullName || doc.file_name);
+      }
+    });
+
+    setIsScoring(false);
+    if (failedNames.length > 0) {
+      setScoringError(`${failedNames.length} candidate(s) could not be scored: ${failedNames.join(", ")}.`);
+    }
+    onScored?.();
+  }
+
+  return {
+    isScoring,
+    scoringError,
+    handleCalculateScores,
+  };
+}

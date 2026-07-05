@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { JobProfileRow, DocumentRow, getStageMeta } from "../lib/supabase";
+import { JobProfileRow, DocumentRow, getStageMeta, PipelineStage } from "../lib/supabase";
 import { useCandidates, CandidateFilters, EMPTY_FILTERS, SortField, SortDir } from "../hooks/useCandidates";
+import { useBatchSelection } from "../hooks/useBatchSelection";
 import { getScoreLevel } from "../lib/scoring";
 import CandidateDetailModal from "./CandidateDetailModal";
+import BatchActionBar from "./BatchActionBar";
 
 interface Props {
   userId: string;
@@ -41,7 +43,10 @@ export default function CandidateCards({
     getSignedUrl,
   } = useCandidates(userId, refreshKey, jobOpening, selectedOnly, onDelete, filters, sortField, sortDir);
 
+  const batch = useBatchSelection();
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
+
+  const hasBatchSelection = batch.checkedIds.size > 0;
 
   if (loading) return <p className="empty-state">Loading candidates…</p>;
   if (sortedCandidates.length === 0) {
@@ -65,6 +70,24 @@ export default function CandidateCards({
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
+  function handleBatchStageChange(stage: PipelineStage) {
+    batch.checkedIds.forEach((id) => updateStage(id, stage));
+    batch.clearAll();
+  }
+
+  function handleBatchToggleStar() {
+    const candidates = sortedCandidates.filter((c) => batch.checkedIds.has(c.id));
+    candidates.forEach((c) => toggleSelection(c));
+    batch.clearAll();
+  }
+
+  function handleBatchDelete() {
+    const candidates = sortedCandidates.filter((c) => batch.checkedIds.has(c.id));
+    if (!confirm(`Delete ${candidates.length} candidate(s)? This cannot be undone.`)) return;
+    candidates.forEach((c) => remove(c));
+    batch.clearAll();
+  }
+
   return (
     <>
       <div className="cards-grid">
@@ -74,12 +97,22 @@ export default function CandidateCards({
           const extraSkillsCount = skills.length > 6 ? skills.length - 6 : 0;
           const stageMeta = getStageMeta(c.stage);
           const noteCount = noteCounts[c.id] ?? 0;
+          const isChecked = batch.checkedIds.has(c.id);
 
           return (
             <div
               key={c.id}
               className={`candidate-card ${c.selected ? "candidate-card--sel" : ""}`}
             >
+              {/* Batch checkbox */}
+              <button
+                className={`card-checkbox ${isChecked ? "card-checkbox--checked" : ""} ${hasBatchSelection ? "card-checkbox--visible" : ""}`}
+                onClick={(e) => { e.stopPropagation(); batch.toggleOne(c.id); }}
+                title={isChecked ? "Deselect" : "Select for batch action"}
+              >
+                {isChecked ? "✓" : ""}
+              </button>
+
               <button
                 id={`star-${c.id}`}
                 className="card-star"
@@ -87,15 +120,6 @@ export default function CandidateCards({
                 title={c.selected ? "Remove from selected" : "Select"}
               >
                 {c.selected ? "★" : "☆"}
-              </button>
-
-              <button
-                id={`delete-${c.id}`}
-                className="card-eliminar"
-                onClick={() => remove(c)}
-                title="Delete candidate"
-              >
-                ✕
               </button>
 
               <div
@@ -225,6 +249,15 @@ export default function CandidateCards({
           );
         })}
       </div>
+
+      <BatchActionBar
+        count={batch.checkedIds.size}
+        onStageChange={handleBatchStageChange}
+        onToggleStar={handleBatchToggleStar}
+        onExportCsv={() => {/* handled by App-level CSV export */}}
+        onDelete={handleBatchDelete}
+        onClear={batch.clearAll}
+      />
 
       {detailCandidate && (
         <CandidateDetailModal

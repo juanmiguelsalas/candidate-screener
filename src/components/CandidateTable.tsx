@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { JobProfileRow, DocumentRow, PIPELINE_STAGES, getStageMeta, PipelineStage } from "../lib/supabase";
 import { useCandidates, CandidateFilters, EMPTY_FILTERS, SortField, SortDir } from "../hooks/useCandidates";
+import { useBatchSelection } from "../hooks/useBatchSelection";
 import { getScoreLevel } from "../lib/scoring";
 import CandidateDetailModal from "./CandidateDetailModal";
+import BatchActionBar from "./BatchActionBar";
 
 interface Props {
   userId: string;
@@ -42,6 +44,7 @@ export default function CandidateTable({
     getSignedUrl,
   } = useCandidates(userId, refreshKey, jobOpening, selectedOnly, onDelete, filters, sortField, sortDir);
 
+  const batch = useBatchSelection();
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
 
   if (loading) return <p className="empty-state">Loading candidates…</p>;
@@ -61,9 +64,31 @@ export default function CandidateTable({
     );
   }
 
+  const candidateIds = sortedCandidates.map((c) => c.id);
+  const allChecked = batch.isAllChecked(candidateIds);
+  const someChecked = batch.isSomeChecked(candidateIds);
+
   async function handleViewPdf(storagePath: string) {
     const url = await getSignedUrl(storagePath);
     window.open(url, "_blank", "noopener,noreferrer");
+  }
+
+  function handleBatchStageChange(stage: PipelineStage) {
+    batch.checkedIds.forEach((id) => updateStage(id, stage));
+    batch.clearAll();
+  }
+
+  function handleBatchToggleStar() {
+    const candidates = sortedCandidates.filter((c) => batch.checkedIds.has(c.id));
+    candidates.forEach((c) => toggleSelection(c));
+    batch.clearAll();
+  }
+
+  function handleBatchDelete() {
+    const candidates = sortedCandidates.filter((c) => batch.checkedIds.has(c.id));
+    if (!confirm(`Delete ${candidates.length} candidate(s)? This cannot be undone.`)) return;
+    candidates.forEach((c) => remove(c));
+    batch.clearAll();
   }
 
   function SortHeader({ field, children }: { field: SortField; children: React.ReactNode }) {
@@ -88,6 +113,15 @@ export default function CandidateTable({
         <table className="candidates-table">
           <thead>
             <tr>
+              <th className="col-check">
+                <input
+                  type="checkbox"
+                  className={`table-checkbox ${someChecked ? "table-checkbox--indeterminate" : ""}`}
+                  checked={allChecked}
+                  onChange={() => batch.toggleAll(candidateIds)}
+                  title="Select all"
+                />
+              </th>
               <th>#</th>
               <SortHeader field="name">Candidate</SortHeader>
               <th>Contact</th>
@@ -108,9 +142,18 @@ export default function CandidateTable({
               const skills = c.campos?.skills ?? [];
               const stageMeta = getStageMeta(c.stage);
               const noteCount = noteCounts[c.id] ?? 0;
+              const isChecked = batch.checkedIds.has(c.id);
 
               return (
-                <tr key={c.id} className={c.selected ? "row-selected" : ""}>
+                <tr key={c.id} className={`${c.selected ? "row-selected" : ""} ${isChecked ? "row-selected" : ""}`}>
+                  <td className="col-check">
+                    <input
+                      type="checkbox"
+                      className="table-checkbox"
+                      checked={isChecked}
+                      onChange={() => batch.toggleOne(c.id)}
+                    />
+                  </td>
                   <td className="col-num">{i + 1}</td>
                   <td className="col-name" onClick={() => setDetailCandidate(c)} style={{ cursor: "pointer" }}>
                     <strong>{c.campos?.fullName || c.file_name}</strong>
@@ -213,6 +256,15 @@ export default function CandidateTable({
           </tbody>
         </table>
       </div>
+
+      <BatchActionBar
+        count={batch.checkedIds.size}
+        onStageChange={handleBatchStageChange}
+        onToggleStar={handleBatchToggleStar}
+        onExportCsv={() => {}}
+        onDelete={handleBatchDelete}
+        onClear={batch.clearAll}
+      />
 
       {detailCandidate && (
         <CandidateDetailModal

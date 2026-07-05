@@ -1,0 +1,52 @@
+import { useDroppable } from "@dnd-kit/core";
+import { DocumentRow, CandidateScoreRow, PipelineStage } from "../lib/supabase";
+import KanbanCard from "./KanbanCard";
+
+interface Props {
+  stage: { value: PipelineStage; label: string; color: string };
+  candidates: DocumentRow[];
+  scores: Record<string, CandidateScoreRow>;
+  jobOpening: import("../lib/supabase").JobProfileRow | null;
+  onCardClick: (c: DocumentRow) => void;
+}
+
+export default function KanbanColumn({ stage, candidates, scores, jobOpening, onCardClick }: Props) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `column-${stage.value}`,
+    data: { stage: stage.value },
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`kanban-column ${isOver ? "kanban-column--over" : ""}`}
+      style={{ "--column-color": stage.color } as React.CSSProperties}
+    >
+      <div className="kanban-column-header">
+        <span
+          className="kanban-column-indicator"
+          style={{ background: stage.color }}
+        />
+        <span className="kanban-column-title">{stage.label}</span>
+        <span className="kanban-column-count">{candidates.length}</span>
+      </div>
+
+      <div className="kanban-column-body">
+        {candidates.length === 0 ? (
+          <div className="kanban-empty">
+            <p>No candidates</p>
+          </div>
+        ) : (
+          candidates.map((c) => (
+            <KanbanCard
+              key={c.id}
+              candidate={c}
+              score={jobOpening ? scores[c.id] ?? null : null}
+              onClick={() => onCardClick(c)}
+            />
+          ))
+        )}
+      </div>
+    </div>
+  );
+}

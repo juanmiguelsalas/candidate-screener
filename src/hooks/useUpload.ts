@@ -1,0 +1,193 @@
+import { useRef, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "../lib/supabase";
+import { extractPdfText, generateThumbnail, ObjectError } from "../lib/pdfText";
+
+export interface UploadProgress {
+  name: string;
+  phase: string;
+  index: number;
+  total: number;
+}
+
+export interface FailedUpload {
+  file: File;
+  fileName: string;
+  error: string;
+  phase: string;
+}
+
+export function useUpload(session: Session | null, onUploaded?: () => void) {
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [failedUploads, setFailedUploads] = useState<FailedUpload[]>([]);
+  const [skippedDuplicates, setSkippedDuplicates] = useState<string[]>([]);
+
+  async function handleUpload(files: File[], existingFileNames: string[] = []) {
+    if (!session) return;
+    const pdfs = Array.from(files).filter((f) => f.type === "application/pdf");
+    if (pdfs.length === 0) {
+      setUploadError("Only PDF files are accepted.");
+      return;
+    }
+    setUploading(true);
+    setUploadError(null);
+    setSkippedDuplicates([]);
+    const userId = session.user.id;
+    const newFailed: FailedUpload[] = [];
+    const newSkipped: string[] = [];
+
+    for (let i = 0; i < pdfs.length; i++) {
+      const file = pdfs[i];
+
+      // Duplicate detection by filename
+      if (existingFileNames.includes(file.name)) {
+        newSkipped.push(file.name);
+        continue;
+      }
+
+      const progress = (phase: string) => setUploadProgress({
+        name: file.name,
+        phase,
+        index: i + 1,
+        total: pdfs.length,
+      });
+
+      try {
+        const fileBuffer = await file.arrayBuffer();
+        const uuid = crypto.randomUUID();
+        const storagePath = `${userId}/${uuid}.pdf`;
+        const thumbPath = `${userId}/${uuid}_thumb.jpg`;
+
+        progress("Extracting text…");
+        const text = await extractPdfText(fileBuffer.slice(0));
+
+        progress("Generating thumbnail…");
+        const thumb = await generateThumbnail(fileBuffer.slice(0));
+        console.log('[upload] Thumbnail result:', thumb ? `Blob ${thumb.size} bytes` : 'null');
+
+        progress("Uploading PDF…");
+        const { error: upErr } = await supabase.storage.from("pdfs").upload(storagePath, file, {
+          contentType: "application/pdf",
+        });
+        if (upErr) throw new Error(`Storage: ${upErr.message}`);
+
+        let thumbnailPath: string | null = null;
+        if (thumb) {
+          const { error: thumbUpErr } = await supabase.storage.from("pdfs").upload(thumbPath, thumb, { contentType: "image/jpeg" });
+          if (thumbUpErr) {
+            console.error('[upload] Thumbnail upload failed:', thumbUpErr.message);
+          } else {
+            thumbnailPath = thumbPath;
+            console.log('[upload] Thumbnail uploaded to:', thumbPath);
+          }
+        } else {
+          console.warn('[upload] No thumbnail generated — skipping upload');
+        }
+
+        progress("Creating record…");
+        const { data: doc, error: insErr } = await supabase.from("documents").insert({
+          user_id: userId,
+          file_name: file.name,
+          storage_path: storagePath,
+          thumbnail_path: thumbnailPath,
+          status: "processing",
+        }).select().single();
+        if (insErr) throw new Error(`DB insert: ${insErr.message}`);
+
+        progress("Analyzing resume with AI…");
+        const { error: fnErr } = await supabase.functions.invoke("classify-document", {
+          body: { document_id: doc.id, text },
+        });
+        if (fnErr) {
+          await supabase.from("documents").update({ status: "error", error_message: fnErr.message }).eq("id", doc.id);
+          await supabase.storage.from("pdfs").remove([storagePath, thumbPath].filter(Boolean));
+          onUploaded?.();
+          continue;
+        }
+        // Refresh after each file so the card shows campos immediately
+        onUploaded?.();
+      } catch (err: unknown) {
+        let msg: string;
+        let phase = "Unknown";
+        if (err instanceof ObjectError) {
+          msg = err.message;
+          phase = "Text extraction";
+        } else if (err instanceof Error) {
+          msg = err.message;
+          if (msg.startsWith("Storage:")) phase = "Upload";
+          else if (msg.startsWith("DB insert:")) phase = "Database";
+          else phase = "Processing";
+        } else {
+          msg = "Unknown error";
+        }
+        newFailed.push({ file, fileName: file.name, error: msg, phase });
+        setUploadError(`Error with "${file.name}": ${msg}`);
+      }
+    }
+
+    setFailedUploads((prev) => [...prev, ...newFailed]);
+    setSkippedDuplicates(newSkipped);
+    setUploading(false);
+    setUploadProgress(null);
+  }
+
+  function handleFileInput(e: React.ChangeEvent<HTMLInputElement>) {
+    if (e.target.files) handleUpload(Array.from(e.target.files));
+    e.target.value = "";
+  }
+
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setIsDragOver(false);
+    if (e.dataTransfer.files) handleUpload(Array.from(e.dataTransfer.files));
+  }
+
+  async function retryUpload(index: number, existingFileNames: string[] = []) {
+    const failed = failedUploads[index];
+    if (!failed) return;
+    setFailedUploads((prev) => prev.filter((_, i) => i !== index));
+    await handleUpload([failed.file], existingFileNames);
+  }
+
+  async function retryAll(existingFileNames: string[] = []) {
+    const files = failedUploads.map((f) => f.file);
+    setFailedUploads([]);
+    await handleUpload(files, existingFileNames);
+  }
+
+  function dismissFailed(index: number) {
+    setFailedUploads((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  function clearFailed() {
+    setFailedUploads([]);
+  }
+
+  function clearSkipped() {
+    setSkippedDuplicates([]);
+  }
+
+  return {
+    uploading,
+    uploadProgress,
+    uploadError,
+    isDragOver,
+    setIsDragOver,
+    fileInputRef,
+    failedUploads,
+    skippedDuplicates,
+    handleUpload,
+    handleFileInput,
+    handleDrop,
+    retryUpload,
+    retryAll,
+    dismissFailed,
+    clearFailed,
+    clearSkipped,
+  };
+}

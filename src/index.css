@@ -2082,3 +2082,487 @@ input, textarea, select { font-family: inherit; }
     padding: 20px 12px;
   }
 }
+
+/* ============================================================
+   Kanban board
+   ============================================================ */
+.kanban-board {
+  display: flex;
+  gap: 16px;
+  height: 100%;
+  overflow-x: auto;
+  padding: 0 4px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.kanban-column {
+  min-width: 260px;
+  width: 260px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.kanban-column--over {
+  border-color: var(--column-color, var(--accent));
+  box-shadow: 0 0 0 2px var(--column-color, var(--accent)),
+    inset 0 0 24px rgba(99,102,241,0.06);
+}
+
+.kanban-column-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 14px 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.kanban-column-indicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.kanban-column-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  flex: 1;
+}
+.kanban-column-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-subtle);
+  background: var(--card);
+  padding: 2px 8px;
+  border-radius: 99px;
+  min-width: 24px;
+  text-align: center;
+}
+
+.kanban-column-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kanban-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80px;
+  color: var(--text-subtle);
+  font-size: 12px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+  margin: 4px 0;
+}
+
+/* ── Kanban card ── */
+.kanban-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  user-select: none;
+  touch-action: none;
+}
+.kanban-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  border-color: rgba(255,255,255,0.12);
+}
+.kanban-card--dragging {
+  opacity: 0.4;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  transform: rotate(2deg) scale(1.03);
+}
+.kanban-card--selected {
+  border-color: var(--accent);
+}
+
+.kanban-card-content {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.kanban-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.kanban-card-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.kanban-card-star {
+  color: var(--warning);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.kanban-card-meta {
+  display: flex;
+  gap: 6px;
+}
+.kanban-card-meta span {
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--surface);
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+}
+
+.kanban-card-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.kanban-card-skills .skill-tag {
+  font-size: 10px;
+  padding: 2px 7px;
+}
+
+.kanban-card-score {
+  display: flex;
+  align-items: center;
+  margin-top: 2px;
+}
+.kanban-card-score .score-badge {
+  font-size: 12px;
+  height: 24px;
+  min-width: 34px;
+  padding: 0 6px;
+}
+
+.kanban-card-processing {
+  font-size: 11px;
+  color: var(--accent-hover);
+}
+.kanban-card-error {
+  font-size: 11px;
+  color: var(--danger);
+}
+
+/* ============================================================
+   Upload issues panel
+   ============================================================ */
+.upload-issues {
+  background: rgba(13,19,38,0.5);
+  border: 1px solid rgba(245,158,11,0.25);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  animation: slideDown 0.3s ease;
+}
+
+.upload-issues-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: none;
+  border: none;
+  width: 100%;
+  cursor: pointer;
+  color: var(--warning);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  transition: background 0.2s;
+}
+.upload-issues-header:hover {
+  background: rgba(245,158,11,0.08);
+}
+
+.upload-issues-title {
+  flex: 1;
+  text-align: left;
+}
+.upload-issues-chevron {
+  font-size: 10px;
+  color: var(--text-subtle);
+}
+
+.upload-issues-body {
+  padding: 0 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.upload-issues-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.upload-issues-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.upload-issues-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.upload-issues-section-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.upload-issues-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.upload-issue-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+.upload-issue-item--failed {
+  background: var(--danger-bg);
+  border: 1px solid rgba(239,68,68,0.2);
+}
+.upload-issue-item--skipped {
+  background: var(--warning-bg);
+  border: 1px solid rgba(245,158,11,0.2);
+}
+
+.upload-issue-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.upload-issue-name {
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.upload-issue-error {
+  font-size: 11px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-issue-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   Batch action bar
+   ============================================================ */
+.batch-bar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: rgba(17,27,50,0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(99,102,241,0.3);
+  border-radius: 16px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05);
+  z-index: 90;
+  animation: batchBarIn 0.3s ease;
+  max-width: calc(100vw - 48px);
+}
+
+@keyframes batchBarIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+.batch-bar-count {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-hover);
+  white-space: nowrap;
+}
+
+.batch-bar-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.batch-bar-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.batch-bar-close {
+  background: none;
+  border: none;
+  color: var(--text-subtle);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  transition: color 0.2s, background 0.2s;
+}
+.batch-bar-close:hover {
+  color: var(--text);
+  background: rgba(255,255,255,0.06);
+}
+
+/* Checkbox for cards */
+.card-checkbox {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 2px solid rgba(255,255,255,0.2);
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 0.2s, border-color 0.2s, background 0.2s;
+  font-size: 14px;
+  color: #fff;
+}
+.candidate-card:hover .card-checkbox,
+.card-checkbox--visible {
+  opacity: 1;
+}
+.card-checkbox--checked {
+  opacity: 1;
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* Table checkbox */
+.col-check {
+  width: 40px;
+  text-align: center;
+}
+.table-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255,255,255,0.2);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  position: relative;
+}
+.table-checkbox:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.table-checkbox:checked::after {
+  content: '✓';
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.table-checkbox:hover {
+  border-color: var(--accent-hover);
+}
+.table-checkbox--indeterminate {
+  background: var(--accent-muted);
+  border-color: var(--accent);
+}
+.table-checkbox--indeterminate::after {
+  content: '–';
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ============================================================
+   Responsive additions for new features
+   ============================================================ */
+@media (max-width: 768px) {
+  .kanban-board {
+    padding: 0 4px 12px;
+    gap: 12px;
+  }
+  .kanban-column {
+    min-width: 240px;
+    width: 240px;
+  }
+
+  .batch-bar {
+    bottom: 12px;
+    padding: 10px 16px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+  .batch-bar-actions {
+    gap: 4px;
+  }
+}
+
+@media (max-width: 480px) {
+  .kanban-column {
+    min-width: 220px;
+    width: 220px;
+  }
+
+  .batch-bar {
+    left: 12px;
+    right: 12px;
+    transform: none;
+    max-width: none;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  @keyframes batchBarIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+}

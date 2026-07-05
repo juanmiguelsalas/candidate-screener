@@ -1,0 +1,215 @@
+import { JobProfileRow } from "../lib/supabase";
+import { UploadProgress, FailedUpload } from "../hooks/useUpload";
+import UploadIssuesPanel from "./UploadIssuesPanel";
+
+interface Props {
+  // Upload
+  uploading: boolean;
+  uploadProgress: UploadProgress | null;
+  uploadError: string | null;
+  isDragOver: boolean;
+  setIsDragOver: (v: boolean) => void;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
+  handleFileInput: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleDrop: (e: React.DragEvent) => void;
+  failedUploads: FailedUpload[];
+  skippedDuplicates: string[];
+  retryUpload: (index: number) => void;
+  retryAll: () => void;
+  dismissFailed: (index: number) => void;
+  clearFailed: () => void;
+  clearSkipped: () => void;
+
+  // Job Openings
+  jobOpenings: JobProfileRow[];
+  jobOpening: JobProfileRow | null;
+  setJobOpening: (v: JobProfileRow | null) => void;
+  showNewJobOpeningForm: boolean;
+  setShowNewJobOpeningForm: (v: boolean) => void;
+  newJobTitle: string;
+  setNewJobTitle: (v: string) => void;
+  newJobRequirements: string;
+  setNewJobRequirements: (v: string) => void;
+  creatingJob: boolean;
+  jobError: string | null;
+  jobListError: string | null;
+  deletingJobId: string | null;
+  editingJobId: string | null;
+  setEditingJobId: (v: string | null) => void;
+  editJobTitle: string;
+  setEditJobTitle: (v: string) => void;
+  editJobRequirements: string;
+  setEditJobRequirements: (v: string) => void;
+  savingJob: boolean;
+  editJobError: string | null;
+  handleCreateJob: (e: React.FormEvent) => void;
+  handleDeleteJob: (v: JobProfileRow) => void;
+  startEditJob: (v: JobProfileRow) => void;
+  handleSaveEditJob: (e: React.FormEvent) => void;
+
+  closeSidebarOnMobile: () => void;
+}
+
+export default function Sidebar({
+  uploading,
+  uploadProgress,
+  uploadError,
+  isDragOver,
+  setIsDragOver,
+  fileInputRef,
+  handleFileInput,
+  handleDrop,
+  failedUploads,
+  skippedDuplicates,
+  retryUpload,
+  retryAll,
+  dismissFailed,
+  clearFailed,
+  clearSkipped,
+  jobOpenings,
+  jobOpening,
+  setJobOpening,
+  showNewJobOpeningForm,
+  setShowNewJobOpeningForm,
+  newJobTitle,
+  setNewJobTitle,
+  newJobRequirements,
+  setNewJobRequirements,
+  creatingJob,
+  jobError,
+  jobListError,
+  deletingJobId,
+  editingJobId,
+  setEditingJobId,
+  editJobTitle,
+  setEditJobTitle,
+  editJobRequirements,
+  setEditJobRequirements,
+  savingJob,
+  editJobError,
+  handleCreateJob,
+  handleDeleteJob,
+  startEditJob,
+  handleSaveEditJob,
+  closeSidebarOnMobile,
+}: Props) {
+  return (
+    <>
+      <section className="sidebar-section">
+        <h2 className="sidebar-title">Upload Resumes</h2>
+        <div id="upload-zone"
+          className={`upload-zone ${isDragOver ? "upload-zone--drag" : ""} ${uploading ? "upload-zone--uploading" : ""}`}
+          onClick={() => !uploading && fileInputRef.current?.click()}
+          onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
+          onDragLeave={() => setIsDragOver(false)}
+          onDrop={handleDrop}
+        >
+          <input ref={fileInputRef as React.RefObject<HTMLInputElement>} type="file" accept=".pdf,application/pdf" multiple
+            style={{ display: "none" }} onChange={handleFileInput} id="file-input" />
+          {uploading && uploadProgress ? (
+            <div className="upload-progress">
+              <div className="upload-spinner" />
+              <p className="upload-filename">{uploadProgress.name}</p>
+              <p className="upload-phase">{uploadProgress.phase}</p>
+              {uploadProgress.total > 1 && (
+                <p className="upload-count">{uploadProgress.index} / {uploadProgress.total}</p>
+              )}
+            </div>
+          ) : (
+            <div className="upload-idle">
+              <span className="upload-icon">⬆</span>
+              <p>Drop PDFs here</p>
+              <p className="upload-sub">or click to select</p>
+            </div>
+          )}
+        </div>
+        {uploadError && <p className="upload-error">{uploadError}</p>}
+
+        <UploadIssuesPanel
+          failedUploads={failedUploads}
+          skippedDuplicates={skippedDuplicates}
+          retryUpload={retryUpload}
+          retryAll={retryAll}
+          dismissFailed={dismissFailed}
+          clearFailed={clearFailed}
+          clearSkipped={clearSkipped}
+        />
+      </section>
+
+      <section className="sidebar-section">
+        <div className="sidebar-section-header">
+          <h2 className="sidebar-title">Job Openings</h2>
+          <button id="new-opening-btn" className="btn btn-ghost btn-sm"
+            onClick={() => setShowNewJobOpeningForm(!showNewJobOpeningForm)}>
+            {showNewJobOpeningForm ? "✕" : "+ New"}
+          </button>
+        </div>
+
+        {showNewJobOpeningForm && (
+          <form className="new-job-form" onSubmit={handleCreateJob} id="new-job-form">
+            <input id="job-title-input" type="text" placeholder="Job title"
+              value={newJobTitle} onChange={(e) => setNewJobTitle(e.target.value)} required />
+            <textarea id="job-requirements-input" placeholder="Requirements: minimum experience, skills, education…"
+              value={newJobRequirements} onChange={(e) => setNewJobRequirements(e.target.value)} rows={4}
+              required />
+            {jobError && <p className="form-error">{jobError}</p>}
+            <button id="create-job-submit" type="submit" className="btn btn-primary btn-full"
+              disabled={creatingJob}>
+              {creatingJob ? "Creating…" : "Create opening"}
+            </button>
+          </form>
+        )}
+
+        {jobListError && <p className="upload-error">{jobListError}</p>}
+
+        {jobOpenings.length === 0 ? (
+          <p className="sidebar-empty">No job openings created yet.</p>
+        ) : (
+          <ul className="job-openings-list" id="job-openings-list">
+            {jobOpenings.map((v) => (
+              <li key={v.id}
+                className={`job-item ${jobOpening?.id === v.id ? "job-item--active" : ""}`}>
+                {editingJobId === v.id ? (
+                  <form className="job-edit-form" onSubmit={handleSaveEditJob}>
+                    <input type="text" value={editJobTitle}
+                      onChange={(e) => setEditJobTitle(e.target.value)}
+                      placeholder="Job title" required />
+                    <textarea value={editJobRequirements}
+                      onChange={(e) => setEditJobRequirements(e.target.value)}
+                      placeholder="Requirements" rows={3} required />
+                    {editJobError && <p className="form-error">{editJobError}</p>}
+                    <div className="job-edit-actions">
+                      <button type="submit" className="btn btn-primary btn-sm" disabled={savingJob}>
+                        {savingJob ? "Saving…" : "Save"}
+                      </button>
+                      <button type="button" className="btn btn-ghost btn-sm"
+                        onClick={() => setEditingJobId(null)}>Cancel</button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <button className="job-title"
+                      onClick={() => { setJobOpening(jobOpening?.id === v.id ? null : v); closeSidebarOnMobile(); }}
+                      id={`job-${v.id}`}>
+                      {v.titulo}
+                    </button>
+                    <div className="job-item-actions">
+                      <button className="job-edit" onClick={() => startEditJob(v)}
+                        title="Edit job opening">
+                        ✎
+                      </button>
+                      <button className="job-delete" onClick={() => handleDeleteJob(v)}
+                        title="Delete job opening" disabled={deletingJobId === v.id}>
+                        {deletingJobId === v.id ? "…" : "✕"}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
