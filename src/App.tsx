@@ -303,6 +303,36 @@ export default function App() {
                   {exportingCsv ? "Exporting…" : "⬇ Export CSV"}
                 </button>
 
+                <div className="sort-control">
+                  <span className="sort-label">Sort by:</span>
+                  <select
+                    id="sort-field-select"
+                    className="sort-select"
+                    value={sortField}
+                    onChange={(e) => setSortField(e.target.value as SortField)}
+                    title="Choose sorting criteria"
+                    aria-label="Choose sorting criteria"
+                  >
+                    <option value="date">Upload Date</option>
+                    {jobOpening && <option value="score">AI Fit Score</option>}
+                    <option value="name">Alphabetical (Name)</option>
+                    <option value="experience">Experience</option>
+                    <option value="education">Education</option>
+                    <option value="stage">Pipeline Stage</option>
+                    <option value="updated">Recently Modified</option>
+                    <option value="notes">Comments Count</option>
+                  </select>
+                  <button
+                    id="sort-dir-btn"
+                    className="sort-dir-btn"
+                    onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
+                    title={sortDir === "asc" ? "Sort Ascending" : "Sort Descending"}
+                    aria-label={sortDir === "asc" ? "Sort Ascending" : "Sort Descending"}
+                  >
+                    {sortDir === "asc" ? "▲" : "▼"}
+                  </button>
+                </div>
+
                 <div className="score-action">
                   <button id="calculate-scores-btn" className="btn btn-primary"
                     onClick={() => scoring.handleCalculateScores(false)} disabled={scoring.isScoring}>

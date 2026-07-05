@@ -21,7 +21,7 @@ export const EMPTY_FILTERS: CandidateFilters = {
   scoreMax: null,
 };
 
-export type SortField = "name" | "score" | "experience" | "education" | "stage" | "date";
+export type SortField = "name" | "score" | "experience" | "education" | "stage" | "date" | "updated" | "notes";
 export type SortDir = "asc" | "desc";
 
 export function useCandidates(
@@ -327,6 +327,19 @@ export function useCandidates(
         const eb = b.campos?.yearsExperience ?? 0;
         return (ea - eb) * dir;
       });
+    } else if (sortField === "education") {
+      const eduOrder: Record<string, number> = {
+        "High School": 1,
+        "Technical": 2,
+        "Bachelor's": 3,
+        "Master's": 4,
+        "Doctorate": 5,
+      };
+      sorted.sort((a, b) => {
+        const edA = eduOrder[a.campos?.educationLevel ?? ""] ?? 0;
+        const edB = eduOrder[b.campos?.educationLevel ?? ""] ?? 0;
+        return (edA - edB) * dir;
+      });
     } else if (sortField === "stage") {
       const stageOrder: Record<string, number> = {
         new: 0, reviewed: 1, phone_screen: 2, interview: 3, offer: 4, hired: 5, rejected: 6,
@@ -337,6 +350,16 @@ export function useCandidates(
     } else if (sortField === "date") {
       sorted.sort((a, b) => {
         return (new Date(a.created_at).getTime() - new Date(b.created_at).getTime()) * dir;
+      });
+    } else if (sortField === "updated") {
+      sorted.sort((a, b) => {
+        return (new Date(a.updated_at).getTime() - new Date(b.updated_at).getTime()) * dir;
+      });
+    } else if (sortField === "notes") {
+      sorted.sort((a, b) => {
+        const na = noteCounts[a.id] ?? 0;
+        const nb = noteCounts[b.id] ?? 0;
+        return (na - nb) * dir;
       });
     } else if (jobOpening) {
       // Default sort by score when a job opening is selected
