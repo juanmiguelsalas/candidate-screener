@@ -1463,13 +1463,7 @@ input, textarea, select { font-family: inherit; }
   animation: fadeIn 0.3s ease;
 }
 
-@media (max-width: 1200px) {
-  .detail-modal--split {
-    max-width: 95vw;
-  }
-}
-
-@media (max-width: 768px) {
+@media (max-width: 1300px) {
   .detail-modal--split {
     max-width: 100vw;
   }
@@ -1887,9 +1881,9 @@ input, textarea, select { font-family: inherit; }
 }
 
 /* ============================================================
-   Responsive — Tablet & Mobile  (≤ 768px)
+   Responsive — Tablet & Mobile  (≤ 1300px)
    ============================================================ */
-@media (max-width: 768px) {
+@media (max-width: 1300px) {
   /* ── Sidebar becomes an overlay drawer ── */
   .app-sidebar {
     position: fixed;
@@ -2106,6 +2100,53 @@ input, textarea, select { font-family: inherit; }
   .note-form .btn {
     width: 100%;
     justify-content: center;
+  }
+
+  /* ── Compare column fix ── */
+  .compare-column {
+    min-width: 280px;
+  }
+
+  /* ── PDF Viewer optimizations ── */
+  .pdf-viewer-body {
+    flex-direction: column;
+  }
+  .pdf-sidebar-pane {
+    width: 100%;
+    height: auto;
+    max-height: 200px;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    padding: 12px;
+    gap: 12px;
+    overflow-y: auto;
+  }
+  .pdf-jump-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .pdf-jump-btn {
+    width: auto;
+    padding: 6px 12px;
+  }
+  .pdf-viewer-toolbar {
+    flex-direction: column;
+    height: auto;
+    padding: 10px;
+    gap: 8px;
+    align-items: center;
+    text-align: center;
+  }
+  .pdf-toolbar-brand h3 {
+    font-size: 14px;
+  }
+  .pdf-toolbar-zoom {
+    gap: 4px;
+  }
+  .pdf-toolbar-zoom .btn {
+    padding: 4px 8px;
+    font-size: 12px;
   }
 }
 
@@ -2669,7 +2710,7 @@ input, textarea, select { font-family: inherit; }
 /* ============================================================
    Responsive additions for new features
    ============================================================ */
-@media (max-width: 768px) {
+@media (max-width: 1300px) {
   .kanban-board {
     padding: 0 4px 12px;
     gap: 12px;

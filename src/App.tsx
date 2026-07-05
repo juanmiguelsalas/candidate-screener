@@ -37,7 +37,7 @@ function LogoIcon({ size = 56 }: { size?: number }) {
 
 /** Check if we're on a mobile-width viewport */
 function isMobileViewport() {
-  return typeof window !== "undefined" && window.innerWidth <= 768;
+  return typeof window !== "undefined" && window.innerWidth <= 1300;
 }
 
 export default function App() {
