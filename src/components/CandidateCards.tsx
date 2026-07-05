@@ -78,7 +78,7 @@ export default function CandidateCards({
 
   function handleBatchExportCsv() {
     const candidates = sortedCandidates.filter((c) => batch.checkedIds.has(c.id));
-    exportCandidatesCsv(candidates, scores, jobOpening?.titulo ?? null);
+    exportCandidatesCsv(candidates, scores, jobOpening?.titulo ?? null, blindScreening);
   }
 
   function handleBatchDelete() {

@@ -177,7 +177,10 @@ export default function PdfViewerModal({
         }}
       >
         <div className="pdf-page-header">Page {pageNum}</div>
-        <canvas ref={canvasRef} className="pdf-canvas" />
+        <canvas
+          ref={canvasRef}
+          className={`pdf-canvas ${blindScreening ? "pdf-canvas--blurred" : ""}`}
+        />
       </div>
     );
   }
@@ -244,10 +247,21 @@ export default function PdfViewerModal({
           {loading && <div className="pdf-loading">Loading PDF reader and document…</div>}
           {errorMsg && <div className="pdf-error">{errorMsg}</div>}
           {!loading && !errorMsg && pdfDoc && (
-            <div className="pdf-pages-list">
-              {Array.from({ length: numPages }, (_, idx) => (
-                <PdfPage key={idx + 1} pageNum={idx + 1} />
-              ))}
+            <div style={{ position: "relative" }}>
+              {blindScreening && (
+                <div className="pdf-blind-overlay">
+                  <div className="pdf-blind-message">
+                    <span className="pdf-blind-icon">👁️</span>
+                    <h4>Blind Screening Active</h4>
+                    <p>Resume text and details are hidden. Disable Blind Screening in the main controls bar to view the original document.</p>
+                  </div>
+                </div>
+              )}
+              <div className="pdf-pages-list">
+                {Array.from({ length: numPages }, (_, idx) => (
+                  <PdfPage key={idx + 1} pageNum={idx + 1} />
+                ))}
+              </div>
             </div>
           )}
         </div>

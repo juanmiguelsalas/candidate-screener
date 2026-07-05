@@ -37,6 +37,7 @@ export function useCandidates(
   const [candidates, setCandidates] = useState<DocumentRow[]>([]);
   const [scores, setScores] = useState<Record<string, CandidateScoreRow>>({});
   const [loading, setLoading] = useState(true);
+  const [candidatesError, setCandidatesError] = useState<string | null>(null);
 
   const photosRef = useRef<Record<string, string>>({});
   const [photos, setPhotos] = useState<Record<string, string>>({});
@@ -64,10 +65,16 @@ export function useCandidates(
       .eq("user_id", userId)
       .eq("job_profile_id", jobOpening.id)
       .order("created_at", { ascending: false })
-    .then(({ data }) => {
+    .then(({ data, error }) => {
       if (!cancelled) {
-        const rows = (data ?? []) as Record<string, unknown>[];
-        setCandidates(rows.map(mapDocumentRow));
+        if (error) {
+          setCandidatesError(error.message);
+          setCandidates([]);
+        } else {
+          setCandidatesError(null);
+          const rows = (data ?? []) as Record<string, unknown>[];
+          setCandidates(rows.map(mapDocumentRow));
+        }
         setLoading(false);
       }
     });
@@ -102,15 +109,20 @@ export function useCandidates(
     .select("*")
     .eq("job_profile_id", jobOpening.id)
     .eq("user_id", userId)
-    .then(({ data }) => {
+    .then(({ data, error }) => {
       if (cancelled) return;
-      const rows = (data ?? []) as Record<string, unknown>[];
-      const map: Record<string, CandidateScoreRow> = {};
-      rows.forEach((s) => {
-        const mapped = mapScoreRow(s);
-        map[mapped.candidate_id] = mapped;
-      });
-      setScores(map);
+      if (error) {
+        setCandidatesError((prev) => prev ? `${prev} | Scores: ${error.message}` : `Scores: ${error.message}`);
+        setScores({});
+      } else {
+        const rows = (data ?? []) as Record<string, unknown>[];
+        const map: Record<string, CandidateScoreRow> = {};
+        rows.forEach((s) => {
+          const mapped = mapScoreRow(s);
+          map[mapped.candidate_id] = mapped;
+        });
+        setScores(map);
+      }
     });
     return () => { cancelled = true; };
   }, [jobOpening, userId, refreshKey]);
@@ -375,6 +387,7 @@ export function useCandidates(
 
   return {
     loading,
+    candidatesError,
     sortedCandidates,
     scores,
     photos,

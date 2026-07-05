@@ -24,7 +24,7 @@ export function useJobOpenings(session: Session | null) {
     setJobListError(null);
     const { data, error } = await supabase.from("job_profiles").select("*").order("created_at", { ascending: false });
     if (error) {
-      setJobListError("Could not load job openings. Please try again.");
+      setJobListError(`Could not load job openings: ${error.message}`);
       return;
     }
     setJobOpenings(data ?? []);
@@ -58,12 +58,35 @@ export function useJobOpenings(session: Session | null) {
     setDeletingJobId(v.id);
     setJobOpenings((prev) => prev.filter((x) => x.id !== v.id));
     if (jobOpening?.id === v.id) setJobOpening(null);
+
+    // Fetch associated documents before deleting the profile so we know what storage files to clean up
+    const { data: docs } = await supabase
+      .from("documents")
+      .select("storage_path, thumbnail_path")
+      .eq("job_profile_id", v.id);
+
     const { error } = await supabase.from("job_profiles").delete().eq("id", v.id);
+    
     if (error) {
       setJobOpenings((prev) => [v, ...prev].sort(
         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       ));
       setJobListError(`Could not delete "${v.titulo}": ${error.message}`);
+    } else {
+      // Storage cleanup is best-effort and only if DB deletion succeeded
+      if (docs && docs.length > 0) {
+        const paths = docs
+          .flatMap((doc) => [doc.storage_path, doc.thumbnail_path])
+          .filter((p): p is string => !!p);
+        
+        if (paths.length > 0) {
+          try {
+            await supabase.storage.from("pdfs").remove(paths);
+          } catch (storageErr) {
+            console.error("Best-effort storage cleanup failed:", storageErr);
+          }
+        }
+      }
     }
     setDeletingJobId(null);
   }

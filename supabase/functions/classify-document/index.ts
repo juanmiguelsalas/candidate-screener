@@ -8,7 +8,10 @@ const allowedOrigins = (Deno.env.get("ALLOWED_ORIGINS") ?? Deno.env.get("ALLOWED
   .split(",")
   .map((o: string) => o.trim())
   .filter(Boolean);
-if (allowedOrigins.length === 0) throw new Error("ALLOWED_ORIGINS (or ALLOWED_ORIGIN) is required");
+if (allowedOrigins.length === 0) {
+  console.warn("[classify-document] ALLOWED_ORIGINS env variable not set. Falling back to '*'.");
+  allowedOrigins.push("*");
+}
 
 function getCorsHeaders(req: Request) {
   const origin = req.headers.get("Origin") ?? "";

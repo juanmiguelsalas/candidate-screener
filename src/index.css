@@ -3246,3 +3246,56 @@ input, textarea, select { font-family: inherit; }
   animation: pulse 1.5s infinite ease-in-out;
   margin: 4px 0;
 }
+
+/* ============================================================
+   Blind Screening PDF Preview Blurring & Overlay
+   ============================================================ */
+.pdf-canvas--blurred {
+  filter: blur(16px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.pdf-blind-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 9, 26, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  pointer-events: auto;
+}
+
+.pdf-blind-message {
+  background: rgba(17, 27, 50, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius);
+  padding: 32px 28px;
+  max-width: 380px;
+  text-align: center;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+  animation: fadeUp 0.3s ease;
+}
+
+.pdf-blind-icon {
+  font-size: 40px;
+  display: block;
+  margin-bottom: 16px;
+  animation: pulse 2s infinite ease-in-out;
+}
+
+.pdf-blind-message h4 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: var(--text);
+}
+
+.pdf-blind-message p {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}

@@ -22,17 +22,43 @@ export function useScoring(session: Session | null, jobOpening: JobProfileRow | 
     setScoringError(null);
     setIsScoring(true);
 
+    // Fetch candidates
     const { data: docs } = await supabase.from("documents").select("id, file_name, campos")
       .eq("user_id", session.user.id).eq("status", "done").eq("job_profile_id", jobOpening.id);
     const list = docs ?? [];
 
-    if (list.length > MAX_CANDIDATES_PER_RUN) {
-      setScoringError(`Too many candidates (${list.length}). Maximum ${MAX_CANDIDATES_PER_RUN} per scoring run.`);
+    // Fetch existing scores to check which candidates already have a completed score
+    const { data: existingScoresData } = await supabase.from("candidate_scores")
+      .select("candidate_id, status, puntaje")
+      .eq("job_profile_id", jobOpening.id)
+      .eq("user_id", session.user.id);
+    
+    const existingScoresMap = new Map<string, { status: string; puntaje: number | null }>();
+    (existingScoresData ?? []).forEach((row) => {
+      existingScoresMap.set(row.candidate_id, { status: row.status, puntaje: row.puntaje });
+    });
+
+    const candidatesToScore = list.filter((doc) => {
+      if (force) return true;
+      const existing = existingScoresMap.get(doc.id);
+      if (!existing) return true;
+      if (existing.status === "error" || existing.puntaje === null) return true;
+      return false;
+    });
+
+    if (candidatesToScore.length === 0) {
+      setIsScoring(false);
+      onScored?.();
+      return;
+    }
+
+    if (candidatesToScore.length > MAX_CANDIDATES_PER_RUN) {
+      setScoringError(`Too many candidates to score (${candidatesToScore.length}). Maximum ${MAX_CANDIDATES_PER_RUN} per scoring run.`);
       setIsScoring(false);
       return;
     }
 
-    const tasks = list.map((doc) => () =>
+    const tasks = candidatesToScore.map((doc) => () =>
       supabase.functions.invoke("score-candidate", {
         body: { candidate_id: doc.id, job_profile_id: jobOpening.id, force },
       })
@@ -43,7 +69,7 @@ export function useScoring(session: Session | null, jobOpening: JobProfileRow | 
     settled.forEach((result, i) => {
       const rejected = result.status === "rejected" || (result.status === "fulfilled" && result.value.error);
       if (rejected) {
-        const doc = list[i];
+        const doc = candidatesToScore[i];
         failedNames.push(doc.campos?.fullName || doc.file_name);
       }
     });

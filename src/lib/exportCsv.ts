@@ -1,4 +1,5 @@
 import { DocumentRow, CandidateScoreRow, getStageMeta } from "./supabase";
+import { anonymizeName, anonymizeEmail, anonymizePhone } from "./anonymize";
 
 /**
  * Escapes a CSV field value: wraps in quotes if it contains commas,
@@ -19,7 +20,8 @@ function csvEscape(value: string | number | null | undefined): string {
 export function exportCandidatesCsv(
   candidates: DocumentRow[],
   scores: Record<string, CandidateScoreRow>,
-  jobTitle: string | null
+  jobTitle: string | null,
+  blindScreening?: boolean
 ) {
   const headers = [
     "Name",
@@ -33,17 +35,21 @@ export function exportCandidatesCsv(
     "Stage",
     ...(jobTitle ? ["Score", "Strengths", "Flags", "Reasoning"] : []),
   ];
-
   const rows = candidates.map((c) => {
     const campos = c.campos;
     const score = scores[c.id];
     const stageMeta = getStageMeta(c.stage);
 
+    const name = blindScreening ? anonymizeName(c.id) : (campos?.fullName ?? c.file_name);
+    const email = blindScreening ? anonymizeEmail() : (campos?.email ?? "");
+    const phone = blindScreening ? anonymizePhone() : (campos?.phone ?? "");
+    const age = blindScreening ? "[Redacted]" : (campos?.age ?? "");
+
     const base = [
-      csvEscape(campos?.fullName ?? c.file_name),
-      csvEscape(campos?.email),
-      csvEscape(campos?.phone),
-      csvEscape(campos?.age),
+      csvEscape(name),
+      csvEscape(email),
+      csvEscape(phone),
+      csvEscape(age),
       csvEscape(campos?.yearsExperience),
       csvEscape(campos?.educationLevel),
       csvEscape((campos?.skills ?? []).join(", ")),

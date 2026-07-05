@@ -146,7 +146,7 @@ export default function App() {
   function handleExportCsv() {
     try {
       setExportingCsv(true);
-      exportCandidatesCsv(candidates.sortedCandidates, candidates.scores, jobOpening?.titulo ?? null);
+      exportCandidatesCsv(candidates.sortedCandidates, candidates.scores, jobOpening?.titulo ?? null, blindScreening);
     } catch (err) {
       console.error("CSV export failed:", err);
     } finally {
@@ -345,7 +345,11 @@ export default function App() {
               )}
 
               <div className="candidates-area">
-                {view === "cards" ? (
+                {candidates.candidatesError ? (
+                  <p className="upload-error" style={{ margin: "2rem auto", maxWidth: "600px" }}>
+                    Failed to load candidates: {candidates.candidatesError}
+                  </p>
+                ) : view === "cards" ? (
                   <CandidateCards
                     candidates={candidatesProp}
                     batch={batch}
