@@ -480,9 +480,7 @@ input, textarea, select { font-family: inherit; }
   width: 60%;
   transform-origin: left center;
 }
-.hamburger--closed span:nth-child(2) {
-  /* stays as-is: the horizontal bar */
-}
+
 .hamburger--closed span:nth-child(3) {
   transform: translateY(-3px) rotate(-45deg);
   width: 60%;
@@ -1685,6 +1683,7 @@ input, textarea, select { font-family: inherit; }
 }
 .filter-input-sm[type=number] {
   -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 .filter-chips {
