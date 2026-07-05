@@ -1,36 +1,16 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 
-let cached: SupabaseClient | null = null;
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-function getSupabase(): SupabaseClient {
-  if (cached) return cached;
-
-  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-
-  if (!url || !key) {
-    throw new Error(
-      '[PDFF] Missing environment variables.\n' +
-      'Copy .env.example to .env and fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.'
-    );
-  }
-
-  cached = createClient(url, key);
-  return cached;
+if (!url || !key) {
+  throw new Error(
+    '[PDFF] Missing environment variables.\n' +
+    'Copy .env.example to .env and fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.'
+  );
 }
 
-export const supabase = new Proxy(
-  {} as SupabaseClient,
-  {
-    get(_target, prop) {
-      const client = getSupabase();
-      const anyClient = client as unknown as Record<string, unknown>;
-      const value = anyClient[prop as string];
-      if (typeof value === 'function') return value.bind(client);
-      return value;
-    },
-  }
-);
+export const supabase = createClient(url, key);
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -112,3 +92,36 @@ export type CandidateNoteRow = {
   content: string;
   created_at: string;
 };
+
+// ─── Centralized DB → Frontend field mappers ─────────────────────────────────
+// The DB uses Spanish column names (puntaje, fortalezas, alertas, justificacion,
+// seleccionado) while the frontend uses English (score, strengths, flags,
+// reasoning, selected). These mappers are the single source of truth for that
+// translation.
+
+/** Map a raw candidate_scores DB row to the frontend CandidateScoreRow type. */
+export function mapScoreRow(s: Record<string, unknown>): CandidateScoreRow {
+  return {
+    id: s.id as string,
+    user_id: s.user_id as string,
+    candidate_id: s.candidate_id as string,
+    job_profile_id: s.job_profile_id as string,
+    score: s.puntaje as number | null,
+    strengths: s.fortalezas as string | null,
+    flags: s.alertas as string | null,
+    reasoning: s.justificacion as string | null,
+    status: s.status as CandidateScoreRow['status'],
+    error_message: s.error_message as string | null,
+    created_at: s.created_at as string,
+  };
+}
+
+/** Map a raw documents DB row to the frontend DocumentRow type. */
+export function mapDocumentRow(r: Record<string, unknown>): DocumentRow {
+  return {
+    ...(r as DocumentRow),
+    selected: !!r.seleccionado,
+    stage: (r.stage as PipelineStage) || 'new',
+  };
+}
+

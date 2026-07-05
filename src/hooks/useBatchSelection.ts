@@ -53,3 +53,5 @@ export function useBatchSelection() {
     isSomeChecked,
   };
 }
+
+export type UseBatchSelectionReturn = ReturnType<typeof useBatchSelection>;

@@ -1,36 +1,24 @@
 import { useState } from "react";
 import { JobProfileRow, DocumentRow, PIPELINE_STAGES, getStageMeta, PipelineStage } from "../lib/supabase";
-import { useCandidates, CandidateFilters, EMPTY_FILTERS, SortField, SortDir } from "../hooks/useCandidates";
-import { useBatchSelection } from "../hooks/useBatchSelection";
+import { UseCandidatesReturn, SortField, SortDir } from "../hooks/useCandidates";
+import { UseBatchSelectionReturn } from "../hooks/useBatchSelection";
 import { getScoreLevel } from "../lib/scoring";
 import { exportCandidatesCsv } from "../lib/exportCsv";
 import CandidateDetailModal from "./CandidateDetailModal";
 import BatchActionBar from "./BatchActionBar";
 
 interface Props {
-  userId: string;
-  refreshKey: number;
+  candidates: UseCandidatesReturn;
+  batch: UseBatchSelectionReturn;
   jobOpening: JobProfileRow | null;
   selectedOnly: boolean;
-  onDelete?: (id: string) => void;
-  filters?: CandidateFilters;
   sortField?: SortField;
   sortDir?: SortDir;
   onSort?: (field: SortField) => void;
 }
 
 export default function CandidateTable({
-  userId,
-  refreshKey,
-  jobOpening,
-  selectedOnly,
-  onDelete,
-  filters = EMPTY_FILTERS,
-  sortField = "date",
-  sortDir = "desc",
-  onSort,
-}: Props) {
-  const {
+  candidates: {
     loading,
     sortedCandidates,
     scores,
@@ -44,9 +32,14 @@ export default function CandidateTable({
     deleteNote,
     remove,
     getSignedUrl,
-  } = useCandidates(userId, refreshKey, jobOpening, selectedOnly, onDelete, filters, sortField, sortDir);
-
-  const batch = useBatchSelection();
+  },
+  batch,
+  jobOpening,
+  selectedOnly,
+  sortField = "date",
+  sortDir = "desc",
+  onSort,
+}: Props) {
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
 
   if (loading) return <p className="empty-state">Loading candidates…</p>;
@@ -94,7 +87,7 @@ export default function CandidateTable({
   function handleBatchDelete() {
     const candidates = sortedCandidates.filter((c) => batch.checkedIds.has(c.id));
     if (!confirm(`Delete ${candidates.length} candidate(s)? This cannot be undone.`)) return;
-    candidates.forEach((c) => remove(c));
+    candidates.forEach((c) => remove(c, true));
     batch.clearAll();
   }
 
@@ -127,6 +120,7 @@ export default function CandidateTable({
                   checked={allChecked}
                   onChange={() => batch.toggleAll(candidateIds)}
                   title="Select all"
+                  aria-label="Select all candidates"
                 />
               </th>
               <th>#</th>
@@ -159,6 +153,7 @@ export default function CandidateTable({
                       className="table-checkbox"
                       checked={isChecked}
                       onChange={() => batch.toggleOne(c.id)}
+                      aria-label={`Select ${c.campos?.fullName || c.file_name}`}
                     />
                   </td>
                   <td className="col-num">{i + 1}</td>
@@ -198,6 +193,7 @@ export default function CandidateTable({
                       value={c.stage}
                       onChange={(e) => updateStage(c.id, e.target.value as PipelineStage)}
                       style={{ color: stageMeta.color, borderColor: stageMeta.color }}
+                      aria-label={`Stage for ${c.campos?.fullName || c.file_name}`}
                     >
                       {PIPELINE_STAGES.map((s) => (
                         <option key={s.value} value={s.value}>
@@ -227,6 +223,7 @@ export default function CandidateTable({
                       className="notes-count-btn"
                       onClick={() => setDetailCandidate(c)}
                       title={`${noteCount} note(s) — click to view`}
+                      aria-label={`${noteCount} notes for ${c.campos?.fullName || c.file_name}`}
                     >
                       📝 {noteCount}
                     </button>
@@ -237,6 +234,7 @@ export default function CandidateTable({
                       className="estrella-btn"
                       onClick={() => toggleSelection(c)}
                       title={c.selected ? "Deselect" : "Select"}
+                      aria-label={c.selected ? "Remove from selected" : "Add to selected"}
                     >
                       {c.selected ? "★" : "☆"}
                     </button>
@@ -246,6 +244,7 @@ export default function CandidateTable({
                       className="tabla-btn-ver"
                       onClick={async () => handleViewPdf(c.storage_path)}
                       title="View resume"
+                      aria-label={`View resume of ${c.campos?.fullName || c.file_name}`}
                     >
                       View resume
                     </button>
@@ -253,6 +252,7 @@ export default function CandidateTable({
                       className="tabla-btn-del"
                       onClick={() => remove(c)}
                       title="Delete candidate"
+                      aria-label={`Delete ${c.campos?.fullName || c.file_name}`}
                     >
                       ✕
                     </button>

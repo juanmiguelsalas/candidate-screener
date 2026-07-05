@@ -1,33 +1,19 @@
 import { useState } from "react";
 import { DndContext, DragEndEvent, DragOverlay, DragStartEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { JobProfileRow, DocumentRow, PIPELINE_STAGES, PipelineStage } from "../lib/supabase";
-import { useCandidates, CandidateFilters, EMPTY_FILTERS, SortField, SortDir } from "../hooks/useCandidates";
+import { UseCandidatesReturn } from "../hooks/useCandidates";
 import KanbanColumn from "./KanbanColumn";
 import KanbanCard from "./KanbanCard";
 import CandidateDetailModal from "./CandidateDetailModal";
 
 interface Props {
-  userId: string;
-  refreshKey: number;
+  candidates: UseCandidatesReturn;
   jobOpening: JobProfileRow | null;
   selectedOnly: boolean;
-  onDelete?: (id: string) => void;
-  filters?: CandidateFilters;
-  sortField?: SortField;
-  sortDir?: SortDir;
 }
 
 export default function KanbanBoard({
-  userId,
-  refreshKey,
-  jobOpening,
-  selectedOnly,
-  onDelete,
-  filters = EMPTY_FILTERS,
-  sortField = "date",
-  sortDir = "desc",
-}: Props) {
-  const {
+  candidates: {
     loading,
     sortedCandidates,
     scores,
@@ -38,8 +24,10 @@ export default function KanbanBoard({
     addNote,
     deleteNote,
     getSignedUrl,
-  } = useCandidates(userId, refreshKey, jobOpening, selectedOnly, onDelete, filters, sortField, sortDir);
-
+  },
+  jobOpening,
+  selectedOnly,
+}: Props) {
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
   const [activeCandidate, setActiveCandidate] = useState<DocumentRow | null>(null);
 

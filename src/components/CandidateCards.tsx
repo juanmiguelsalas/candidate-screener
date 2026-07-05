@@ -1,34 +1,21 @@
 import { useState } from "react";
 import { JobProfileRow, DocumentRow, getStageMeta, PipelineStage } from "../lib/supabase";
-import { useCandidates, CandidateFilters, EMPTY_FILTERS, SortField, SortDir } from "../hooks/useCandidates";
-import { useBatchSelection } from "../hooks/useBatchSelection";
+import { UseCandidatesReturn } from "../hooks/useCandidates";
+import { UseBatchSelectionReturn } from "../hooks/useBatchSelection";
 import { getScoreLevel } from "../lib/scoring";
 import { exportCandidatesCsv } from "../lib/exportCsv";
 import CandidateDetailModal from "./CandidateDetailModal";
 import BatchActionBar from "./BatchActionBar";
 
 interface Props {
-  userId: string;
-  refreshKey: number;
+  candidates: UseCandidatesReturn;
+  batch: UseBatchSelectionReturn;
   jobOpening: JobProfileRow | null;
   selectedOnly: boolean;
-  onDelete?: (id: string) => void;
-  filters?: CandidateFilters;
-  sortField?: SortField;
-  sortDir?: SortDir;
 }
 
 export default function CandidateCards({
-  userId,
-  refreshKey,
-  jobOpening,
-  selectedOnly,
-  onDelete,
-  filters = EMPTY_FILTERS,
-  sortField = "date",
-  sortDir = "desc",
-}: Props) {
-  const {
+  candidates: {
     loading,
     sortedCandidates,
     scores,
@@ -42,9 +29,11 @@ export default function CandidateCards({
     deleteNote,
     remove,
     getSignedUrl,
-  } = useCandidates(userId, refreshKey, jobOpening, selectedOnly, onDelete, filters, sortField, sortDir);
-
-  const batch = useBatchSelection();
+  },
+  batch,
+  jobOpening,
+  selectedOnly,
+}: Props) {
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
 
   const hasBatchSelection = batch.checkedIds.size > 0;
@@ -90,7 +79,7 @@ export default function CandidateCards({
   function handleBatchDelete() {
     const candidates = sortedCandidates.filter((c) => batch.checkedIds.has(c.id));
     if (!confirm(`Delete ${candidates.length} candidate(s)? This cannot be undone.`)) return;
-    candidates.forEach((c) => remove(c));
+    candidates.forEach((c) => remove(c, true));
     batch.clearAll();
   }
 
@@ -115,6 +104,7 @@ export default function CandidateCards({
                 className={`card-checkbox ${isChecked ? "card-checkbox--checked" : ""} ${hasBatchSelection ? "card-checkbox--visible" : ""}`}
                 onClick={(e) => { e.stopPropagation(); batch.toggleOne(c.id); }}
                 title={isChecked ? "Deselect" : "Select for batch action"}
+                aria-label={isChecked ? "Deselect candidate" : "Select candidate for batch action"}
               >
                 {isChecked ? "✓" : ""}
               </button>
@@ -124,6 +114,7 @@ export default function CandidateCards({
                 className="card-star"
                 onClick={() => toggleSelection(c)}
                 title={c.selected ? "Remove from selected" : "Select"}
+                aria-label={c.selected ? "Remove from selected" : "Add to selected"}
               >
                 {c.selected ? "★" : "☆"}
               </button>

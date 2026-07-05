@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase, CandidateScoreRow } from "./lib/supabase";
-import { exportCandidatesCsv } from "./lib/exportCsv";
 import { useAuth } from "./hooks/useAuth";
 import { useJobOpenings } from "./hooks/useJobOpenings";
 import { useUpload } from "./hooks/useUpload";
 import { useScoring } from "./hooks/useScoring";
-import { CandidateFilters, EMPTY_FILTERS, SortField, SortDir } from "./hooks/useCandidates";
+import { useCandidates, CandidateFilters, EMPTY_FILTERS, SortField, SortDir } from "./hooks/useCandidates";
+import { useBatchSelection } from "./hooks/useBatchSelection";
 import { useRealtimeSync } from "./hooks/useRealtimeSync";
+import { exportCandidatesCsv } from "./lib/exportCsv";
 import AuthScreen from "./components/AuthScreen";
 import Sidebar from "./components/Sidebar";
 import CandidateCards from "./components/CandidateCards";
@@ -70,6 +70,35 @@ export default function App() {
 
   // ── Scoring ──
   const scoring = useScoring(session, jobOpening, triggerRefresh);
+
+  // ── Candidates (single instance shared by all views) ──
+  const candidates = useCandidates(
+    session?.user.id ?? "",
+    refreshKey,
+    jobOpening,
+    selectedOnly,
+    triggerRefresh,
+    filters,
+    sortField,
+    sortDir
+  );
+
+  // ── Batch selection (single instance shared by all views) ──
+  const batch = useBatchSelection();
+
+  // ── CSV export ──
+  const [exportingCsv, setExportingCsv] = useState(false);
+
+  function handleExportCsv() {
+    try {
+      setExportingCsv(true);
+      exportCandidatesCsv(candidates.sortedCandidates, candidates.scores, jobOpening?.titulo ?? null);
+    } catch (err) {
+      console.error("CSV export failed:", err);
+    } finally {
+      setExportingCsv(false);
+    }
+  }
 
   // ── Page title ──
   useEffect(() => {
@@ -186,45 +215,11 @@ export default function App() {
             <button
               id="export-csv-btn"
               className="btn btn-ghost"
-              onClick={() => {
-                (async () => {
-                  const { data: docs } = await supabase.from("documents")
-                    .select("id, file_name, campos, stage, seleccionado")
-                    .eq("user_id", session.user.id)
-                    .order("created_at", { ascending: false });
-                  const mapped = (docs ?? []).map((r: Record<string, unknown>) => ({
-                    ...r,
-                    selected: !!r.seleccionado,
-                    stage: r.stage || "new",
-                  })) as import("./lib/supabase").DocumentRow[];
-
-                  let scoreMap: Record<string, CandidateScoreRow> = {};
-                  if (jobOpening) {
-                    const { data: scoreData } = await supabase.from("candidate_scores")
-                      .select("*")
-                      .eq("job_profile_id", jobOpening.id);
-                    (scoreData ?? []).forEach((s: Record<string, unknown>) => {
-                      scoreMap[s.candidate_id as string] = {
-                        id: s.id as string,
-                        user_id: s.user_id as string,
-                        candidate_id: s.candidate_id as string,
-                        job_profile_id: s.job_profile_id as string,
-                        score: s.puntaje as number | null,
-                        strengths: s.fortalezas as string | null,
-                        flags: s.alertas as string | null,
-                        reasoning: s.justificacion as string | null,
-                        status: s.status as 'done',
-                        error_message: s.error_message as string | null,
-                        created_at: s.created_at as string,
-                      };
-                    });
-                  }
-                  exportCandidatesCsv(mapped, scoreMap, jobOpening?.titulo ?? null);
-                })();
-              }}
+              onClick={handleExportCsv}
+              disabled={exportingCsv}
               title="Download CSV of current candidates"
             >
-              ⬇ Export CSV
+              {exportingCsv ? "Exporting…" : "⬇ Export CSV"}
             </button>
 
             {jobOpening && (
@@ -253,17 +248,28 @@ export default function App() {
 
           <div className="candidates-area">
             {view === "cards" ? (
-              <CandidateCards userId={session.user.id} refreshKey={refreshKey} jobOpening={jobOpening}
-                selectedOnly={selectedOnly} onDelete={() => setRefreshKey((k) => k + 1)}
-                filters={filters} sortField={sortField} sortDir={sortDir} />
+              <CandidateCards
+                candidates={candidates}
+                batch={batch}
+                jobOpening={jobOpening}
+                selectedOnly={selectedOnly}
+              />
             ) : view === "table" ? (
-              <CandidateTable userId={session.user.id} refreshKey={refreshKey} jobOpening={jobOpening}
-                selectedOnly={selectedOnly} onDelete={() => setRefreshKey((k) => k + 1)}
-                filters={filters} sortField={sortField} sortDir={sortDir} onSort={handleSort} />
+              <CandidateTable
+                candidates={candidates}
+                batch={batch}
+                jobOpening={jobOpening}
+                selectedOnly={selectedOnly}
+                sortField={sortField}
+                sortDir={sortDir}
+                onSort={handleSort}
+              />
             ) : (
-              <KanbanBoard userId={session.user.id} refreshKey={refreshKey} jobOpening={jobOpening}
-                selectedOnly={selectedOnly} onDelete={() => setRefreshKey((k) => k + 1)}
-                filters={filters} sortField={sortField} sortDir={sortDir} />
+              <KanbanBoard
+                candidates={candidates}
+                jobOpening={jobOpening}
+                selectedOnly={selectedOnly}
+              />
             )}
           </div>
         </main>

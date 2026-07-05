@@ -3,6 +3,9 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { extractPdfText, generateThumbnail, ObjectError } from "../lib/pdfText";
 
+const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
+const MAX_BATCH_SIZE = 50;
+
 export interface UploadProgress {
   name: string;
   phase: string;
@@ -32,6 +35,21 @@ export function useUpload(session: Session | null, onUploaded?: () => void) {
     const pdfs = Array.from(files).filter((f) => f.type === "application/pdf");
     if (pdfs.length === 0) {
       setUploadError("Only PDF files are accepted.");
+      return;
+    }
+
+    // Reject batches that are too large
+    if (pdfs.length > MAX_BATCH_SIZE) {
+      setUploadError(`Too many files (${pdfs.length}). Maximum ${MAX_BATCH_SIZE} files per upload.`);
+      return;
+    }
+
+    // Reject oversized files before any processing
+    const oversized = pdfs.filter((f) => f.size > MAX_FILE_SIZE);
+    if (oversized.length > 0) {
+      setUploadError(
+        `${oversized.length} file(s) exceed the 20 MB limit: ${oversized.map((f) => f.name).join(", ")}`
+      );
       return;
     }
     setUploading(true);
@@ -68,7 +86,7 @@ export function useUpload(session: Session | null, onUploaded?: () => void) {
 
         progress("Generating thumbnail…");
         const thumb = await generateThumbnail(fileBuffer.slice(0));
-        console.log('[upload] Thumbnail result:', thumb ? `Blob ${thumb.size} bytes` : 'null');
+        if (import.meta.env.DEV) console.log('[upload] Thumbnail result:', thumb ? `Blob ${thumb.size} bytes` : 'null');
 
         progress("Uploading PDF…");
         const { error: upErr } = await supabase.storage.from("pdfs").upload(storagePath, file, {
@@ -83,10 +101,10 @@ export function useUpload(session: Session | null, onUploaded?: () => void) {
             console.error('[upload] Thumbnail upload failed:', thumbUpErr.message);
           } else {
             thumbnailPath = thumbPath;
-            console.log('[upload] Thumbnail uploaded to:', thumbPath);
+            if (import.meta.env.DEV) console.log('[upload] Thumbnail uploaded to:', thumbPath);
           }
         } else {
-          console.warn('[upload] No thumbnail generated — skipping upload');
+          if (import.meta.env.DEV) console.warn('[upload] No thumbnail generated — skipping upload');
         }
 
         progress("Creating record…");

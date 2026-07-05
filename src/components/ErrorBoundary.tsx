@@ -28,14 +28,17 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <ErrorBoundaryFallback message={this.state.message} />
+        <ErrorBoundaryFallback
+          message={this.state.message}
+          onRetry={() => this.setState({ hasError: false, message: "" })}
+        />
       );
     }
     return this.props.children;
   }
 }
 
-function ErrorBoundaryFallback({ message }: { message: string }) {
+function ErrorBoundaryFallback({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="auth-screen">
       <div className="auth-card" style={{ textAlign: "center", gap: "16px" }}>
@@ -50,6 +53,13 @@ function ErrorBoundaryFallback({ message }: { message: string }) {
         <button
           className="btn btn-primary btn-full"
           style={{ marginTop: 8 }}
+          onClick={onRetry}
+        >
+          Try again
+        </button>
+        <button
+          className="btn btn-ghost btn-full"
+          style={{ marginTop: 4 }}
           onClick={() => window.location.reload()}
         >
           Reload application

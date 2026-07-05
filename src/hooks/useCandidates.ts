@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { supabase, DocumentRow, JobProfileRow, CandidateScoreRow, CandidateNoteRow, PipelineStage } from "../lib/supabase";
+import { supabase, DocumentRow, JobProfileRow, CandidateScoreRow, CandidateNoteRow, PipelineStage, mapScoreRow, mapDocumentRow } from "../lib/supabase";
 
 export interface CandidateFilters {
   searchQuery: string;
@@ -61,12 +61,7 @@ export function useCandidates(
     .then(({ data }) => {
       if (!cancelled) {
         const rows = (data ?? []) as Record<string, unknown>[];
-        const mapped = rows.map(r => ({
-          ...r as DocumentRow,
-          selected: !!(r as Record<string, unknown>).seleccionado,
-          stage: ((r as Record<string, unknown>).stage as PipelineStage) || 'new',
-        }));
-        setCandidates(mapped);
+        setCandidates(rows.map(mapDocumentRow));
         setLoading(false);
       }
     });
@@ -100,25 +95,14 @@ export function useCandidates(
       .from("candidate_scores")
     .select("*")
     .eq("job_profile_id", jobOpening.id)
+    .eq("user_id", userId)
     .then(({ data }) => {
       if (cancelled) return;
       const rows = (data ?? []) as Record<string, unknown>[];
       const map: Record<string, CandidateScoreRow> = {};
       rows.forEach((s) => {
-        const mapped: CandidateScoreRow = {
-          id: s.id as string,
-          user_id: s.user_id as string,
-          candidate_id: s.candidate_id as string,
-          job_profile_id: s.job_profile_id as string,
-          score: s.puntaje as number | null,
-          strengths: s.fortalezas as string | null,
-          flags: s.alertas as string | null,
-          reasoning: s.justificacion as string | null,
-          status: s.status as 'pending' | 'processing' | 'done' | 'error',
-          error_message: s.error_message as string | null,
-          created_at: s.created_at as string,
-        };
-        map[s.candidate_id as string] = mapped;
+        const mapped = mapScoreRow(s);
+        map[mapped.candidate_id] = mapped;
       });
       setScores(map);
     });
@@ -167,17 +151,17 @@ export function useCandidates(
   }
 
   async function updateStage(candidateId: string, newStage: PipelineStage) {
+    const oldStage = candidates.find((d) => d.id === candidateId)?.stage;
     setCandidates((prev) => prev.map((d) => (d.id === candidateId ? { ...d, stage: newStage } : d)));
     const { error } = await supabase
       .from("documents")
       .update({ stage: newStage })
       .eq("id", candidateId);
-    if (error) {
-      // Revert on failure
-      setCandidates((prev) => prev.map((d) => {
-        if (d.id === candidateId) return { ...d }; // will re-fetch on next refresh
-        return d;
-      }));
+    if (error && oldStage) {
+      // Revert to the captured old stage on failure
+      setCandidates((prev) => prev.map((d) =>
+        d.id === candidateId ? { ...d, stage: oldStage } : d
+      ));
     }
   }
 
@@ -218,8 +202,9 @@ export function useCandidates(
     await supabase.from("candidate_notes").delete().eq("id", noteId);
   }
 
-  async function remove(c: DocumentRow) {
+  async function remove(c: DocumentRow, skipConfirm = false) {
     if (
+      !skipConfirm &&
       !confirm(
         `Delete "${c.campos?.fullName || c.file_name}"? This action cannot be undone.`
       )
@@ -237,10 +222,16 @@ export function useCandidates(
     photosRef.current = nextPhotos;
     setPhotos(nextPhotos);
 
-    await supabase.storage.from("pdfs").remove([c.storage_path]);
-    if (c.thumbnail_path) await supabase.storage.from("pdfs").remove([c.thumbnail_path]);
+    // Delete DB row first — CASCADE handles candidate_scores automatically
     await supabase.from("documents").delete().eq("id", c.id);
-    await supabase.from("candidate_scores").delete().eq("candidate_id", c.id);
+
+    // Best-effort storage cleanup (non-fatal if these fail)
+    try {
+      await supabase.storage.from("pdfs").remove([c.storage_path]);
+      if (c.thumbnail_path) await supabase.storage.from("pdfs").remove([c.thumbnail_path]);
+    } catch {
+      // Storage cleanup is best-effort; the DB row is already gone
+    }
     onDelete?.(c.id);
   }
 
@@ -369,3 +360,6 @@ export function useCandidates(
     getSignedUrl,
   };
 }
+
+export type UseCandidatesReturn = ReturnType<typeof useCandidates>;
+

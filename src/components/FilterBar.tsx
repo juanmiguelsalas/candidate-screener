@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { PIPELINE_STAGES, PipelineStage } from "../lib/supabase";
 import { CandidateFilters } from "../hooks/useCandidates";
 
@@ -16,6 +17,22 @@ interface Props {
 }
 
 export default function FilterBar({ filters, onChange, showScoreFilter }: Props) {
+  // Debounced search: local state updates immediately, parent state after 250ms
+  const [localSearch, setLocalSearch] = useState(filters.searchQuery);
+
+  useEffect(() => {
+    setLocalSearch(filters.searchQuery);
+  }, [filters.searchQuery]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (localSearch !== filters.searchQuery) {
+        onChange({ ...filters, searchQuery: localSearch });
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [localSearch]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function update(patch: Partial<CandidateFilters>) {
     onChange({ ...filters, ...patch });
   }
@@ -41,8 +58,8 @@ export default function FilterBar({ filters, onChange, showScoreFilter }: Props)
           type="text"
           className="filter-search"
           placeholder="Search name, email, skills…"
-          value={filters.searchQuery}
-          onChange={(e) => update({ searchQuery: e.target.value })}
+          value={localSearch}
+          onChange={(e) => setLocalSearch(e.target.value)}
         />
       </div>
 

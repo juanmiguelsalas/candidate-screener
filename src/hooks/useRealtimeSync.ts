@@ -49,15 +49,15 @@ export function useRealtimeSync(
         )
         .subscribe((status: string) => {
           if (status === "SUBSCRIBED") {
-            console.log("[Realtime] Subscribed to documents & candidate_scores changes");
+            if (import.meta.env.DEV) console.log("[Realtime] Subscribed to documents & candidate_scores changes");
           } else if (status === "CHANNEL_ERROR") {
-            console.warn("[Realtime] Channel error — falling back to manual refresh");
+            if (import.meta.env.DEV) console.warn("[Realtime] Channel error — falling back to manual refresh");
           }
         });
 
       channelRef.current = channel;
     } catch (err) {
-      console.warn("[Realtime] Could not subscribe — Realtime may not be enabled:", err);
+      if (import.meta.env.DEV) console.warn("[Realtime] Could not subscribe — Realtime may not be enabled:", err);
     }
 
     return () => {

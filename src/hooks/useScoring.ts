@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, JobProfileRow } from "../lib/supabase";
 
+const MAX_CANDIDATES_PER_RUN = 200;
+
 export function useScoring(session: Session | null, jobOpening: JobProfileRow | null, onScored?: () => void) {
   const [isScoring, setIsScoring] = useState(false);
   const [scoringError, setScoringError] = useState<string | null>(null);
@@ -23,6 +25,13 @@ export function useScoring(session: Session | null, jobOpening: JobProfileRow | 
     const { data: docs } = await supabase.from("documents").select("id, file_name, campos")
       .eq("user_id", session.user.id).eq("status", "done");
     const list = docs ?? [];
+
+    if (list.length > MAX_CANDIDATES_PER_RUN) {
+      setScoringError(`Too many candidates (${list.length}). Maximum ${MAX_CANDIDATES_PER_RUN} per scoring run.`);
+      setIsScoring(false);
+      return;
+    }
+
     const tasks = list.map((doc) => () =>
       supabase.functions.invoke("score-candidate", {
         body: { candidate_id: doc.id, job_profile_id: jobOpening.id, force },
