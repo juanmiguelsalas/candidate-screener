@@ -11,7 +11,6 @@ interface Props {
   jobOpening: JobProfileRow | null;
   selectedOnly: boolean;
   blindScreening?: boolean;
-  onViewPdf?: (storagePath: string) => void;
 }
 
 export default function KanbanBoard({
@@ -30,9 +29,9 @@ export default function KanbanBoard({
   jobOpening,
   selectedOnly,
   blindScreening = false,
-  onViewPdf,
 }: Props) {
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
+  const [detailInitialShowResume, setDetailInitialShowResume] = useState(false);
   const [activeCandidate, setActiveCandidate] = useState<DocumentRow | null>(null);
 
   const sensors = useSensors(
@@ -78,14 +77,7 @@ export default function KanbanBoard({
     updateStage(candidateId, targetStage);
   }
 
-  async function handleViewPdf(storagePath: string) {
-    if (onViewPdf) {
-      onViewPdf(storagePath);
-    } else {
-      const url = await getSignedUrl(storagePath);
-      window.open(url, "_blank", "noopener,noreferrer");
-    }
-  }
+
 
   if (loading) return <p className="empty-state">Loading candidates…</p>;
   if (sortedCandidates.length === 0) {
@@ -143,16 +135,20 @@ export default function KanbanBoard({
           score={jobOpening ? scores[detailCandidate.id] ?? null : null}
           photoUrl={photos[detailCandidate.id] ?? null}
           notes={notes[detailCandidate.id] ?? []}
-          onClose={() => setDetailCandidate(null)}
+          onClose={() => {
+            setDetailCandidate(null);
+            setDetailInitialShowResume(false);
+          }}
           onStageChange={(id, stage) => {
             updateStage(id, stage);
             setDetailCandidate((prev) => prev ? { ...prev, stage } : null);
           }}
           onAddNote={addNote}
           onDeleteNote={deleteNote}
-          onViewPdf={handleViewPdf}
+          getSignedUrl={getSignedUrl}
           onFetchNotes={fetchNotes}
           blindScreening={blindScreening}
+          initialShowResume={detailInitialShowResume}
         />
       )}
     </>

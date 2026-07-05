@@ -12,6 +12,7 @@ interface Props {
   signedUrl: string;
   blindScreening: boolean;
   onClose: () => void;
+  inline?: boolean;
 }
 
 interface HighlightTerm {
@@ -25,6 +26,7 @@ export default function PdfViewerModal({
   signedUrl,
   blindScreening,
   onClose,
+  inline = false,
 }: Props) {
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
@@ -206,129 +208,139 @@ export default function PdfViewerModal({
     findPageAndScroll();
   };
 
-  return (
-    <div className="pdf-viewer-overlay" onClick={onClose}>
-      <div className="pdf-viewer-modal" onClick={(e) => e.stopPropagation()}>
-        {/* Toolbar */}
-        <div className="pdf-viewer-toolbar">
-          <div className="pdf-toolbar-brand">
-            <h3>{blindScreening ? anonymizeName(candidate.id) : (candidate.campos?.fullName || candidate.file_name)}</h3>
-            <span className="pdf-page-indicator">{numPages} pages</span>
-          </div>
+  const viewerContent = (
+    <div className={inline ? "pdf-viewer-inline" : "pdf-viewer-modal"} onClick={(e) => e.stopPropagation()}>
+      {/* Toolbar */}
+      <div className="pdf-viewer-toolbar">
+        <div className="pdf-toolbar-brand">
+          <h3>{blindScreening ? anonymizeName(candidate.id) : (candidate.campos?.fullName || candidate.file_name)}</h3>
+          <span className="pdf-page-indicator">{numPages} pages</span>
+        </div>
 
-          <div className="pdf-toolbar-zoom">
-            <button className="btn btn-ghost btn-sm" onClick={() => setScale((s) => Math.max(0.6, s - 0.1))} title="Zoom Out">
-              Zoom -
-            </button>
-            <span className="zoom-text">{Math.round(scale * 100)}%</span>
-            <button className="btn btn-ghost btn-sm" onClick={() => setScale((s) => Math.min(2.5, s + 0.1))} title="Zoom In">
-              Zoom +
-            </button>
-            <button className="btn btn-ghost btn-sm" onClick={() => setScale(1.0)} title="Reset Zoom">
-              Reset
-            </button>
-          </div>
-
-          <button className="pdf-toolbar-close" onClick={onClose} title="Close PDF">
-            ✕
+        <div className="pdf-toolbar-zoom">
+          <button className="btn btn-ghost btn-sm" onClick={() => setScale((s) => Math.max(0.6, s - 0.1))} title="Zoom Out">
+            Zoom -
+          </button>
+          <span className="zoom-text">{Math.round(scale * 100)}%</span>
+          <button className="btn btn-ghost btn-sm" onClick={() => setScale((s) => Math.min(2.5, s + 0.1))} title="Zoom In">
+            Zoom +
+          </button>
+          <button className="btn btn-ghost btn-sm" onClick={() => setScale(1.0)} title="Reset Zoom">
+            Reset
           </button>
         </div>
 
-        {/* Workspace layout */}
-        <div className="pdf-viewer-body">
-          {/* Left panel: PDF canvas renderer */}
-          <div className="pdf-scroll-pane" ref={containerRef}>
-            {loading && <div className="pdf-loading">Loading PDF reader and document…</div>}
-            {errorMsg && <div className="pdf-error">{errorMsg}</div>}
-            {!loading && !errorMsg && pdfDoc && (
-              <div className="pdf-pages-list">
-                {Array.from({ length: numPages }, (_, idx) => (
-                  <PdfPage key={idx + 1} pageNum={idx + 1} />
-                ))}
-              </div>
-            )}
-          </div>
+        {!inline && (
+          <button className="pdf-toolbar-close" onClick={onClose} title="Close PDF">
+            ✕
+          </button>
+        )}
+      </div>
 
-          {/* Right panel: Highlights index sidebar */}
-          <div className="pdf-sidebar-pane">
-            <div className="pdf-sidebar-section">
-              <h4>Filter Highlights</h4>
-              <div className="highlight-toggle-list">
-                <label className="highlight-toggle-item">
-                  <input
-                    type="checkbox"
-                    checked={showSkills}
-                    onChange={(e) => setShowSkills(e.target.checked)}
-                  />
-                  <span className="highlight-indicator skill-bg" />
-                  Skills ({candidate.campos?.skills?.length ?? 0})
-                </label>
-                <label className="highlight-toggle-item">
-                  <input
-                    type="checkbox"
-                    checked={showEducation}
-                    onChange={(e) => setShowEducation(e.target.checked)}
-                  />
-                  <span className="highlight-indicator edu-bg" />
-                  Education
-                </label>
-                {score && (
-                  <label className="highlight-toggle-item">
-                    <input
-                      type="checkbox"
-                      checked={showFlags}
-                      onChange={(e) => setShowFlags(e.target.checked)}
-                    />
-                    <span className="highlight-indicator flag-bg" />
-                    AI Gaps & Alerts
-                  </label>
-                )}
-              </div>
+      {/* Workspace layout */}
+      <div className="pdf-viewer-body">
+        {/* Left panel: PDF canvas renderer */}
+        <div className="pdf-scroll-pane" ref={containerRef}>
+          {loading && <div className="pdf-loading">Loading PDF reader and document…</div>}
+          {errorMsg && <div className="pdf-error">{errorMsg}</div>}
+          {!loading && !errorMsg && pdfDoc && (
+            <div className="pdf-pages-list">
+              {Array.from({ length: numPages }, (_, idx) => (
+                <PdfPage key={idx + 1} pageNum={idx + 1} />
+              ))}
             </div>
+          )}
+        </div>
 
-            {/* Custom search */}
-            <div className="pdf-sidebar-section">
-              <h4>Search CV Text</h4>
-              <div style={{ display: "flex", gap: "6px" }}>
+        {/* Right panel: Highlights index sidebar */}
+        <div className="pdf-sidebar-pane">
+          <div className="pdf-sidebar-section">
+            <h4>Filter Highlights</h4>
+            <div className="highlight-toggle-list">
+              <label className="highlight-toggle-item">
                 <input
-                  type="text"
-                  className="filter-search"
-                  placeholder="Type term to highlight…"
-                  value={customSearch}
-                  onChange={(e) => setCustomSearch(e.target.value)}
-                  style={{ flex: 1, padding: "6px 10px", fontSize: "0.85rem" }}
+                  type="checkbox"
+                  checked={showSkills}
+                  onChange={(e) => setShowSkills(e.target.checked)}
                 />
-                {customSearch && (
-                  <button className="btn btn-ghost btn-sm" onClick={() => setCustomSearch("")}>
-                    Clear
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Interactive matches index */}
-            <div className="pdf-sidebar-section" style={{ flex: 1, overflowY: "auto" }}>
-              <h4>Jump to Skill</h4>
-              {candidate.campos?.skills && candidate.campos.skills.length > 0 ? (
-                <div className="pdf-jump-list">
-                  {candidate.campos.skills.map((skill) => (
-                    <button
-                      key={skill}
-                      className="pdf-jump-btn"
-                      onClick={() => scrollToKeyword(skill)}
-                      title={`Scroll to matches for '${skill}'`}
-                    >
-                      {skill} →
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="pdf-empty-sidebar">No skills extracted for this candidate.</p>
+                <span className="highlight-indicator skill-bg" />
+                Skills ({candidate.campos?.skills?.length ?? 0})
+              </label>
+              <label className="highlight-toggle-item">
+                <input
+                  type="checkbox"
+                  checked={showEducation}
+                  onChange={(e) => setShowEducation(e.target.checked)}
+                />
+                <span className="highlight-indicator edu-bg" />
+                Education
+              </label>
+              {score && (
+                <label className="highlight-toggle-item">
+                  <input
+                    type="checkbox"
+                    checked={showFlags}
+                    onChange={(e) => setShowFlags(e.target.checked)}
+                  />
+                  <span className="highlight-indicator flag-bg" />
+                  AI Gaps & Alerts
+                </label>
               )}
             </div>
           </div>
+
+          {/* Custom search */}
+          <div className="pdf-sidebar-section">
+            <h4>Search CV Text</h4>
+            <div style={{ display: "flex", gap: "6px" }}>
+              <input
+                type="text"
+                className="filter-search"
+                placeholder="Type term to highlight…"
+                value={customSearch}
+                onChange={(e) => setCustomSearch(e.target.value)}
+                style={{ flex: 1, padding: "6px 10px", fontSize: "0.85rem" }}
+              />
+              {customSearch && (
+                <button className="btn btn-ghost btn-sm" onClick={() => setCustomSearch("")}>
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Interactive matches index */}
+          <div className="pdf-sidebar-section" style={{ flex: 1, overflowY: "auto" }}>
+            <h4>Jump to Skill</h4>
+            {candidate.campos?.skills && candidate.campos.skills.length > 0 ? (
+              <div className="pdf-jump-list">
+                {candidate.campos.skills.map((skill) => (
+                  <button
+                    key={skill}
+                    className="pdf-jump-btn"
+                    onClick={() => scrollToKeyword(skill)}
+                    title={`Scroll to matches for '${skill}'`}
+                  >
+                    {skill} →
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="pdf-empty-sidebar">No skills extracted for this candidate.</p>
+            )}
+          </div>
         </div>
       </div>
+    </div>
+  );
+
+  if (inline) {
+    return viewerContent;
+  }
+
+  return (
+    <div className="pdf-viewer-overlay" onClick={onClose}>
+      {viewerContent}
     </div>
   );
 }

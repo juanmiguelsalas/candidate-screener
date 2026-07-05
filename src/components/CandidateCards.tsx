@@ -2,11 +2,11 @@ import { useState } from "react";
 import { JobProfileRow, DocumentRow, getStageMeta, PipelineStage } from "../lib/supabase";
 import { UseCandidatesReturn } from "../hooks/useCandidates";
 import { UseBatchSelectionReturn } from "../hooks/useBatchSelection";
-import { getScoreLevel } from "../lib/scoring";
 import { exportCandidatesCsv } from "../lib/exportCsv";
 import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizeAvatar } from "../lib/anonymize";
 import CandidateDetailModal from "./CandidateDetailModal";
 import BatchActionBar from "./BatchActionBar";
+import ScoreRing from "./ScoreRing";
 
 interface Props {
   candidates: UseCandidatesReturn;
@@ -16,7 +16,6 @@ interface Props {
   blindScreening?: boolean;
   onCompare?: () => void;
   semanticResults?: Record<string, import("../hooks/useSemanticSearch").SemanticSearchResult> | null;
-  onViewPdf?: (storagePath: string) => void;
 }
 
 export default function CandidateCards({
@@ -41,9 +40,9 @@ export default function CandidateCards({
   blindScreening = false,
   onCompare,
   semanticResults,
-  onViewPdf,
 }: Props) {
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
+  const [detailInitialShowResume, setDetailInitialShowResume] = useState(false);
 
   const hasBatchSelection = batch.checkedIds.size > 0;
 
@@ -64,14 +63,7 @@ export default function CandidateCards({
     );
   }
 
-  async function handleViewPdf(storagePath: string) {
-    if (onViewPdf) {
-      onViewPdf(storagePath);
-    } else {
-      const url = await getSignedUrl(storagePath);
-      window.open(url, "_blank", "noopener,noreferrer");
-    }
-  }
+
 
   function handleBatchStageChange(stage: PipelineStage) {
     batch.checkedIds.forEach((id) => updateStage(id, stage));
@@ -150,12 +142,10 @@ export default function CandidateCards({
                 )}
 
                 {score?.status === "done" && score.score !== null && (
-                  <span className={`card-score score--${getScoreLevel(score.score)}`}>
-                    {score.score}
-                  </span>
+                  <ScoreRing score={score.score} size="sm" />
                 )}
                 {score?.status === "processing" && (
-                  <span className="card-score score--processing">…</span>
+                  <ScoreRing score={null} size="sm" status="processing" />
                 )}
                 {c.status !== "done" && (
                   <span className={`card-status-dot status--${c.status}`} title={c.status} />
@@ -247,10 +237,11 @@ export default function CandidateCards({
                   <a
                     className="card-ver-pdf"
                     href="#"
-                    onClick={async (e) => {
+                    onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      handleViewPdf(c.storage_path);
+                      setDetailCandidate(c);
+                      setDetailInitialShowResume(true);
                     }}
                   >
                     View full resume →
@@ -283,16 +274,20 @@ export default function CandidateCards({
           score={jobOpening ? scores[detailCandidate.id] ?? null : null}
           photoUrl={photos[detailCandidate.id] ?? null}
           notes={notes[detailCandidate.id] ?? []}
-          onClose={() => setDetailCandidate(null)}
+          onClose={() => {
+            setDetailCandidate(null);
+            setDetailInitialShowResume(false);
+          }}
           onStageChange={(id, stage) => {
             updateStage(id, stage);
             setDetailCandidate((prev) => prev ? { ...prev, stage } : null);
           }}
           onAddNote={addNote}
           onDeleteNote={deleteNote}
-          onViewPdf={handleViewPdf}
+          getSignedUrl={getSignedUrl}
           onFetchNotes={fetchNotes}
           blindScreening={blindScreening}
+          initialShowResume={detailInitialShowResume}
         />
       )}
     </>

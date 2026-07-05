@@ -1,7 +1,7 @@
 import { useDraggable } from "@dnd-kit/core";
 import { DocumentRow, CandidateScoreRow } from "../lib/supabase";
-import { getScoreLevel } from "../lib/scoring";
 import { anonymizeName } from "../lib/anonymize";
+import ScoreRing from "./ScoreRing";
 
 interface Props {
   candidate: DocumentRow;
@@ -69,9 +69,7 @@ export default function KanbanCard({ candidate, score, onClick, blindScreening =
 
         {score?.status === "done" && score.score !== null && (
           <div className="kanban-card-score">
-            <span className={`score-badge score--${getScoreLevel(score.score)}`}>
-              {score.score}
-            </span>
+            <ScoreRing score={score.score} size="sm" />
           </div>
         )}
 

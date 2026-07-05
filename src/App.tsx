@@ -7,7 +7,6 @@ import { useCandidates, CandidateFilters, EMPTY_FILTERS, SortField, SortDir } fr
 import { useBatchSelection } from "./hooks/useBatchSelection";
 import { useRealtimeSync } from "./hooks/useRealtimeSync";
 import { useSemanticSearch } from "./hooks/useSemanticSearch";
-import { DocumentRow } from "./lib/supabase";
 import { exportCandidatesCsv } from "./lib/exportCsv";
 import AuthScreen from "./components/AuthScreen";
 import Sidebar from "./components/Sidebar";
@@ -16,7 +15,6 @@ import CandidateTable from "./components/CandidateTable";
 import FilterBar from "./components/FilterBar";
 import KanbanBoard from "./components/KanbanBoard";
 import CompareModal from "./components/CompareModal";
-import PdfViewerModal from "./components/PdfViewerModal";
 
 type View = "cards" | "table" | "kanban";
 
@@ -141,20 +139,6 @@ export default function App() {
     setCompareCandidateIds(Array.from(batch.checkedIds));
   }, [batch.checkedIds]);
 
-  const [activePdfCandidate, setActivePdfCandidate] = useState<DocumentRow | null>(null);
-  const [activePdfUrl, setActivePdfUrl] = useState<string | null>(null);
-
-  const handleViewPdf = useCallback(async (storagePath: string) => {
-    const candidate = candidates.sortedCandidates.find((c) => c.storage_path === storagePath);
-    if (!candidate) return;
-    try {
-      const url = await candidates.getSignedUrl(storagePath);
-      setActivePdfCandidate(candidate);
-      setActivePdfUrl(url);
-    } catch (err) {
-      console.error("Failed to load PDF url:", err);
-    }
-  }, [candidates]);
 
   // ── CSV export ──
   const [exportingCsv, setExportingCsv] = useState(false);
@@ -370,7 +354,6 @@ export default function App() {
                     blindScreening={blindScreening}
                     onCompare={handleOpenCompare}
                     semanticResults={semantic.semanticResults}
-                    onViewPdf={handleViewPdf}
                   />
                 ) : view === "table" ? (
                   <CandidateTable
@@ -384,7 +367,6 @@ export default function App() {
                     blindScreening={blindScreening}
                     onCompare={handleOpenCompare}
                     semanticResults={semantic.semanticResults}
-                    onViewPdf={handleViewPdf}
                   />
                 ) : (
                   <KanbanBoard
@@ -392,7 +374,6 @@ export default function App() {
                     jobOpening={jobOpening}
                     selectedOnly={selectedOnly}
                     blindScreening={blindScreening}
-                    onViewPdf={handleViewPdf}
                   />
                 )}
               </div>
@@ -409,18 +390,6 @@ export default function App() {
                 />
               )}
 
-              {activePdfCandidate && activePdfUrl && (
-                <PdfViewerModal
-                  candidate={activePdfCandidate}
-                  score={jobOpening ? candidates.scores[activePdfCandidate.id] ?? null : null}
-                  signedUrl={activePdfUrl}
-                  blindScreening={blindScreening}
-                  onClose={() => {
-                    setActivePdfCandidate(null);
-                    setActivePdfUrl(null);
-                  }}
-                />
-              )}
             </>
           ) : (
             <div className="empty-state" style={{ marginTop: "4rem" }}>

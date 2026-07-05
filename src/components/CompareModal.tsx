@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { DocumentRow, CandidateScoreRow, PIPELINE_STAGES, PipelineStage, getStageMeta } from "../lib/supabase";
-import { getScoreLevel } from "../lib/scoring";
 import { anonymizeName, anonymizeAvatar } from "../lib/anonymize";
+import ScoreRing from "./ScoreRing";
 
 interface Props {
   candidateIds: string[];
@@ -91,14 +91,12 @@ export default function CompareModal({
                   
                   <div className="compare-score-section">
                     {score?.status === "done" && score.score != null ? (
-                      <div className="compare-score-badge">
-                        <span className={`score-badge score--${getScoreLevel(score.score)}`}>
-                          {score.score}
-                        </span>
+                      <div className="compare-score-badge" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <ScoreRing score={score.score} size="sm" />
                         <span className="score-lbl">AI Match</span>
                       </div>
                     ) : score?.status === "processing" ? (
-                      <span className="score-badge score--processing">…</span>
+                      <ScoreRing score={null} size="sm" status="processing" />
                     ) : (
                       <span className="score-badge">—</span>
                     )}

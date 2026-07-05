@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   DocumentRow,
   CandidateScoreRow,
@@ -7,9 +7,10 @@ import {
   PIPELINE_STAGES,
   getStageMeta,
 } from "../lib/supabase";
-import { getScoreLevel } from "../lib/scoring";
 
 import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizeAvatar } from "../lib/anonymize";
+import PdfViewerModal from "./PdfViewerModal";
+import ScoreRing from "./ScoreRing";
 
 interface Props {
   candidate: DocumentRow;
@@ -20,9 +21,10 @@ interface Props {
   onStageChange: (candidateId: string, stage: PipelineStage) => void;
   onAddNote: (candidateId: string, content: string) => Promise<CandidateNoteRow | null>;
   onDeleteNote: (noteId: string, candidateId: string) => void;
-  onViewPdf: (storagePath: string) => void;
+  getSignedUrl: (storagePath: string) => Promise<string>;
   onFetchNotes: (candidateId: string) => void;
   blindScreening?: boolean;
+  initialShowResume?: boolean;
 }
 
 export default function CandidateDetailModal({
@@ -34,12 +36,53 @@ export default function CandidateDetailModal({
   onStageChange,
   onAddNote,
   onDeleteNote,
-  onViewPdf,
+  getSignedUrl,
   onFetchNotes,
   blindScreening = false,
+  initialShowResume = false,
 }: Props) {
   const [noteText, setNoteText] = useState("");
   const [addingNote, setAddingNote] = useState(false);
+
+  const [showResumeSplit, setShowResumeSplit] = useState(initialShowResume);
+  const [signedUrl, setSignedUrl] = useState<string | null>(null);
+  const [loadingPdfUrl, setLoadingPdfUrl] = useState(false);
+
+  const fetchPdfUrl = useCallback(async () => {
+    if (signedUrl) return;
+    try {
+      setLoadingPdfUrl(true);
+      const url = await getSignedUrl(candidate.storage_path);
+      setSignedUrl(url);
+    } catch (err) {
+      console.error("Failed to load PDF resume url:", err);
+    } finally {
+      setLoadingPdfUrl(false);
+    }
+  }, [candidate.storage_path, getSignedUrl, signedUrl]);
+
+  useEffect(() => {
+    if (showResumeSplit) {
+      fetchPdfUrl();
+    }
+  }, [showResumeSplit, fetchPdfUrl]);
+
+  // Load URL on mount if initialShowResume is true
+  useEffect(() => {
+    if (initialShowResume) {
+      setShowResumeSplit(true);
+      fetchPdfUrl();
+    }
+  }, [initialShowResume, fetchPdfUrl]);
+
+  // Reset signed URL when candidate ID changes
+  useEffect(() => {
+    setSignedUrl(null);
+  }, [candidate.id]);
+
+  const handleToggleResume = () => {
+    setShowResumeSplit((prev) => !prev);
+  };
   const campos = candidate.campos;
   const meta = getStageMeta(candidate.stage);
   const skills = campos?.skills ?? [];
@@ -68,10 +111,13 @@ export default function CandidateDetailModal({
 
   return (
     <div className="detail-overlay" onClick={onClose}>
-      <div className="detail-modal" onClick={(e) => e.stopPropagation()}>
+      <div className={`detail-modal ${showResumeSplit ? "detail-modal--split" : ""}`} onClick={(e) => e.stopPropagation()}>
         <button className="detail-close" onClick={onClose} title="Close">
           ✕
         </button>
+
+        <div className="detail-modal-layout">
+          <div className="detail-modal-info-pane">
 
         {/* Header */}
         <div className="detail-header">
@@ -150,10 +196,8 @@ export default function CandidateDetailModal({
         {score?.status === "done" && score.score != null && (
           <div className="detail-section">
             <label className="detail-label">AI Score</label>
-            <div className="detail-score-header">
-              <span className={`score-badge score-badge--lg score--${getScoreLevel(score.score)}`}>
-                {score.score}
-              </span>
+            <div className="detail-score-header" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              <ScoreRing score={score.score} size="lg" />
               <span className="detail-score-label">/100</span>
             </div>
             {score.strengths && (
@@ -218,9 +262,9 @@ export default function CandidateDetailModal({
         <div className="detail-footer">
           <button
             className="btn btn-ghost"
-            onClick={() => onViewPdf(candidate.storage_path)}
+            onClick={handleToggleResume}
           >
-            View full resume →
+            {showResumeSplit ? "← Hide resume" : "View full resume →"}
           </button>
           <span
             className="stage-badge-inline"
@@ -229,7 +273,28 @@ export default function CandidateDetailModal({
             {meta.label}
           </span>
         </div>
-      </div>
-    </div>
+      </div> {/* End of detail-modal-info-pane */}
+
+      {showResumeSplit && (
+        <div className="detail-modal-pdf-pane">
+          {loadingPdfUrl ? (
+            <div className="pdf-loading">Loading resume…</div>
+          ) : signedUrl ? (
+            <PdfViewerModal
+              candidate={candidate}
+              score={score}
+              signedUrl={signedUrl}
+              blindScreening={blindScreening}
+              onClose={() => setShowResumeSplit(false)}
+              inline={true}
+            />
+          ) : (
+            <div className="pdf-error">Failed to load resume.</div>
+          )}
+        </div>
+      )}
+    </div> {/* End of detail-modal-layout */}
+  </div>
+</div>
   );
 }

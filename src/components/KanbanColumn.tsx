@@ -33,20 +33,26 @@ export default function KanbanColumn({ stage, candidates, scores, jobOpening, on
       </div>
 
       <div className="kanban-column-body">
-        {candidates.length === 0 ? (
+        {candidates.length === 0 && !isOver && (
           <div className="kanban-empty">
             <p>No candidates</p>
           </div>
-        ) : (
-          candidates.map((c) => (
-            <KanbanCard
-              key={c.id}
-              candidate={c}
-              score={jobOpening ? scores[c.id] ?? null : null}
-              onClick={() => onCardClick(c)}
-              blindScreening={blindScreening}
-            />
-          ))
+        )}
+        
+        {candidates.map((c) => (
+          <KanbanCard
+            key={c.id}
+            candidate={c}
+            score={jobOpening ? scores[c.id] ?? null : null}
+            onClick={() => onCardClick(c)}
+            blindScreening={blindScreening}
+          />
+        ))}
+
+        {isOver && (
+          <div className="kanban-ghost-dropzone">
+            <span>Drop here</span>
+          </div>
         )}
       </div>
     </div>

@@ -2,11 +2,11 @@ import { useState } from "react";
 import { JobProfileRow, DocumentRow, PIPELINE_STAGES, getStageMeta, PipelineStage } from "../lib/supabase";
 import { UseCandidatesReturn, SortField, SortDir } from "../hooks/useCandidates";
 import { UseBatchSelectionReturn } from "../hooks/useBatchSelection";
-import { getScoreLevel } from "../lib/scoring";
 import { exportCandidatesCsv } from "../lib/exportCsv";
 import { anonymizeName, anonymizeEmail, anonymizePhone } from "../lib/anonymize";
 import CandidateDetailModal from "./CandidateDetailModal";
 import BatchActionBar from "./BatchActionBar";
+import ScoreRing from "./ScoreRing";
 
 interface Props {
   candidates: UseCandidatesReturn;
@@ -19,7 +19,6 @@ interface Props {
   blindScreening?: boolean;
   onCompare?: () => void;
   semanticResults?: Record<string, import("../hooks/useSemanticSearch").SemanticSearchResult> | null;
-  onViewPdf?: (storagePath: string) => void;
 }
 
 export default function CandidateTable({
@@ -47,9 +46,9 @@ export default function CandidateTable({
   blindScreening = false,
   onCompare,
   semanticResults,
-  onViewPdf,
 }: Props) {
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
+  const [detailInitialShowResume, setDetailInitialShowResume] = useState(false);
 
   if (loading) return <p className="empty-state">Loading candidates…</p>;
   if (sortedCandidates.length === 0) {
@@ -72,14 +71,7 @@ export default function CandidateTable({
   const allChecked = batch.isAllChecked(candidateIds);
   const someChecked = batch.isSomeChecked(candidateIds);
 
-  async function handleViewPdf(storagePath: string) {
-    if (onViewPdf) {
-      onViewPdf(storagePath);
-    } else {
-      const url = await getSignedUrl(storagePath);
-      window.open(url, "_blank", "noopener,noreferrer");
-    }
-  }
+
 
   function handleBatchStageChange(stage: PipelineStage) {
     batch.checkedIds.forEach((id) => updateStage(id, stage));
@@ -223,15 +215,15 @@ export default function CandidateTable({
                   </td>
                   {jobOpening && (
                     <td className="col-puntaje">
-                      {score?.status === "done" && score.score !== null ? (
-                        <span className={`score-badge score--${getScoreLevel(score.score)}`}>
-                          {score.score}
-                        </span>
-                      ) : score?.status === "processing" ? (
-                        <span className="score-badge score--processing">…</span>
-                      ) : (
-                        "—"
-                      )}
+                      <div style={{ display: "flex", justifyContent: "center" }}>
+                        {score?.status === "done" && score.score !== null ? (
+                          <ScoreRing score={score.score} size="sm" />
+                        ) : score?.status === "processing" ? (
+                          <ScoreRing score={null} size="sm" status="processing" />
+                        ) : (
+                          "—"
+                        )}
+                      </div>
                     </td>
                   )}
                   <td className="col-status">
@@ -261,7 +253,10 @@ export default function CandidateTable({
                   <td className="col-actions">
                     <button
                       className="tabla-btn-ver"
-                      onClick={async () => handleViewPdf(c.storage_path)}
+                      onClick={() => {
+                        setDetailCandidate(c);
+                        setDetailInitialShowResume(true);
+                      }}
                       title="View resume"
                       aria-label={`View resume of ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
                     >
@@ -299,16 +294,20 @@ export default function CandidateTable({
           score={jobOpening ? scores[detailCandidate.id] ?? null : null}
           photoUrl={photos[detailCandidate.id] ?? null}
           notes={notes[detailCandidate.id] ?? []}
-          onClose={() => setDetailCandidate(null)}
+          onClose={() => {
+            setDetailCandidate(null);
+            setDetailInitialShowResume(false);
+          }}
           onStageChange={(id, stage) => {
             updateStage(id, stage);
             setDetailCandidate((prev) => prev ? { ...prev, stage } : null);
           }}
           onAddNote={addNote}
           onDeleteNote={deleteNote}
-          onViewPdf={handleViewPdf}
+          getSignedUrl={getSignedUrl}
           onFetchNotes={fetchNotes}
           blindScreening={blindScreening}
+          initialShowResume={detailInitialShowResume}
         />
       )}
     </>

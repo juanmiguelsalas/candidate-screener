@@ -1389,15 +1389,15 @@ input, textarea, select { font-family: inherit; }
 .detail-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.6);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   z-index: 100;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end; /* Align to the right edge */
   animation: fadeIn 0.2s ease;
-  padding: 24px;
+  padding: 0;
 }
 
 @keyframes fadeIn {
@@ -1405,18 +1405,89 @@ input, textarea, select { font-family: inherit; }
   to   { opacity: 1; }
 }
 
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+
 .detail-modal {
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-left: 1px solid var(--border);
+  border-radius: 0;
   width: 100%;
-  max-width: 640px;
-  max-height: 85vh;
+  max-width: 550px;
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+  position: relative;
+  box-shadow: -8px 0 32px rgba(0,0,0,0.5);
+  animation: slideInRight 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  transition: max-width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.detail-modal--split {
+  max-width: 1200px;
+}
+
+.detail-modal-layout {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+.detail-modal-info-pane {
+  flex: 1;
+  max-width: 550px;
+  min-width: 550px;
   overflow-y: auto;
   padding: 32px;
-  position: relative;
-  box-shadow: 0 24px 64px rgba(0,0,0,0.5);
-  animation: slideUp 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  height: 100%;
+}
+
+.detail-modal-pdf-pane {
+  flex: 1;
+  height: 100%;
+  background: #111827;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: fadeIn 0.3s ease;
+}
+
+@media (max-width: 1200px) {
+  .detail-modal--split {
+    max-width: 95vw;
+  }
+}
+
+@media (max-width: 768px) {
+  .detail-modal--split {
+    max-width: 100vw;
+  }
+  .detail-modal-layout {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .detail-modal-info-pane {
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    overflow-y: visible;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 24px;
+  }
+  .detail-modal-pdf-pane {
+    height: 600px;
+    flex-shrink: 0;
+  }
 }
 
 @keyframes slideUp {
@@ -3067,4 +3138,111 @@ input, textarea, select { font-family: inherit; }
   font-size: 12px;
   color: var(--text-subtle);
   font-style: italic;
+}
+
+/* ============================================================
+   Circular SVG Score Rings
+   ============================================================ */
+.score-ring {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  user-select: none;
+}
+.score-ring svg {
+  display: block;
+}
+.score-ring-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.05);
+}
+.score-ring-progress {
+  fill: none;
+  stroke: var(--accent);
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.score-ring--high .score-ring-progress {
+  stroke: var(--success);
+}
+.score-ring--medium .score-ring-progress {
+  stroke: var(--warning);
+}
+.score-ring--low .score-ring-progress {
+  stroke: var(--danger);
+}
+.score-ring-text {
+  position: absolute;
+  font-family: inherit;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* Spinner Loader Ring for processing scores */
+.score-ring-loader {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+.score-ring-loader svg {
+  display: block;
+}
+.score-ring-progress--loading {
+  stroke: var(--accent);
+  transform-origin: center;
+  animation: scoreLoaderSpin 1.4s linear infinite;
+}
+@keyframes scoreLoaderSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.score-ring-loader .score-ring-text {
+  animation: pulse 1.2s ease infinite;
+}
+
+/* ============================================================
+   Inline PDF Viewer Split Pane Override
+   ============================================================ */
+.pdf-viewer-inline {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ============================================================
+   Enhanced Kanban Drag-and-Drop Visuals
+   ============================================================ */
+.kanban-column--over {
+  border-color: var(--column-color, var(--accent)) !important;
+  box-shadow: 0 0 16px rgba(99, 102, 241, 0.15),
+    inset 0 0 24px rgba(99, 102, 241, 0.05) !important;
+  background: rgba(99, 102, 241, 0.02) !important;
+}
+
+.kanban-card--dragging {
+  opacity: 0.3 !important;
+  transform: rotate(2.5deg) scale(1.02);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5) !important;
+  border-color: var(--accent) !important;
+}
+
+/* Animated Ghost Dropzone indicator */
+.kanban-ghost-dropzone {
+  height: 90px;
+  border: 2px dashed rgba(99, 102, 241, 0.35);
+  border-radius: var(--radius-sm);
+  background: rgba(99, 102, 241, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--text-subtle);
+  animation: pulse 1.5s infinite ease-in-out;
+  margin: 4px 0;
 }
