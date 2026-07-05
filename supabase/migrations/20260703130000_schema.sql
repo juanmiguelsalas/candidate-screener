@@ -123,3 +123,37 @@ create policy "usuarios actualizan su carpeta" on storage.objects for update
 -- ============================================================
 -- alter table documents add column if not exists thumbnail_path text;
 -- alter table documents add column if not exists seleccionado boolean not null default false;
+
+-- ---------- Pipeline stage on documents ----------
+-- Possible values: new | reviewed | phone_screen | interview | offer | hired | rejected
+alter table documents add column if not exists stage text not null default 'new';
+
+-- ---------- Notas por candidato ----------
+create table if not exists candidate_notes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  candidate_id uuid not null references documents(id) on delete cascade,
+  content text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists candidate_notes_candidate_idx
+  on candidate_notes(candidate_id);
+
+alter table candidate_notes enable row level security;
+
+drop policy if exists "users see own notes" on candidate_notes;
+create policy "users see own notes" on candidate_notes for select using (auth.uid() = user_id);
+drop policy if exists "users insert own notes" on candidate_notes;
+create policy "users insert own notes" on candidate_notes for insert with check (auth.uid() = user_id);
+drop policy if exists "users delete own notes" on candidate_notes;
+create policy "users delete own notes" on candidate_notes for delete using (auth.uid() = user_id);
+
+-- ============================================================
+-- Optimizations for RLS checks & Realtime
+-- ============================================================
+create index if not exists job_profiles_user_id_idx on job_profiles(user_id);
+create index if not exists candidate_notes_user_id_idx on candidate_notes(user_id);
+
+alter table documents replica identity full;
+alter table candidate_scores replica identity full;

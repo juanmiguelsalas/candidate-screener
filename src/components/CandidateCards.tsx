@@ -3,6 +3,7 @@ import { JobProfileRow, DocumentRow, getStageMeta, PipelineStage } from "../lib/
 import { useCandidates, CandidateFilters, EMPTY_FILTERS, SortField, SortDir } from "../hooks/useCandidates";
 import { useBatchSelection } from "../hooks/useBatchSelection";
 import { getScoreLevel } from "../lib/scoring";
+import { exportCandidatesCsv } from "../lib/exportCsv";
 import CandidateDetailModal from "./CandidateDetailModal";
 import BatchActionBar from "./BatchActionBar";
 
@@ -79,6 +80,11 @@ export default function CandidateCards({
     const candidates = sortedCandidates.filter((c) => batch.checkedIds.has(c.id));
     candidates.forEach((c) => toggleSelection(c));
     batch.clearAll();
+  }
+
+  function handleBatchExportCsv() {
+    const candidates = sortedCandidates.filter((c) => batch.checkedIds.has(c.id));
+    exportCandidatesCsv(candidates, scores, jobOpening?.titulo ?? null);
   }
 
   function handleBatchDelete() {
@@ -254,7 +260,7 @@ export default function CandidateCards({
         count={batch.checkedIds.size}
         onStageChange={handleBatchStageChange}
         onToggleStar={handleBatchToggleStar}
-        onExportCsv={() => {/* handled by App-level CSV export */}}
+        onExportCsv={handleBatchExportCsv}
         onDelete={handleBatchDelete}
         onClear={batch.clearAll}
       />

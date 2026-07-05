@@ -149,3 +149,12 @@ drop policy if exists "users insert own notes" on candidate_notes;
 create policy "users insert own notes" on candidate_notes for insert with check (auth.uid() = user_id);
 drop policy if exists "users delete own notes" on candidate_notes;
 create policy "users delete own notes" on candidate_notes for delete using (auth.uid() = user_id);
+
+-- ============================================================
+-- Optimizations for RLS checks & Realtime
+-- ============================================================
+create index if not exists job_profiles_user_id_idx on job_profiles(user_id);
+create index if not exists candidate_notes_user_id_idx on candidate_notes(user_id);
+
+alter table documents replica identity full;
+alter table candidate_scores replica identity full;

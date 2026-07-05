@@ -3,6 +3,7 @@ import { JobProfileRow, DocumentRow, PIPELINE_STAGES, getStageMeta, PipelineStag
 import { useCandidates, CandidateFilters, EMPTY_FILTERS, SortField, SortDir } from "../hooks/useCandidates";
 import { useBatchSelection } from "../hooks/useBatchSelection";
 import { getScoreLevel } from "../lib/scoring";
+import { exportCandidatesCsv } from "../lib/exportCsv";
 import CandidateDetailModal from "./CandidateDetailModal";
 import BatchActionBar from "./BatchActionBar";
 
@@ -35,6 +36,7 @@ export default function CandidateTable({
     scores,
     notes,
     noteCounts,
+    photos,
     toggleSelection,
     updateStage,
     fetchNotes,
@@ -82,6 +84,11 @@ export default function CandidateTable({
     const candidates = sortedCandidates.filter((c) => batch.checkedIds.has(c.id));
     candidates.forEach((c) => toggleSelection(c));
     batch.clearAll();
+  }
+
+  function handleBatchExportCsv() {
+    const candidates = sortedCandidates.filter((c) => batch.checkedIds.has(c.id));
+    exportCandidatesCsv(candidates, scores, jobOpening?.titulo ?? null);
   }
 
   function handleBatchDelete() {
@@ -261,7 +268,7 @@ export default function CandidateTable({
         count={batch.checkedIds.size}
         onStageChange={handleBatchStageChange}
         onToggleStar={handleBatchToggleStar}
-        onExportCsv={() => {}}
+        onExportCsv={handleBatchExportCsv}
         onDelete={handleBatchDelete}
         onClear={batch.clearAll}
       />
@@ -270,7 +277,7 @@ export default function CandidateTable({
         <CandidateDetailModal
           candidate={detailCandidate}
           score={jobOpening ? scores[detailCandidate.id] ?? null : null}
-          photoUrl={null}
+          photoUrl={photos[detailCandidate.id] ?? null}
           notes={notes[detailCandidate.id] ?? []}
           onClose={() => setDetailCandidate(null)}
           onStageChange={(id, stage) => {
