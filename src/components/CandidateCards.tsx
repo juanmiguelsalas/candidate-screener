@@ -16,6 +16,7 @@ interface Props {
   blindScreening?: boolean;
   onCompare?: () => void;
   semanticResults?: Record<string, import("../hooks/useSemanticSearch").SemanticSearchResult> | null;
+  onScore?: (force: boolean) => void;
 }
 
 export default function CandidateCards({
@@ -40,6 +41,7 @@ export default function CandidateCards({
   blindScreening = false,
   onCompare,
   semanticResults,
+  onScore,
 }: Props) {
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
   const [detailInitialShowResume, setDetailInitialShowResume] = useState(false);
@@ -86,6 +88,13 @@ export default function CandidateCards({
     if (!confirm(`Delete ${candidates.length} candidate(s)? This cannot be undone.`)) return;
     candidates.forEach((c) => remove(c, true));
     batch.clearAll();
+  }
+
+  function handleBatchScore(force: boolean) {
+    if (onScore) {
+      onScore(force);
+      batch.clearAll();
+    }
   }
 
   return (
@@ -270,6 +279,7 @@ export default function CandidateCards({
         onDelete={handleBatchDelete}
         onClear={batch.clearAll}
         onCompare={onCompare}
+        onScore={onScore ? handleBatchScore : undefined}
       />
 
       {detailCandidate && (

@@ -139,6 +139,10 @@ export default function App() {
     setCompareCandidateIds(Array.from(batch.checkedIds));
   }, [batch.checkedIds]);
 
+  const handleBatchScore = useCallback((force: boolean) => {
+    scoring.handleCalculateScores(force, Array.from(batch.checkedIds));
+  }, [scoring, batch.checkedIds]);
+
 
   // ── CSV export ──
   const [exportingCsv, setExportingCsv] = useState(false);
@@ -358,6 +362,7 @@ export default function App() {
                     blindScreening={blindScreening}
                     onCompare={handleOpenCompare}
                     semanticResults={semantic.semanticResults}
+                    onScore={handleBatchScore}
                   />
                 ) : view === "table" ? (
                   <CandidateTable
@@ -371,6 +376,7 @@ export default function App() {
                     blindScreening={blindScreening}
                     onCompare={handleOpenCompare}
                     semanticResults={semantic.semanticResults}
+                    onScore={handleBatchScore}
                   />
                 ) : (
                   <KanbanBoard

@@ -17,14 +17,20 @@ export function useScoring(session: Session | null, jobOpening: JobProfileRow | 
     return results;
   }
 
-  async function handleCalculateScores(force = false) {
+  async function handleCalculateScores(force = false, candidateIds?: string[]) {
     if (!jobOpening || !session) return;
     setScoringError(null);
     setIsScoring(true);
 
     // Fetch candidates
-    const { data: docs } = await supabase.from("documents").select("id, file_name, campos")
+    let query = supabase.from("documents").select("id, file_name, campos")
       .eq("user_id", session.user.id).eq("status", "done").eq("job_profile_id", jobOpening.id);
+
+    if (candidateIds && candidateIds.length > 0) {
+      query = query.in("id", candidateIds);
+    }
+
+    const { data: docs } = await query;
     const list = docs ?? [];
 
     // Fetch existing scores to check which candidates already have a completed score

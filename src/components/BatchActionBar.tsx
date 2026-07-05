@@ -9,6 +9,7 @@ interface Props {
   onDelete: () => void;
   onClear: () => void;
   onCompare?: () => void;
+  onScore?: (force: boolean) => void;
 }
 
 export default function BatchActionBar({
@@ -19,8 +20,10 @@ export default function BatchActionBar({
   onDelete,
   onClear,
   onCompare,
+  onScore,
 }: Props) {
   const [showStageMenu, setShowStageMenu] = useState(false);
+  const [showScoreMenu, setShowScoreMenu] = useState(false);
 
   if (count === 0) return null;
 
@@ -89,6 +92,68 @@ export default function BatchActionBar({
             </div>
           )}
         </div>
+
+        {/* Score dropdown */}
+        {onScore && (
+          <div style={{ position: "relative" }}>
+            <button
+              className="btn btn-accent btn-sm"
+              onClick={() => setShowScoreMenu((v) => !v)}
+            >
+              ✨ Score →
+            </button>
+            {showScoreMenu && (
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: "100%",
+                  left: 0,
+                  marginBottom: 6,
+                  background: "var(--card)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "var(--radius-sm)",
+                  padding: "4px 0",
+                  minWidth: 170,
+                  boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
+                  zIndex: 100,
+                }}
+              >
+                <button
+                  className="btn btn-ghost btn-sm"
+                  style={{
+                    width: "100%",
+                    justifyContent: "flex-start",
+                    borderRadius: 0,
+                    padding: "8px 14px",
+                    border: "none",
+                  }}
+                  onClick={() => {
+                    onScore(false);
+                    setShowScoreMenu(false);
+                  }}
+                >
+                  Score (unscored only)
+                </button>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  style={{
+                    width: "100%",
+                    justifyContent: "flex-start",
+                    borderRadius: 0,
+                    padding: "8px 14px",
+                    border: "none",
+                  }}
+                  onClick={() => {
+                    onScore(true);
+                    setShowScoreMenu(false);
+                  }}
+                >
+                  Force re-score
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         <button className="btn btn-ghost btn-sm" onClick={onToggleStar}>
           ★ Toggle star
