@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "../lib/supabase";
+import { supabase, JobProfileRow } from "../lib/supabase";
 import { extractPdfText, generateThumbnail, ObjectError } from "../lib/pdfText";
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
@@ -20,7 +20,12 @@ export interface FailedUpload {
   phase: string;
 }
 
-export function useUpload(session: Session | null, onUploaded?: () => void) {
+export function useUpload(
+  session: Session | null,
+  jobOpening: JobProfileRow | null,
+  existingFileNames: string[],
+  onUploaded?: () => void
+) {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -30,7 +35,9 @@ export function useUpload(session: Session | null, onUploaded?: () => void) {
   const [failedUploads, setFailedUploads] = useState<FailedUpload[]>([]);
   const [skippedDuplicates, setSkippedDuplicates] = useState<string[]>([]);
 
-  async function handleUpload(files: File[], existingFileNames: string[] = []) {
+  async function handleUpload(files: File[], customExistingFileNames?: string[]) {
+    if (!session || !jobOpening) return;
+    const finalExisting = customExistingFileNames ?? existingFileNames;
     if (!session) return;
     const pdfs = Array.from(files).filter((f) => f.type === "application/pdf");
     if (pdfs.length === 0) {
@@ -63,7 +70,7 @@ export function useUpload(session: Session | null, onUploaded?: () => void) {
       const file = pdfs[i];
 
       // Duplicate detection by filename
-      if (existingFileNames.includes(file.name)) {
+      if (finalExisting.includes(file.name)) {
         newSkipped.push(file.name);
         continue;
       }
@@ -114,6 +121,7 @@ export function useUpload(session: Session | null, onUploaded?: () => void) {
           storage_path: storagePath,
           thumbnail_path: thumbnailPath,
           status: "processing",
+          job_profile_id: jobOpening.id,
         }).select().single();
         if (insErr) throw new Error(`DB insert: ${insErr.message}`);
 
@@ -155,24 +163,24 @@ export function useUpload(session: Session | null, onUploaded?: () => void) {
   }
 
   function handleFileInput(e: React.ChangeEvent<HTMLInputElement>) {
-    if (e.target.files) handleUpload(Array.from(e.target.files));
+    if (e.target.files) handleUpload(Array.from(e.target.files), existingFileNames);
     e.target.value = "";
   }
 
   function handleDrop(e: React.DragEvent) {
     e.preventDefault();
     setIsDragOver(false);
-    if (e.dataTransfer.files) handleUpload(Array.from(e.dataTransfer.files));
+    if (e.dataTransfer.files) handleUpload(Array.from(e.dataTransfer.files), existingFileNames);
   }
 
-  async function retryUpload(index: number, existingFileNames: string[] = []) {
+  async function retryUpload(index: number) {
     const failed = failedUploads[index];
     if (!failed) return;
     setFailedUploads((prev) => prev.filter((_, i) => i !== index));
     await handleUpload([failed.file], existingFileNames);
   }
 
-  async function retryAll(existingFileNames: string[] = []) {
+  async function retryAll() {
     const files = failedUploads.map((f) => f.file);
     setFailedUploads([]);
     await handleUpload(files, existingFileNames);

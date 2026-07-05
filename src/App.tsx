@@ -65,12 +65,6 @@ export default function App() {
   const triggerRefresh = useCallback(() => setRefreshKey((k) => k + 1), []);
   useRealtimeSync(session?.user.id ?? null, triggerRefresh);
 
-  // ── Upload ──
-  const upload = useUpload(session, triggerRefresh);
-
-  // ── Scoring ──
-  const scoring = useScoring(session, jobOpening, triggerRefresh);
-
   // ── Candidates (single instance shared by all views) ──
   const candidates = useCandidates(
     session?.user.id ?? "",
@@ -82,6 +76,17 @@ export default function App() {
     sortField,
     sortDir
   );
+
+  // ── Upload ──
+  const upload = useUpload(
+    session,
+    jobOpening,
+    candidates.sortedCandidates.map((c) => c.file_name),
+    triggerRefresh
+  );
+
+  // ── Scoring ──
+  const scoring = useScoring(session, jobOpening, triggerRefresh);
 
   // ── Batch selection (single instance shared by all views) ──
   const batch = useBatchSelection();
@@ -185,93 +190,103 @@ export default function App() {
         </aside>
 
         <main className="app-main">
-          <div className="controls-bar">
-            <div className="view-toggle" role="group" aria-label="View">
-              <button id="view-cards"
-                className={`toggle-btn ${view === 'cards' ? 'toggle-btn--active' : ''}`}
-                onClick={() => setView('cards')}>Cards</button>
-              <button id="view-table"
-                className={`toggle-btn ${view === 'table' ? 'toggle-btn--active' : ''}`}
-                onClick={() => setView('table')}>Table</button>
-              <button id="view-kanban"
-                className={`toggle-btn ${view === 'kanban' ? 'toggle-btn--active' : ''}`}
-                onClick={() => setView('kanban')}>Kanban</button>
-            </div>
+          {jobOpening ? (
+            <>
+              <div className="controls-bar">
+                <div className="view-toggle" role="group" aria-label="View">
+                  <button id="view-cards"
+                    className={`toggle-btn ${view === 'cards' ? 'toggle-btn--active' : ''}`}
+                    onClick={() => setView('cards')}>Cards</button>
+                  <button id="view-table"
+                    className={`toggle-btn ${view === 'table' ? 'toggle-btn--active' : ''}`}
+                    onClick={() => setView('table')}>Table</button>
+                  <button id="view-kanban"
+                    className={`toggle-btn ${view === 'kanban' ? 'toggle-btn--active' : ''}`}
+                    onClick={() => setView('kanban')}>Kanban</button>
+                </div>
 
-            <button id="selected-only-btn"
-              className={`btn ${selectedOnly ? "btn-accent" : "btn-ghost"}`}
-              onClick={() => setSelectedOnly((v) => !v)}>
-              {selectedOnly ? "★ Selected only" : "☆ All candidates"}
-            </button>
-
-            <button
-              className={`btn ${showFilters ? "btn-accent" : "btn-ghost"}`}
-              onClick={() => setShowFilters((v) => !v)}
-              title="Toggle filters"
-            >
-              {showFilters ? "▼ Filters" : "▶ Filters"}
-            </button>
-
-            <button
-              id="export-csv-btn"
-              className="btn btn-ghost"
-              onClick={handleExportCsv}
-              disabled={exportingCsv}
-              title="Download CSV of current candidates"
-            >
-              {exportingCsv ? "Exporting…" : "⬇ Export CSV"}
-            </button>
-
-            {jobOpening && (
-              <div className="score-action">
-                <button id="calculate-scores-btn" className="btn btn-primary"
-                  onClick={() => scoring.handleCalculateScores(false)} disabled={scoring.isScoring}>
-                  {scoring.isScoring ? "Scoring…" : `Score for: ${jobOpening.titulo}`}
+                <button id="selected-only-btn"
+                  className={`btn ${selectedOnly ? "btn-accent" : "btn-ghost"}`}
+                  onClick={() => setSelectedOnly((v) => !v)}>
+                  {selectedOnly ? "★ Selected only" : "☆ All candidates"}
                 </button>
-                <button id="rescore-btn" className="btn btn-outline"
-                  onClick={() => scoring.handleCalculateScores(true)} disabled={scoring.isScoring}
-                  title="Force re-score all candidates against current requirements">
-                  {scoring.isScoring ? "Re-scoring…" : "↻ Re-score all"}
+
+                <button
+                  className={`btn ${showFilters ? "btn-accent" : "btn-ghost"}`}
+                  onClick={() => setShowFilters((v) => !v)}
+                  title="Toggle filters"
+                >
+                  {showFilters ? "▼ Filters" : "▶ Filters"}
                 </button>
-                {scoring.scoringError && <p className="score-error">{scoring.scoringError}</p>}
+
+                <button
+                  id="export-csv-btn"
+                  className="btn btn-ghost"
+                  onClick={handleExportCsv}
+                  disabled={exportingCsv}
+                  title="Download CSV of current candidates"
+                >
+                  {exportingCsv ? "Exporting…" : "⬇ Export CSV"}
+                </button>
+
+                <div className="score-action">
+                  <button id="calculate-scores-btn" className="btn btn-primary"
+                    onClick={() => scoring.handleCalculateScores(false)} disabled={scoring.isScoring}>
+                    {scoring.isScoring ? "Scoring…" : `Score for: ${jobOpening.titulo}`}
+                  </button>
+                  <button id="rescore-btn" className="btn btn-outline"
+                    onClick={() => scoring.handleCalculateScores(true)} disabled={scoring.isScoring}
+                    title="Force re-score all candidates against current requirements">
+                    {scoring.isScoring ? "Re-scoring…" : "↻ Re-score all"}
+                  </button>
+                  {scoring.scoringError && <p className="score-error">{scoring.scoringError}</p>}
+                </div>
               </div>
-            )}
-          </div>
 
-          {showFilters && (
-            <FilterBar
-              filters={filters}
-              onChange={setFilters}
-              showScoreFilter={!!jobOpening}
-            />
+              {showFilters && (
+                <FilterBar
+                  filters={filters}
+                  onChange={setFilters}
+                  showScoreFilter={!!jobOpening}
+                />
+              )}
+
+              <div className="candidates-area">
+                {view === "cards" ? (
+                  <CandidateCards
+                    candidates={candidates}
+                    batch={batch}
+                    jobOpening={jobOpening}
+                    selectedOnly={selectedOnly}
+                  />
+                ) : view === "table" ? (
+                  <CandidateTable
+                    candidates={candidates}
+                    batch={batch}
+                    jobOpening={jobOpening}
+                    selectedOnly={selectedOnly}
+                    sortField={sortField}
+                    sortDir={sortDir}
+                    onSort={handleSort}
+                  />
+                ) : (
+                  <KanbanBoard
+                    candidates={candidates}
+                    jobOpening={jobOpening}
+                    selectedOnly={selectedOnly}
+                  />
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="empty-state" style={{ marginTop: "4rem" }}>
+              <span className="empty-state-icon">💼</span>
+              <span className="empty-state-title">No Job Opening Selected</span>
+              <span className="empty-state-sub">
+                Select a job opening from the sidebar or create a new one to start managing applicants.
+              </span>
+            </div>
           )}
-
-          <div className="candidates-area">
-            {view === "cards" ? (
-              <CandidateCards
-                candidates={candidates}
-                batch={batch}
-                jobOpening={jobOpening}
-                selectedOnly={selectedOnly}
-              />
-            ) : view === "table" ? (
-              <CandidateTable
-                candidates={candidates}
-                batch={batch}
-                jobOpening={jobOpening}
-                selectedOnly={selectedOnly}
-                sortField={sortField}
-                sortDir={sortDir}
-                onSort={handleSort}
-              />
-            ) : (
-              <KanbanBoard
-                candidates={candidates}
-                jobOpening={jobOpening}
-                selectedOnly={selectedOnly}
-              />
-            )}
-          </div>
         </main>
       </div>
     </div>

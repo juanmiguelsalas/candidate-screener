@@ -23,7 +23,7 @@ export function useScoring(session: Session | null, jobOpening: JobProfileRow | 
     setIsScoring(true);
 
     const { data: docs } = await supabase.from("documents").select("id, file_name, campos")
-      .eq("user_id", session.user.id).eq("status", "done");
+      .eq("user_id", session.user.id).eq("status", "done").eq("job_profile_id", jobOpening.id);
     const list = docs ?? [];
 
     if (list.length > MAX_CANDIDATES_PER_RUN) {

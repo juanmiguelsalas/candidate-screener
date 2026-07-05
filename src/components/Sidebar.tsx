@@ -98,14 +98,14 @@ export default function Sidebar({
       <section className="sidebar-section">
         <h2 className="sidebar-title">Upload Resumes</h2>
         <div id="upload-zone"
-          className={`upload-zone ${isDragOver ? "upload-zone--drag" : ""} ${uploading ? "upload-zone--uploading" : ""}`}
-          onClick={() => !uploading && fileInputRef.current?.click()}
-          onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
+          className={`upload-zone ${isDragOver ? "upload-zone--drag" : ""} ${uploading ? "upload-zone--uploading" : ""} ${!jobOpening ? "upload-zone--disabled" : ""}`}
+          onClick={() => !uploading && jobOpening && fileInputRef.current?.click()}
+          onDragOver={(e) => { e.preventDefault(); if (jobOpening) setIsDragOver(true); }}
           onDragLeave={() => setIsDragOver(false)}
-          onDrop={handleDrop}
+          onDrop={(e) => { if (jobOpening) handleDrop(e); }}
         >
           <input ref={fileInputRef as React.RefObject<HTMLInputElement>} type="file" accept=".pdf,application/pdf" multiple
-            style={{ display: "none" }} onChange={handleFileInput} id="file-input" />
+            style={{ display: "none" }} onChange={handleFileInput} id="file-input" disabled={!jobOpening} />
           {uploading && uploadProgress ? (
             <div className="upload-progress">
               <div className="upload-spinner" />
@@ -114,6 +114,12 @@ export default function Sidebar({
               {uploadProgress.total > 1 && (
                 <p className="upload-count">{uploadProgress.index} / {uploadProgress.total}</p>
               )}
+            </div>
+          ) : !jobOpening ? (
+            <div className="upload-idle">
+              <span className="upload-icon" style={{ animation: "none" }}>🔒</span>
+              <p>Select a job opening</p>
+              <p className="upload-sub">to upload resumes</p>
             </div>
           ) : (
             <div className="upload-idle">

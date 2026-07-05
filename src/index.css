@@ -582,6 +582,20 @@ input, textarea, select { font-family: inherit; }
   border-style: solid;
   border-color: var(--accent);
 }
+.upload-zone--disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  border-color: rgba(255,255,255,0.05);
+}
+.upload-zone--disabled:hover {
+  transform: none !important;
+  border-color: rgba(255,255,255,0.05) !important;
+  background: linear-gradient(135deg, rgba(13,19,38,0.6), rgba(17,27,50,0.4)) !important;
+  color: var(--text-muted) !important;
+}
+.upload-zone--disabled:hover::before {
+  opacity: 0 !important;
+}
 
 .upload-idle { display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; z-index: 1; }
 .upload-icon {

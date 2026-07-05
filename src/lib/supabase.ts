@@ -59,6 +59,7 @@ export type DocumentRow = {
   selected: boolean;
   stage: PipelineStage;
   error_message: string | null;
+  job_profile_id: string | null;
   created_at: string;
   updated_at: string;
 };
