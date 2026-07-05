@@ -1052,6 +1052,8 @@ input, textarea, select { font-family: inherit; }
   box-shadow: 0 2px 12px rgba(0,0,0,0.5);
   z-index: 2;
   transition: transform 0.2s;
+  background: var(--card);
+  border: 1px solid var(--border);
 }
 .candidate-card:hover .card-score {
   transform: scale(1.1);

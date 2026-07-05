@@ -142,10 +142,14 @@ export default function CandidateCards({
                 )}
 
                 {score?.status === "done" && score.score !== null && (
-                  <ScoreRing score={score.score} size="sm" />
+                  <div className="card-score">
+                    <ScoreRing score={score.score} size="sm" />
+                  </div>
                 )}
                 {score?.status === "processing" && (
-                  <ScoreRing score={null} size="sm" status="processing" />
+                  <div className="card-score">
+                    <ScoreRing score={null} size="sm" status="processing" />
+                  </div>
                 )}
                 {c.status !== "done" && (
                   <span className={`card-status-dot status--${c.status}`} title={c.status} />
