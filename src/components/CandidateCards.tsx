@@ -4,6 +4,7 @@ import { UseCandidatesReturn } from "../hooks/useCandidates";
 import { UseBatchSelectionReturn } from "../hooks/useBatchSelection";
 import { getScoreLevel } from "../lib/scoring";
 import { exportCandidatesCsv } from "../lib/exportCsv";
+import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizeAvatar } from "../lib/anonymize";
 import CandidateDetailModal from "./CandidateDetailModal";
 import BatchActionBar from "./BatchActionBar";
 
@@ -12,6 +13,10 @@ interface Props {
   batch: UseBatchSelectionReturn;
   jobOpening: JobProfileRow | null;
   selectedOnly: boolean;
+  blindScreening?: boolean;
+  onCompare?: () => void;
+  semanticResults?: Record<string, import("../hooks/useSemanticSearch").SemanticSearchResult> | null;
+  onViewPdf?: (storagePath: string) => void;
 }
 
 export default function CandidateCards({
@@ -33,6 +38,10 @@ export default function CandidateCards({
   batch,
   jobOpening,
   selectedOnly,
+  blindScreening = false,
+  onCompare,
+  semanticResults,
+  onViewPdf,
 }: Props) {
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
 
@@ -56,8 +65,12 @@ export default function CandidateCards({
   }
 
   async function handleViewPdf(storagePath: string) {
-    const url = await getSignedUrl(storagePath);
-    window.open(url, "_blank", "noopener,noreferrer");
+    if (onViewPdf) {
+      onViewPdf(storagePath);
+    } else {
+      const url = await getSignedUrl(storagePath);
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
   }
 
   function handleBatchStageChange(stage: PipelineStage) {
@@ -125,14 +138,14 @@ export default function CandidateCards({
                 style={{ cursor: "pointer" }}
                 title="View details"
               >
-                {photos[c.id] ? (
+                {photos[c.id] && !blindScreening ? (
                   <img
                     src={photos[c.id]}
-                    alt={`Resume preview of ${c.campos?.fullName || c.file_name}`}
+                    alt={`Resume preview of ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
                   />
                 ) : (
                   <div className="card-photo-empty">
-                    <span>CV</span>
+                    <span>{anonymizeAvatar(c.id)}</span>
                   </div>
                 )}
 
@@ -150,7 +163,7 @@ export default function CandidateCards({
               </div>
 
               <div className="card-body" onClick={() => setDetailCandidate(c)} style={{ cursor: "pointer" }}>
-                <h3>{c.campos?.fullName || c.file_name}</h3>
+                <h3>{blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}</h3>
 
                 {/* Stage badge */}
                 <span
@@ -164,15 +177,22 @@ export default function CandidateCards({
                   {stageMeta.label}
                 </span>
 
+                {semanticResults?.[c.id] && (
+                  <div className="semantic-badge" title={semanticResults[c.id].reason}>
+                    <span className="semantic-badge-score">AI Match: {semanticResults[c.id].relevance}/5</span>
+                    <p className="semantic-badge-reason">{semanticResults[c.id].reason}</p>
+                  </div>
+                )}
+
                 <div className="card-contact-group">
-                  {c.campos?.age != null && (
+                  {!blindScreening && c.campos?.age != null && (
                     <p className="card-contact">{c.campos.age} yrs</p>
                   )}
                   {c.campos?.email && (
-                    <p className="card-contact">✉ {c.campos.email}</p>
+                    <p className="card-contact">✉ {blindScreening ? anonymizeEmail() : c.campos.email}</p>
                   )}
                   {c.campos?.phone && (
-                    <p className="card-contact">☎ {c.campos.phone}</p>
+                    <p className="card-contact">☎ {blindScreening ? anonymizePhone() : c.campos.phone}</p>
                   )}
                 </div>
 
@@ -254,6 +274,7 @@ export default function CandidateCards({
         onExportCsv={handleBatchExportCsv}
         onDelete={handleBatchDelete}
         onClear={batch.clearAll}
+        onCompare={onCompare}
       />
 
       {detailCandidate && (
@@ -271,6 +292,7 @@ export default function CandidateCards({
           onDeleteNote={deleteNote}
           onViewPdf={handleViewPdf}
           onFetchNotes={fetchNotes}
+          blindScreening={blindScreening}
         />
       )}
     </>

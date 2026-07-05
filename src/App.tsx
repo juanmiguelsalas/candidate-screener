@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { useJobOpenings } from "./hooks/useJobOpenings";
 import { useUpload } from "./hooks/useUpload";
@@ -6,6 +6,8 @@ import { useScoring } from "./hooks/useScoring";
 import { useCandidates, CandidateFilters, EMPTY_FILTERS, SortField, SortDir } from "./hooks/useCandidates";
 import { useBatchSelection } from "./hooks/useBatchSelection";
 import { useRealtimeSync } from "./hooks/useRealtimeSync";
+import { useSemanticSearch } from "./hooks/useSemanticSearch";
+import { DocumentRow } from "./lib/supabase";
 import { exportCandidatesCsv } from "./lib/exportCsv";
 import AuthScreen from "./components/AuthScreen";
 import Sidebar from "./components/Sidebar";
@@ -13,6 +15,8 @@ import CandidateCards from "./components/CandidateCards";
 import CandidateTable from "./components/CandidateTable";
 import FilterBar from "./components/FilterBar";
 import KanbanBoard from "./components/KanbanBoard";
+import CompareModal from "./components/CompareModal";
+import PdfViewerModal from "./components/PdfViewerModal";
 
 type View = "cards" | "table" | "kanban";
 
@@ -48,6 +52,19 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(() => !isMobileViewport());
   const [selectedOnly, setSelectedOnly] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [blindScreening, setBlindScreening] = useState(() => {
+    return localStorage.getItem("blindScreening") === "true";
+  });
+
+  const toggleBlindScreening = useCallback(() => {
+    setBlindScreening((prev) => {
+      const next = !prev;
+      localStorage.setItem("blindScreening", String(next));
+      return next;
+    });
+  }, []);
+
+
 
   // ── Filters & sort ──
   const [filters, setFilters] = useState<CandidateFilters>(EMPTY_FILTERS);
@@ -77,6 +94,32 @@ export default function App() {
     sortDir
   );
 
+  // ── AI Semantic Search ──
+  const semantic = useSemanticSearch();
+
+  // Reset semantic search when job opening changes
+  useEffect(() => {
+    semantic.clearSemanticSearch();
+  }, [jobOpening?.id]);
+
+  const candidatesProp = useMemo(() => {
+    if (!semantic.semanticResults) return candidates;
+
+    // Filter out candidates with relevance 0 and sort by relevance score descending
+    const filtered = candidates.sortedCandidates
+      .filter((c) => (semantic.semanticResults?.[c.id]?.relevance ?? 0) > 0)
+      .sort((a, b) => {
+        const ra = semantic.semanticResults?.[a.id]?.relevance ?? 0;
+        const rb = semantic.semanticResults?.[b.id]?.relevance ?? 0;
+        return rb - ra;
+      });
+
+    return {
+      ...candidates,
+      sortedCandidates: filtered,
+    };
+  }, [candidates, semantic.semanticResults]);
+
   // ── Upload ──
   const upload = useUpload(
     session,
@@ -90,6 +133,28 @@ export default function App() {
 
   // ── Batch selection (single instance shared by all views) ──
   const batch = useBatchSelection();
+
+  // ── Modals and Detail overlays ──
+  const [compareCandidateIds, setCompareCandidateIds] = useState<string[] | null>(null);
+
+  const handleOpenCompare = useCallback(() => {
+    setCompareCandidateIds(Array.from(batch.checkedIds));
+  }, [batch.checkedIds]);
+
+  const [activePdfCandidate, setActivePdfCandidate] = useState<DocumentRow | null>(null);
+  const [activePdfUrl, setActivePdfUrl] = useState<string | null>(null);
+
+  const handleViewPdf = useCallback(async (storagePath: string) => {
+    const candidate = candidates.sortedCandidates.find((c) => c.storage_path === storagePath);
+    if (!candidate) return;
+    try {
+      const url = await candidates.getSignedUrl(storagePath);
+      setActivePdfCandidate(candidate);
+      setActivePdfUrl(url);
+    } catch (err) {
+      console.error("Failed to load PDF url:", err);
+    }
+  }, [candidates]);
 
   // ── CSV export ──
   const [exportingCsv, setExportingCsv] = useState(false);
@@ -220,6 +285,15 @@ export default function App() {
                 </button>
 
                 <button
+                  id="blind-screening-btn"
+                  className={`btn ${blindScreening ? "btn-accent" : "btn-ghost"}`}
+                  onClick={toggleBlindScreening}
+                  title="Toggle blind recruitment mode (hides names and personal details)"
+                >
+                  {blindScreening ? "👁 Blind On" : "👁 Blind Off"}
+                </button>
+
+                <button
                   id="export-csv-btn"
                   className="btn btn-ghost"
                   onClick={handleExportCsv}
@@ -248,35 +322,75 @@ export default function App() {
                   filters={filters}
                   onChange={setFilters}
                   showScoreFilter={!!jobOpening}
+                  semanticQuery={semantic.semanticQuery}
+                  isSearchingSemantic={semantic.isSearching}
+                  semanticError={semantic.searchError}
+                  onSemanticSearch={(q) => semantic.handleSemanticSearch(q, candidates.sortedCandidates)}
+                  onClearSemanticSearch={semantic.clearSemanticSearch}
                 />
               )}
 
               <div className="candidates-area">
                 {view === "cards" ? (
                   <CandidateCards
-                    candidates={candidates}
+                    candidates={candidatesProp}
                     batch={batch}
                     jobOpening={jobOpening}
                     selectedOnly={selectedOnly}
+                    blindScreening={blindScreening}
+                    onCompare={handleOpenCompare}
+                    semanticResults={semantic.semanticResults}
+                    onViewPdf={handleViewPdf}
                   />
                 ) : view === "table" ? (
                   <CandidateTable
-                    candidates={candidates}
+                    candidates={candidatesProp}
                     batch={batch}
                     jobOpening={jobOpening}
                     selectedOnly={selectedOnly}
                     sortField={sortField}
                     sortDir={sortDir}
                     onSort={handleSort}
+                    blindScreening={blindScreening}
+                    onCompare={handleOpenCompare}
+                    semanticResults={semantic.semanticResults}
+                    onViewPdf={handleViewPdf}
                   />
                 ) : (
                   <KanbanBoard
-                    candidates={candidates}
+                    candidates={candidatesProp}
                     jobOpening={jobOpening}
                     selectedOnly={selectedOnly}
+                    blindScreening={blindScreening}
+                    onViewPdf={handleViewPdf}
                   />
                 )}
               </div>
+
+              {compareCandidateIds && (
+                <CompareModal
+                  candidateIds={compareCandidateIds}
+                  candidates={candidates.sortedCandidates}
+                  scores={candidates.scores}
+                  photos={candidates.photos}
+                  blindScreening={blindScreening}
+                  onClose={() => setCompareCandidateIds(null)}
+                  onStageChange={candidates.updateStage}
+                />
+              )}
+
+              {activePdfCandidate && activePdfUrl && (
+                <PdfViewerModal
+                  candidate={activePdfCandidate}
+                  score={jobOpening ? candidates.scores[activePdfCandidate.id] ?? null : null}
+                  signedUrl={activePdfUrl}
+                  blindScreening={blindScreening}
+                  onClose={() => {
+                    setActivePdfCandidate(null);
+                    setActivePdfUrl(null);
+                  }}
+                />
+              )}
             </>
           ) : (
             <div className="empty-state" style={{ marginTop: "4rem" }}>

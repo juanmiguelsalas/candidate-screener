@@ -8,6 +8,7 @@ interface Props {
   onExportCsv: () => void;
   onDelete: () => void;
   onClear: () => void;
+  onCompare?: () => void;
 }
 
 export default function BatchActionBar({
@@ -17,6 +18,7 @@ export default function BatchActionBar({
   onExportCsv,
   onDelete,
   onClear,
+  onCompare,
 }: Props) {
   const [showStageMenu, setShowStageMenu] = useState(false);
 
@@ -91,6 +93,12 @@ export default function BatchActionBar({
         <button className="btn btn-ghost btn-sm" onClick={onToggleStar}>
           ★ Toggle star
         </button>
+
+        {onCompare && count >= 2 && count <= 4 && (
+          <button className="btn btn-accent btn-sm" onClick={onCompare}>
+            📊 Compare
+          </button>
+        )}
 
         <button className="btn btn-ghost btn-sm" onClick={onExportCsv}>
           ⬇ Export

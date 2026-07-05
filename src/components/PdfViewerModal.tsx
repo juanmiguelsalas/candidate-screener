@@ -1,0 +1,386 @@
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import * as pdfjsLib from "pdfjs-dist";
+import { DocumentRow, CandidateScoreRow } from "../lib/supabase";
+import { anonymizeName } from "../lib/anonymize";
+
+// Make sure worker path is set
+pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+
+interface Props {
+  candidate: DocumentRow;
+  score: CandidateScoreRow | null;
+  signedUrl: string;
+  blindScreening: boolean;
+  onClose: () => void;
+}
+
+interface HighlightTerm {
+  text: string;
+  type: "skill" | "education" | "flag" | "search";
+}
+
+export default function PdfViewerModal({
+  candidate,
+  score,
+  signedUrl,
+  blindScreening,
+  onClose,
+}: Props) {
+  const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
+  const [numPages, setNumPages] = useState(0);
+  const [scale, setScale] = useState(1.2);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Toggle highlight states
+  const [showSkills, setShowSkills] = useState(true);
+  const [showEducation, setShowEducation] = useState(true);
+  const [showFlags, setShowFlags] = useState(true);
+  const [customSearch, setCustomSearch] = useState("");
+
+  // Refs for page canvas rendering
+  const pageRefs = useRef<HTMLDivElement[]>([]);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Compile lists of terms to highlight
+  const highlightTerms = useMemo(() => {
+    return compileHighlightTerms(candidate, score, customSearch);
+  }, [candidate, score, customSearch]);
+
+  // Load PDF document
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setErrorMsg(null);
+
+    const loadingTask = pdfjsLib.getDocument({ url: signedUrl });
+    loadingTask.promise
+      .then((doc) => {
+        if (!active) return;
+        setPdfDoc(doc);
+        setNumPages(doc.numPages);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("PDF loading error:", err);
+        if (active) {
+          setErrorMsg("Failed to load PDF resume. It may be corrupt or inaccessible.");
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [signedUrl]);
+
+  // Render a specific page with highlights drawn on top
+  const renderPage = useCallback(
+    async (pageNum: number, canvas: HTMLCanvasElement) => {
+      if (!pdfDoc) return;
+      try {
+        const page = await pdfDoc.getPage(pageNum);
+        const viewport = page.getViewport({ scale });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        // Clear canvas
+        ctx.clearRect(0, 0, viewport.width, viewport.height);
+
+        // 1. Render PDF page content onto canvas
+        const renderContext = {
+          canvasContext: ctx,
+          viewport,
+        };
+        await page.render(renderContext).promise;
+
+        // 2. Scan text layer and draw highlight rectangles
+        const textContent = await page.getTextContent();
+        textContent.items.forEach((item: any) => {
+          if (!("str" in item) || !item.str.trim()) return;
+
+          const textStr = item.str.toLowerCase();
+          
+          // Match text against highlight terms
+          for (const term of highlightTerms) {
+            // Skip disabled categories
+            if (term.type === "skill" && !showSkills) continue;
+            if (term.type === "education" && !showEducation) continue;
+            if (term.type === "flag" && !showFlags) continue;
+
+            const tLower = term.text.toLowerCase().trim();
+            if (!tLower) continue;
+
+            // Check if term is a substring of this text item
+            if (textStr.includes(tLower)) {
+              // Highlight coordinates calculation
+              const left = item.transform[4];
+              const bottom = item.transform[5];
+              const width = item.width;
+              // fallback to font height in transform scale
+              const height = item.height || Math.abs(item.transform[3]) || 10;
+
+              // Convert PDF coordinates to viewport coordinates
+              // PDF.js Y is bottom-up, Viewport Y is top-down
+              const [vLeft, vTop, vRight, vBottom] = viewport.convertToViewportRectangle([
+                left,
+                bottom,
+                left + width,
+                bottom + height,
+              ]);
+
+              // Draw highlight box
+              ctx.save();
+              if (term.type === "skill") {
+                ctx.fillStyle = "rgba(74, 222, 128, 0.35)"; // green
+              } else if (term.type === "education") {
+                ctx.fillStyle = "rgba(99, 102, 241, 0.35)"; // blue
+              } else if (term.type === "flag") {
+                ctx.fillStyle = "rgba(245, 158, 11, 0.4)"; // orange/red
+              } else {
+                ctx.fillStyle = "rgba(253, 224, 71, 0.5)"; // search yellow
+              }
+              
+              ctx.fillRect(vLeft - 2, vTop - 2, (vRight - vLeft) + 4, (vBottom - vTop) + 4);
+              ctx.restore();
+            }
+          }
+        });
+      } catch (err) {
+        console.error(`Error rendering page ${pageNum}:`, err);
+      }
+    },
+    [pdfDoc, scale, highlightTerms, showSkills, showEducation, showFlags]
+  );
+
+  // PDF Page component to isolate rendering per page container
+  function PdfPage({ pageNum }: { pageNum: number }) {
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+
+    useEffect(() => {
+      const canvas = canvasRef.current;
+      if (canvas) {
+        renderPage(pageNum, canvas);
+      }
+    }, [pageNum, scale, highlightTerms, showSkills, showEducation, showFlags]);
+
+    return (
+      <div
+        className="pdf-page-container"
+        ref={(el) => {
+          if (el) pageRefs.current[pageNum] = el;
+        }}
+      >
+        <div className="pdf-page-header">Page {pageNum}</div>
+        <canvas ref={canvasRef} className="pdf-canvas" />
+      </div>
+    );
+  }
+
+  // Scroll to a specific keyword match in the PDF pages
+  const scrollToKeyword = (keyword: string) => {
+    if (!pdfDoc) return;
+    
+    // Find which page contains the keyword
+    const searchLower = keyword.toLowerCase();
+    
+    const findPageAndScroll = async () => {
+      for (let i = 1; i <= numPages; i++) {
+        const page = await pdfDoc.getPage(i);
+        const textContent = await page.getTextContent();
+        const pageText = textContent.items.map((it: any) => it.str || "").join(" ").toLowerCase();
+        
+        if (pageText.includes(searchLower)) {
+          const el = pageRefs.current[i];
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+            break;
+          }
+        }
+      }
+    };
+
+    findPageAndScroll();
+  };
+
+  return (
+    <div className="pdf-viewer-overlay" onClick={onClose}>
+      <div className="pdf-viewer-modal" onClick={(e) => e.stopPropagation()}>
+        {/* Toolbar */}
+        <div className="pdf-viewer-toolbar">
+          <div className="pdf-toolbar-brand">
+            <h3>{blindScreening ? anonymizeName(candidate.id) : (candidate.campos?.fullName || candidate.file_name)}</h3>
+            <span className="pdf-page-indicator">{numPages} pages</span>
+          </div>
+
+          <div className="pdf-toolbar-zoom">
+            <button className="btn btn-ghost btn-sm" onClick={() => setScale((s) => Math.max(0.6, s - 0.1))} title="Zoom Out">
+              Zoom -
+            </button>
+            <span className="zoom-text">{Math.round(scale * 100)}%</span>
+            <button className="btn btn-ghost btn-sm" onClick={() => setScale((s) => Math.min(2.5, s + 0.1))} title="Zoom In">
+              Zoom +
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={() => setScale(1.0)} title="Reset Zoom">
+              Reset
+            </button>
+          </div>
+
+          <button className="pdf-toolbar-close" onClick={onClose} title="Close PDF">
+            ✕
+          </button>
+        </div>
+
+        {/* Workspace layout */}
+        <div className="pdf-viewer-body">
+          {/* Left panel: PDF canvas renderer */}
+          <div className="pdf-scroll-pane" ref={containerRef}>
+            {loading && <div className="pdf-loading">Loading PDF reader and document…</div>}
+            {errorMsg && <div className="pdf-error">{errorMsg}</div>}
+            {!loading && !errorMsg && pdfDoc && (
+              <div className="pdf-pages-list">
+                {Array.from({ length: numPages }, (_, idx) => (
+                  <PdfPage key={idx + 1} pageNum={idx + 1} />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Right panel: Highlights index sidebar */}
+          <div className="pdf-sidebar-pane">
+            <div className="pdf-sidebar-section">
+              <h4>Filter Highlights</h4>
+              <div className="highlight-toggle-list">
+                <label className="highlight-toggle-item">
+                  <input
+                    type="checkbox"
+                    checked={showSkills}
+                    onChange={(e) => setShowSkills(e.target.checked)}
+                  />
+                  <span className="highlight-indicator skill-bg" />
+                  Skills ({candidate.campos?.skills?.length ?? 0})
+                </label>
+                <label className="highlight-toggle-item">
+                  <input
+                    type="checkbox"
+                    checked={showEducation}
+                    onChange={(e) => setShowEducation(e.target.checked)}
+                  />
+                  <span className="highlight-indicator edu-bg" />
+                  Education
+                </label>
+                {score && (
+                  <label className="highlight-toggle-item">
+                    <input
+                      type="checkbox"
+                      checked={showFlags}
+                      onChange={(e) => setShowFlags(e.target.checked)}
+                    />
+                    <span className="highlight-indicator flag-bg" />
+                    AI Gaps & Alerts
+                  </label>
+                )}
+              </div>
+            </div>
+
+            {/* Custom search */}
+            <div className="pdf-sidebar-section">
+              <h4>Search CV Text</h4>
+              <div style={{ display: "flex", gap: "6px" }}>
+                <input
+                  type="text"
+                  className="filter-search"
+                  placeholder="Type term to highlight…"
+                  value={customSearch}
+                  onChange={(e) => setCustomSearch(e.target.value)}
+                  style={{ flex: 1, padding: "6px 10px", fontSize: "0.85rem" }}
+                />
+                {customSearch && (
+                  <button className="btn btn-ghost btn-sm" onClick={() => setCustomSearch("")}>
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Interactive matches index */}
+            <div className="pdf-sidebar-section" style={{ flex: 1, overflowY: "auto" }}>
+              <h4>Jump to Skill</h4>
+              {candidate.campos?.skills && candidate.campos.skills.length > 0 ? (
+                <div className="pdf-jump-list">
+                  {candidate.campos.skills.map((skill) => (
+                    <button
+                      key={skill}
+                      className="pdf-jump-btn"
+                      onClick={() => scrollToKeyword(skill)}
+                      title={`Scroll to matches for '${skill}'`}
+                    >
+                      {skill} →
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="pdf-empty-sidebar">No skills extracted for this candidate.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Helper to compile keywords to highlight based on candidate data and score
+function compileHighlightTerms(candidate: DocumentRow, score: CandidateScoreRow | null, search: string) {
+  const campos = candidate.campos;
+  const skills = campos?.skills ?? [];
+  const education = campos?.educationLevel;
+  
+  // Extract keywords from flags/gaps if any
+  const flagsText = score?.flags && score.flags.toLowerCase() !== "none" ? score.flags : "";
+
+  const terms: HighlightTerm[] = [];
+
+  // Skills (Green)
+  skills.forEach((s) => {
+    if (s.trim().length > 1) {
+      terms.push({ text: s, type: "skill" });
+    }
+  });
+
+  // Education (Blue)
+  if (education) {
+    // Add education degree keywords
+    const eduKeywords = ["bachelor", "master", "doctorate", "phd", "degree", "university", "college", "graduate", "licenciatura", "ingeniería", "bachillerato"];
+    eduKeywords.forEach((k) => {
+      terms.push({ text: k, type: "education" });
+    });
+    // Add specific education level if long enough
+    if (education.length > 3) {
+      terms.push({ text: education, type: "education" });
+    }
+  }
+
+  // AI Flags (Red/Orange)
+  if (flagsText) {
+    // Tokenize flag words to find matching terms (ignoring small connector words)
+    const words = flagsText
+      .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "")
+      .split(/\s+/)
+      .filter((w) => w.length > 4 && !["candidate", "experience", "profile", "lacks", "missing"].includes(w.toLowerCase()));
+    
+    words.forEach((w) => {
+      terms.push({ text: w, type: "flag" });
+    });
+  }
+
+  // Custom Search (Yellow)
+  if (search.trim().length > 1) {
+    terms.push({ text: search.trim(), type: "search" });
+  }
+
+  return terms;
+}

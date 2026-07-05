@@ -10,6 +10,8 @@ interface Props {
   candidates: UseCandidatesReturn;
   jobOpening: JobProfileRow | null;
   selectedOnly: boolean;
+  blindScreening?: boolean;
+  onViewPdf?: (storagePath: string) => void;
 }
 
 export default function KanbanBoard({
@@ -27,6 +29,8 @@ export default function KanbanBoard({
   },
   jobOpening,
   selectedOnly,
+  blindScreening = false,
+  onViewPdf,
 }: Props) {
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
   const [activeCandidate, setActiveCandidate] = useState<DocumentRow | null>(null);
@@ -75,8 +79,12 @@ export default function KanbanBoard({
   }
 
   async function handleViewPdf(storagePath: string) {
-    const url = await getSignedUrl(storagePath);
-    window.open(url, "_blank", "noopener,noreferrer");
+    if (onViewPdf) {
+      onViewPdf(storagePath);
+    } else {
+      const url = await getSignedUrl(storagePath);
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
   }
 
   if (loading) return <p className="empty-state">Loading candidates…</p>;
@@ -112,6 +120,7 @@ export default function KanbanBoard({
               scores={scores}
               jobOpening={jobOpening}
               onCardClick={setDetailCandidate}
+              blindScreening={blindScreening}
             />
           ))}
         </div>
@@ -122,6 +131,7 @@ export default function KanbanBoard({
               candidate={activeCandidate}
               score={jobOpening ? scores[activeCandidate.id] ?? null : null}
               onClick={() => {}}
+              blindScreening={blindScreening}
             />
           ) : null}
         </DragOverlay>
@@ -142,6 +152,7 @@ export default function KanbanBoard({
           onDeleteNote={deleteNote}
           onViewPdf={handleViewPdf}
           onFetchNotes={fetchNotes}
+          blindScreening={blindScreening}
         />
       )}
     </>

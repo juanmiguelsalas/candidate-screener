@@ -14,11 +14,30 @@ interface Props {
   filters: CandidateFilters;
   onChange: (filters: CandidateFilters) => void;
   showScoreFilter: boolean;
+  semanticQuery?: string;
+  isSearchingSemantic?: boolean;
+  semanticError?: string | null;
+  onSemanticSearch?: (query: string) => void;
+  onClearSemanticSearch?: () => void;
 }
 
-export default function FilterBar({ filters, onChange, showScoreFilter }: Props) {
+export default function FilterBar({
+  filters,
+  onChange,
+  showScoreFilter,
+  semanticQuery = "",
+  isSearchingSemantic = false,
+  semanticError = null,
+  onSemanticSearch,
+  onClearSemanticSearch,
+}: Props) {
   // Debounced search: local state updates immediately, parent state after 250ms
   const [localSearch, setLocalSearch] = useState(filters.searchQuery);
+  const [semanticInput, setSemanticInput] = useState(semanticQuery);
+
+  useEffect(() => {
+    setSemanticInput(semanticQuery);
+  }, [semanticQuery]);
 
   useEffect(() => {
     setLocalSearch(filters.searchQuery);
@@ -48,10 +67,51 @@ export default function FilterBar({ filters, onChange, showScoreFilter }: Props)
     filters.educationLevels.length > 0 ||
     filters.stages.length > 0 ||
     filters.scoreMin != null ||
-    filters.scoreMax != null;
+    filters.scoreMax != null ||
+    !!semanticQuery;
 
   return (
     <div className="filter-bar">
+      {/* AI Semantic Search */}
+      {onSemanticSearch && (
+        <div className="filter-group filter-group--semantic">
+          <label className="filter-label">AI Semantic Search</label>
+          <div style={{ display: "flex", gap: "8px", width: "100%" }}>
+            <input
+              type="text"
+              className="filter-search"
+              placeholder="e.g., worked with React and has led teams..."
+              value={semanticInput}
+              onChange={(e) => setSemanticInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !isSearchingSemantic) {
+                  onSemanticSearch(semanticInput);
+                }
+              }}
+            />
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={() => onSemanticSearch(semanticInput)}
+              disabled={isSearchingSemantic || !semanticInput.trim()}
+            >
+              {isSearchingSemantic ? "Searching…" : "Search"}
+            </button>
+            {semanticQuery && (
+              <button
+                className="btn btn-outline btn-sm"
+                onClick={() => {
+                  setSemanticInput("");
+                  onClearSemanticSearch?.();
+                }}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          {semanticError && <p className="score-error" style={{ margin: "4px 0 0" }}>{semanticError}</p>}
+        </div>
+      )}
+
       {/* Search */}
       <div className="filter-group filter-group--search">
         <input
@@ -164,7 +224,9 @@ export default function FilterBar({ filters, onChange, showScoreFilter }: Props)
       {hasFilters && (
         <button
           className="btn btn-ghost btn-sm filter-clear"
-          onClick={() =>
+          onClick={() => {
+            setSemanticInput("");
+            onClearSemanticSearch?.();
             onChange({
               searchQuery: "",
               experienceMin: null,
@@ -173,8 +235,8 @@ export default function FilterBar({ filters, onChange, showScoreFilter }: Props)
               stages: [],
               scoreMin: null,
               scoreMax: null,
-            })
-          }
+            });
+          }}
         >
           ✕ Clear filters
         </button>

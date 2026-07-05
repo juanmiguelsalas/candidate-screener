@@ -4,6 +4,7 @@ import { UseCandidatesReturn, SortField, SortDir } from "../hooks/useCandidates"
 import { UseBatchSelectionReturn } from "../hooks/useBatchSelection";
 import { getScoreLevel } from "../lib/scoring";
 import { exportCandidatesCsv } from "../lib/exportCsv";
+import { anonymizeName, anonymizeEmail, anonymizePhone } from "../lib/anonymize";
 import CandidateDetailModal from "./CandidateDetailModal";
 import BatchActionBar from "./BatchActionBar";
 
@@ -15,6 +16,10 @@ interface Props {
   sortField?: SortField;
   sortDir?: SortDir;
   onSort?: (field: SortField) => void;
+  blindScreening?: boolean;
+  onCompare?: () => void;
+  semanticResults?: Record<string, import("../hooks/useSemanticSearch").SemanticSearchResult> | null;
+  onViewPdf?: (storagePath: string) => void;
 }
 
 export default function CandidateTable({
@@ -39,6 +44,10 @@ export default function CandidateTable({
   sortField = "date",
   sortDir = "desc",
   onSort,
+  blindScreening = false,
+  onCompare,
+  semanticResults,
+  onViewPdf,
 }: Props) {
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
 
@@ -64,8 +73,12 @@ export default function CandidateTable({
   const someChecked = batch.isSomeChecked(candidateIds);
 
   async function handleViewPdf(storagePath: string) {
-    const url = await getSignedUrl(storagePath);
-    window.open(url, "_blank", "noopener,noreferrer");
+    if (onViewPdf) {
+      onViewPdf(storagePath);
+    } else {
+      const url = await getSignedUrl(storagePath);
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
   }
 
   function handleBatchStageChange(stage: PipelineStage) {
@@ -153,20 +166,26 @@ export default function CandidateTable({
                       className="table-checkbox"
                       checked={isChecked}
                       onChange={() => batch.toggleOne(c.id)}
-                      aria-label={`Select ${c.campos?.fullName || c.file_name}`}
+                      aria-label={`Select ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
                     />
                   </td>
                   <td className="col-num">{i + 1}</td>
                   <td className="col-name" onClick={() => setDetailCandidate(c)} style={{ cursor: "pointer" }}>
-                    <strong>{c.campos?.fullName || c.file_name}</strong>
+                    <strong>{blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}</strong>
                     {score?.status === "done" && score.reasoning && (
                       <p className="tabla-justificacion">{score.reasoning}</p>
                     )}
+                    {semanticResults?.[c.id] && (
+                      <div className="semantic-badge semantic-badge--table" title={semanticResults[c.id].reason}>
+                        <span className="semantic-badge-score">AI Match: {semanticResults[c.id].relevance}/5</span>
+                        <span className="semantic-badge-reason-inline"> — {semanticResults[c.id].reason}</span>
+                      </div>
+                    )}
                   </td>
                   <td className="col-contact">
-                    {c.campos?.email && <div>{c.campos.email}</div>}
+                    {c.campos?.email && <div>{blindScreening ? anonymizeEmail() : c.campos.email}</div>}
                     {c.campos?.phone && (
-                      <div className="text-muted">{c.campos.phone}</div>
+                      <div className="text-muted">{blindScreening ? anonymizePhone() : c.campos.phone}</div>
                     )}
                   </td>
                   <td className="col-exp">
@@ -193,7 +212,7 @@ export default function CandidateTable({
                       value={c.stage}
                       onChange={(e) => updateStage(c.id, e.target.value as PipelineStage)}
                       style={{ color: stageMeta.color, borderColor: stageMeta.color }}
-                      aria-label={`Stage for ${c.campos?.fullName || c.file_name}`}
+                      aria-label={`Stage for ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
                     >
                       {PIPELINE_STAGES.map((s) => (
                         <option key={s.value} value={s.value}>
@@ -223,7 +242,7 @@ export default function CandidateTable({
                       className="notes-count-btn"
                       onClick={() => setDetailCandidate(c)}
                       title={`${noteCount} note(s) — click to view`}
-                      aria-label={`${noteCount} notes for ${c.campos?.fullName || c.file_name}`}
+                      aria-label={`${noteCount} notes for ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
                     >
                       📝 {noteCount}
                     </button>
@@ -244,7 +263,7 @@ export default function CandidateTable({
                       className="tabla-btn-ver"
                       onClick={async () => handleViewPdf(c.storage_path)}
                       title="View resume"
-                      aria-label={`View resume of ${c.campos?.fullName || c.file_name}`}
+                      aria-label={`View resume of ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
                     >
                       View resume
                     </button>
@@ -252,7 +271,7 @@ export default function CandidateTable({
                       className="tabla-btn-del"
                       onClick={() => remove(c)}
                       title="Delete candidate"
-                      aria-label={`Delete ${c.campos?.fullName || c.file_name}`}
+                      aria-label={`Delete ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
                     >
                       ✕
                     </button>
@@ -271,6 +290,7 @@ export default function CandidateTable({
         onExportCsv={handleBatchExportCsv}
         onDelete={handleBatchDelete}
         onClear={batch.clearAll}
+        onCompare={onCompare}
       />
 
       {detailCandidate && (
@@ -288,6 +308,7 @@ export default function CandidateTable({
           onDeleteNote={deleteNote}
           onViewPdf={handleViewPdf}
           onFetchNotes={fetchNotes}
+          blindScreening={blindScreening}
         />
       )}
     </>

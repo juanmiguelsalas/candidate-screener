@@ -9,6 +9,8 @@ import {
 } from "../lib/supabase";
 import { getScoreLevel } from "../lib/scoring";
 
+import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizeAvatar } from "../lib/anonymize";
+
 interface Props {
   candidate: DocumentRow;
   score: CandidateScoreRow | null;
@@ -20,6 +22,7 @@ interface Props {
   onDeleteNote: (noteId: string, candidateId: string) => void;
   onViewPdf: (storagePath: string) => void;
   onFetchNotes: (candidateId: string) => void;
+  blindScreening?: boolean;
 }
 
 export default function CandidateDetailModal({
@@ -33,6 +36,7 @@ export default function CandidateDetailModal({
   onDeleteNote,
   onViewPdf,
   onFetchNotes,
+  blindScreening = false,
 }: Props) {
   const [noteText, setNoteText] = useState("");
   const [addingNote, setAddingNote] = useState(false);
@@ -72,20 +76,20 @@ export default function CandidateDetailModal({
         {/* Header */}
         <div className="detail-header">
           <div className="detail-photo">
-            {photoUrl ? (
-              <img src={photoUrl} alt={campos?.fullName || candidate.file_name} />
+            {photoUrl && !blindScreening ? (
+              <img src={photoUrl} alt={blindScreening ? anonymizeName(candidate.id) : (campos?.fullName || candidate.file_name)} />
             ) : (
               <div className="detail-photo-empty">
-                <span>CV</span>
+                <span>{anonymizeAvatar(candidate.id)}</span>
               </div>
             )}
           </div>
           <div className="detail-header-info">
-            <h2>{campos?.fullName || candidate.file_name}</h2>
+            <h2>{blindScreening ? anonymizeName(candidate.id) : (campos?.fullName || candidate.file_name)}</h2>
             <div className="detail-contact">
-              {campos?.email && <span>✉ {campos.email}</span>}
-              {campos?.phone && <span>☎ {campos.phone}</span>}
-              {campos?.age != null && <span>{campos.age} yrs old</span>}
+              {campos?.email && <span>✉ {blindScreening ? anonymizeEmail() : campos.email}</span>}
+              {campos?.phone && <span>☎ {blindScreening ? anonymizePhone() : campos.phone}</span>}
+              {!blindScreening && campos?.age != null && <span>{campos.age} yrs old</span>}
             </div>
             <div className="detail-meta-row">
               {campos?.yearsExperience != null && (

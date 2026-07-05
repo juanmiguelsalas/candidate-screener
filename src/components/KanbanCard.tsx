@@ -1,14 +1,16 @@
 import { useDraggable } from "@dnd-kit/core";
 import { DocumentRow, CandidateScoreRow } from "../lib/supabase";
 import { getScoreLevel } from "../lib/scoring";
+import { anonymizeName } from "../lib/anonymize";
 
 interface Props {
   candidate: DocumentRow;
   score: CandidateScoreRow | null;
   onClick: () => void;
+  blindScreening?: boolean;
 }
 
-export default function KanbanCard({ candidate, score, onClick }: Props) {
+export default function KanbanCard({ candidate, score, onClick, blindScreening = false }: Props) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: candidate.id,
     data: { candidate },
@@ -36,7 +38,7 @@ export default function KanbanCard({ candidate, score, onClick }: Props) {
       <div className="kanban-card-content" onClick={onClick}>
         <div className="kanban-card-header">
           <span className="kanban-card-name">
-            {campos?.fullName || candidate.file_name}
+            {blindScreening ? anonymizeName(candidate.id) : (campos?.fullName || candidate.file_name)}
           </span>
           {candidate.selected && (
             <span className="kanban-card-star" title="Selected">★</span>

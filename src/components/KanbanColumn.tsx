@@ -8,9 +8,10 @@ interface Props {
   scores: Record<string, CandidateScoreRow>;
   jobOpening: import("../lib/supabase").JobProfileRow | null;
   onCardClick: (c: DocumentRow) => void;
+  blindScreening?: boolean;
 }
 
-export default function KanbanColumn({ stage, candidates, scores, jobOpening, onCardClick }: Props) {
+export default function KanbanColumn({ stage, candidates, scores, jobOpening, onCardClick, blindScreening = false }: Props) {
   const { setNodeRef, isOver } = useDroppable({
     id: `column-${stage.value}`,
     data: { stage: stage.value },
@@ -43,6 +44,7 @@ export default function KanbanColumn({ stage, candidates, scores, jobOpening, on
               candidate={c}
               score={jobOpening ? scores[c.id] ?? null : null}
               onClick={() => onCardClick(c)}
+              blindScreening={blindScreening}
             />
           ))
         )}
