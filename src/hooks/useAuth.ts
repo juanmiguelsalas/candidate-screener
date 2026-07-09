@@ -18,14 +18,30 @@ export function useAuth() {
     try {
       supabase.auth.getSession().then(async ({ data }) => {
         if (!cancelled) {
-          setSession(data.session);
           if (data.session) {
+            // Verify session with the server to catch revoked sessions (e.g. after DB resets)
+            const { data: { user }, error: userErr } = await supabase.auth.getUser();
+            if (userErr || !user) {
+              console.warn("[useAuth] Session invalid on server, signing out", userErr);
+              await supabase.auth.signOut();
+              if (!cancelled) {
+                setSession(null);
+                setUserRole(null);
+                setAuthLoading(false);
+              }
+              return;
+            }
+
+            setSession(data.session);
             const { data: profile } = await supabase
               .from("profiles")
               .select("role")
               .eq("id", data.session.user.id)
               .single();
             if (!cancelled) setUserRole(profile?.role ?? null);
+          } else {
+            setSession(null);
+            setUserRole(null);
           }
           setAuthLoading(false);
         }

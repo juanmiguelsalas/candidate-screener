@@ -130,7 +130,11 @@ export function useUpload(
           body: { document_id: doc.id, text },
         });
         if (fnErr) {
-          await supabase.from("documents").update({ status: "error", error_message: fnErr.message }).eq("id", doc.id);
+          await supabase.from("documents").update({
+            status: "error",
+            error_message: fnErr.message,
+            thumbnail_path: null
+          }).eq("id", doc.id);
           await supabase.storage.from("pdfs").remove([storagePath, thumbPath].filter(Boolean));
           onUploaded?.();
           continue;
