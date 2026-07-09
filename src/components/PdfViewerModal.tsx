@@ -216,6 +216,16 @@ export default function PdfViewerModal({
       {/* Toolbar */}
       <div className="pdf-viewer-toolbar">
         <div className="pdf-toolbar-brand">
+          {inline && onClose && (
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={onClose}
+              title="Back to profile"
+              style={{ marginRight: "4px" }}
+            >
+              ← Back to profile
+            </button>
+          )}
           <h3>{blindScreening ? anonymizeName(candidate.id) : (candidate.campos?.fullName || candidate.file_name)}</h3>
           <span className="pdf-page-indicator">{numPages} pages</span>
         </div>
