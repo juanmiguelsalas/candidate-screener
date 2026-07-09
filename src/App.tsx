@@ -410,19 +410,6 @@ export default function App() {
                 />
               )}
 
-              {showUserModal && (
-                <UserManagementModal
-                  onClose={() => setShowUserModal(false)}
-                />
-              )}
-
-              {showSettingsModal && (
-                <SettingsModal
-                  session={session}
-                  onClose={() => setShowSettingsModal(false)}
-                />
-              )}
-
             </>
           ) : (
             <div className="empty-state" style={{ marginTop: "4rem" }}>
@@ -432,6 +419,19 @@ export default function App() {
                 Select a job opening from the sidebar or create a new one to start managing applicants.
               </span>
             </div>
+          )}
+
+          {showUserModal && (
+            <UserManagementModal
+              onClose={() => setShowUserModal(false)}
+            />
+          )}
+
+          {showSettingsModal && (
+            <SettingsModal
+              session={session}
+              onClose={() => setShowSettingsModal(false)}
+            />
           )}
         </main>
       </div>
