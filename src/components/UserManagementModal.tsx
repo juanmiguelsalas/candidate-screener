@@ -26,6 +26,7 @@ export default function UserManagementModal({ onClose }: Props) {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [createSuccess, setCreateSuccess] = useState<string | null>(null);
+  const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
 
   const fetchUsers = async () => {
     setLoadingUsers(true);
@@ -49,13 +50,37 @@ export default function UserManagementModal({ onClose }: Props) {
     fetchUsers();
   }, []);
 
+  const handleStartEdit = (user: UserProfile) => {
+    setEditingUser(user);
+    setName(user.name);
+    setEmail(user.email);
+    setPassword("");
+    setRole(user.role);
+    setCreateError(null);
+    setCreateSuccess(null);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingUser(null);
+    setName("");
+    setEmail("");
+    setPassword("");
+    setRole("recruiter");
+    setCreateError(null);
+    setCreateSuccess(null);
+  };
+
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !password.trim()) {
-      setCreateError("All fields are required.");
+    if (!name.trim() || !email.trim()) {
+      setCreateError("Name and email are required.");
       return;
     }
-    if (password.length < 6) {
+    if (!editingUser && !password.trim()) {
+      setCreateError("Password is required for new users.");
+      return;
+    }
+    if (password.trim() && password.length < 6) {
       setCreateError("Password must be at least 6 characters.");
       return;
     }
@@ -65,14 +90,35 @@ export default function UserManagementModal({ onClose }: Props) {
     setCreateSuccess(null);
 
     try {
-      const { data, error } = await supabase.functions.invoke("admin-create-user", {
-        body: { name: name.trim(), email: email.trim(), password, role },
-      });
+      if (editingUser) {
+        // Update existing user
+        const { data, error } = await supabase.functions.invoke("admin-update-user", {
+          body: {
+            userId: editingUser.id,
+            name: name.trim(),
+            email: email.trim(),
+            password: password.trim() || undefined,
+            role,
+          },
+        });
 
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
 
-      setCreateSuccess(`User "${name}" created successfully!`);
+        setCreateSuccess(`User "${name}" updated successfully!`);
+        setEditingUser(null);
+      } else {
+        // Create new user
+        const { data, error } = await supabase.functions.invoke("admin-create-user", {
+          body: { name: name.trim(), email: email.trim(), password, role },
+        });
+
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+
+        setCreateSuccess(`User "${name}" created successfully!`);
+      }
+
       setName("");
       setEmail("");
       setPassword("");
@@ -81,7 +127,7 @@ export default function UserManagementModal({ onClose }: Props) {
       // Refresh user list
       await fetchUsers();
     } catch (err: unknown) {
-      setCreateError(err instanceof Error ? err.message : "Failed to create user");
+      setCreateError(err instanceof Error ? err.message : "Failed to save user");
     } finally {
       setCreating(false);
     }
@@ -110,6 +156,7 @@ export default function UserManagementModal({ onClose }: Props) {
                     <tr style={{ background: "var(--bg-card-hover)", borderBottom: "1px solid var(--border-color)" }}>
                       <th style={{ padding: "8px", textAlign: "left" }}>Name</th>
                       <th style={{ padding: "8px", textAlign: "left" }}>Role</th>
+                      <th style={{ padding: "8px", textAlign: "right" }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -124,6 +171,15 @@ export default function UserManagementModal({ onClose }: Props) {
                             {u.role}
                           </span>
                         </td>
+                        <td style={{ padding: "8px", textAlign: "right" }}>
+                          <button
+                            onClick={() => handleStartEdit(u)}
+                            className="btn btn-ghost btn-sm"
+                            style={{ padding: "4px 8px", fontSize: "0.75rem" }}
+                          >
+                            Edit
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -132,9 +188,11 @@ export default function UserManagementModal({ onClose }: Props) {
             )}
           </div>
 
-          {/* Create User Form */}
+          {/* User Form */}
           <div>
-            <h3 style={{ marginBottom: "1rem", fontSize: "1.1rem" }}>Create New User</h3>
+            <h3 style={{ marginBottom: "1rem", fontSize: "1.1rem" }}>
+              {editingUser ? `Edit User: ${editingUser.name}` : "Create New User"}
+            </h3>
             <form onSubmit={handleCreateUser} className="auth-form" style={{ padding: 0, background: "none", border: "none", boxShadow: "none" }}>
               <div className="form-group" style={{ marginBottom: "12px" }}>
                 <label>Display Name</label>
@@ -161,12 +219,12 @@ export default function UserManagementModal({ onClose }: Props) {
               </div>
 
               <div className="form-group" style={{ marginBottom: "12px" }}>
-                <label>Password</label>
+                <label>Password {editingUser && <span style={{ opacity: 0.6, fontWeight: "normal", fontSize: "0.85rem" }}>(leave blank to keep current)</span>}</label>
                 <input
                   type="password"
-                  required
-                  placeholder="••••••••"
-                  minLength={6}
+                  required={!editingUser}
+                  placeholder={editingUser ? "••••••••" : "At least 6 characters"}
+                  minLength={password.trim() ? 6 : undefined}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid var(--border-color)", background: "var(--bg-input)" }}
@@ -189,8 +247,20 @@ export default function UserManagementModal({ onClose }: Props) {
               {createSuccess && <p style={{ color: "var(--color-success, #10b981)", fontSize: "0.85rem", marginBottom: "12px" }}>{createSuccess}</p>}
 
               <button type="submit" className="btn btn-primary btn-full" disabled={creating}>
-                {creating ? "Creating User…" : "Create User"}
+                {creating ? (editingUser ? "Saving Changes…" : "Creating User…") : (editingUser ? "Save Changes" : "Create User")}
               </button>
+
+              {editingUser && (
+                <button
+                  type="button"
+                  onClick={handleCancelEdit}
+                  className="btn btn-ghost btn-full"
+                  style={{ marginTop: "8px" }}
+                  disabled={creating}
+                >
+                  Cancel Edit
+                </button>
+              )}
             </form>
           </div>
         </div>
