@@ -210,12 +210,32 @@ export function useCandidates(
   }
 
   async function deleteNote(noteId: string, candidateId: string) {
+    const previousNotes = notes[candidateId] ?? [];
+    const previousCount = noteCounts[candidateId] ?? 0;
+
+    // Optimistic UI updates
     setNotes((prev) => ({
       ...prev,
-      [candidateId]: (prev[candidateId] ?? []).filter((n) => n.id !== noteId),
+      [candidateId]: previousNotes.filter((n) => n.id !== noteId),
     }));
-    setNoteCounts((prev) => ({ ...prev, [candidateId]: Math.max(0, (prev[candidateId] ?? 1) - 1) }));
-    await supabase.from("candidate_notes").delete().eq("id", noteId);
+    setNoteCounts((prev) => ({
+      ...prev,
+      [candidateId]: Math.max(0, previousCount - 1),
+    }));
+
+    const { error } = await supabase.from("candidate_notes").delete().eq("id", noteId);
+    if (error) {
+      console.error("[deleteNote] Failed to delete note:", error);
+      // Revert optimistic updates
+      setNotes((prev) => ({
+        ...prev,
+        [candidateId]: previousNotes,
+      }));
+      setNoteCounts((prev) => ({
+        ...prev,
+        [candidateId]: previousCount,
+      }));
+    }
   }
 
   async function remove(c: DocumentRow, skipConfirm = false) {

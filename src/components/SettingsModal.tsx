@@ -159,12 +159,12 @@ export default function SettingsModal({ session, onClose }: Props) {
                       onChange={(e) => setApiKey(e.target.value)}
                       placeholder="nvapi-xxxxxxxxxxxxxxxxxxxxxxxx"
                       style={{
-                        paddingRight: "40px",
                         background: "rgba(13,19,38,0.8)",
                         border: "1px solid rgba(255,255,255,0.08)",
                         borderRadius: "var(--radius-sm)",
                         color: "var(--text)",
                         padding: "11px 14px",
+                        paddingRight: "40px",
                         fontSize: "14px",
                         width: "100%",
                       }}

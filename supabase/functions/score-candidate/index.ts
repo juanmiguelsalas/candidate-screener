@@ -92,25 +92,37 @@ Deno.serve(async (req: Request) => {
     );
   }
 
+  let docOwnerId: string | null = null;
+
   try {
     // ── Fetch data from DB ────────────────────────────────────────────────────
-    const [{ data: doc, error: docErr }, { data: job, error: jobErr }] =
-      await Promise.all([
-        supabase.from("documents").select("campos, user_id").eq("id", candidate_id).single(),
-        supabase.from("job_profiles").select("titulo, requisitos, user_id").eq("id", job_profile_id).single(),
-      ]);
+    const [
+      { data: doc, error: docErr },
+      { data: job, error: jobErr },
+      { data: profile, error: profileErr }
+    ] = await Promise.all([
+      supabase.from("documents").select("campos, user_id").eq("id", candidate_id).single(),
+      supabase.from("job_profiles").select("titulo, requisitos, user_id").eq("id", job_profile_id).single(),
+      supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+    ]);
 
     if (docErr) throw new Error(`Fetching candidate: ${docErr.message}`);
     if (jobErr) throw new Error(`Fetching job profile: ${jobErr.message}`);
 
+    if (doc) {
+      docOwnerId = doc.user_id;
+    }
+
+    const isAdmin = profile?.role === "admin";
+
     // Explicit ownership assertions
-    if (doc.user_id !== user.id) {
+    if (doc.user_id !== user.id && !isAdmin) {
       return new Response(
         JSON.stringify({ error: "Forbidden: candidate does not belong to you" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-    if (job.user_id !== user.id) {
+    if (job.user_id !== user.id && !isAdmin) {
       return new Response(
         JSON.stringify({ error: "Forbidden: job profile does not belong to you" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -262,7 +274,7 @@ let result: { score?: number; strengths?: string; flags?: string; reasoning?: st
     // Best-effort: mark the score record as errored so it doesn't stay "processing".
     await supabase.from("candidate_scores").upsert(
       {
-        user_id: user.id,
+        user_id: docOwnerId ?? user.id,
         candidate_id,
         job_profile_id,
     status: "error",
