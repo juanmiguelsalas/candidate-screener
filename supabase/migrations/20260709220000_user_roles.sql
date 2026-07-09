@@ -13,6 +13,11 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 -- Enable RLS
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
+-- Link job_profiles with profiles for PostgREST joins
+ALTER TABLE public.job_profiles
+  DROP CONSTRAINT IF EXISTS fk_job_profiles_profiles,
+  ADD CONSTRAINT fk_job_profiles_profiles FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
 -- ── 2. Create User Sync Trigger ──────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger AS $$

@@ -26,7 +26,7 @@ export function useJobOpenings(session: Session | null) {
       .from("job_profiles")
       .select(`
         *,
-        profiles:user_id (
+        profiles!user_id (
           name,
           email
         )
@@ -53,7 +53,7 @@ export function useJobOpenings(session: Session | null) {
       requisitos: newJobRequirements.trim(),
     }).select(`
       *,
-      profiles:user_id (
+      profiles!user_id (
         name,
         email
       )
@@ -128,7 +128,7 @@ export function useJobOpenings(session: Session | null) {
       .eq("id", editingJobId)
       .select(`
         *,
-        profiles:user_id (
+        profiles!user_id (
           name,
           email
         )
