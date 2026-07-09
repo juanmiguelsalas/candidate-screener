@@ -62,7 +62,6 @@ export function useCandidates(
     supabase
       .from("documents")
       .select("id, file_name, status, thumbnail_path, campos, created_at, updated_at, error_message, storage_path, user_id, seleccionado, stage, job_profile_id")
-      .eq("user_id", userId)
       .eq("job_profile_id", jobOpening.id)
       .order("created_at", { ascending: false })
     .then(({ data, error }) => {
@@ -108,7 +107,6 @@ export function useCandidates(
       .from("candidate_scores")
     .select("*")
     .eq("job_profile_id", jobOpening.id)
-    .eq("user_id", userId)
     .then(({ data, error }) => {
       if (cancelled) return;
       if (error) {

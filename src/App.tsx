@@ -15,6 +15,7 @@ import CandidateTable from "./components/CandidateTable";
 import FilterBar from "./components/FilterBar";
 import KanbanBoard from "./components/KanbanBoard";
 import CompareModal from "./components/CompareModal";
+import UserManagementModal from "./components/UserManagementModal";
 
 type View = "cards" | "table" | "kanban";
 
@@ -43,7 +44,8 @@ function isMobileViewport() {
 export default function App() {
   // ── Auth ──
   const auth = useAuth();
-  const { session, authLoading, handleLogout } = auth;
+  const { session, authLoading, handleLogout, userRole } = auth;
+  const [showUserModal, setShowUserModal] = useState(false);
 
   // ── View & layout ──
   const [view, setView] = useState<View>("cards");
@@ -239,6 +241,9 @@ export default function App() {
             {...upload}
             {...jobs}
             closeSidebarOnMobile={closeSidebarOnMobile}
+            userRole={userRole}
+            currentUserId={session?.user.id ?? ""}
+            onManageUsersClick={() => setShowUserModal(true)}
           />
         </aside>
 
@@ -397,6 +402,12 @@ export default function App() {
                   blindScreening={blindScreening}
                   onClose={() => setCompareCandidateIds(null)}
                   onStageChange={candidates.updateStage}
+                />
+              )}
+
+              {showUserModal && (
+                <UserManagementModal
+                  onClose={() => setShowUserModal(false)}
                 />
               )}
 

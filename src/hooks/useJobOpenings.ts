@@ -22,12 +22,21 @@ export function useJobOpenings(session: Session | null) {
   const loadJobOpenings = useCallback(async () => {
     if (!session) return;
     setJobListError(null);
-    const { data, error } = await supabase.from("job_profiles").select("*").order("created_at", { ascending: false });
+    const { data, error } = await supabase
+      .from("job_profiles")
+      .select(`
+        *,
+        profiles:user_id (
+          name,
+          email
+        )
+      `)
+      .order("created_at", { ascending: false });
     if (error) {
       setJobListError(`Could not load job openings: ${error.message}`);
       return;
     }
-    setJobOpenings(data ?? []);
+    setJobOpenings((data as JobProfileRow[]) ?? []);
   }, [session]);
 
   async function handleCreateJob(e: React.FormEvent) {
@@ -42,15 +51,22 @@ export function useJobOpenings(session: Session | null) {
       user_id: session!.user.id,
       titulo: newJobTitle.trim(),
       requisitos: newJobRequirements.trim(),
-    }).select().single();
+    }).select(`
+      *,
+      profiles:user_id (
+        name,
+        email
+      )
+    `).single();
     setCreatingJob(false);
     if (error) { setJobError(error.message); return; }
-    setJobOpenings((prev) => [data, ...prev]);
-    setJobOpening(data);
+    const mappedJob = data as JobProfileRow;
+    setJobOpenings((prev) => [mappedJob, ...prev]);
+    setJobOpening(mappedJob);
     setNewJobTitle("");
     setNewJobRequirements("");
     setShowNewJobOpeningForm(false);
-    return data as JobProfileRow;
+    return mappedJob;
   }
 
   async function handleDeleteJob(v: JobProfileRow) {
@@ -110,12 +126,19 @@ export function useJobOpenings(session: Session | null) {
     const { data, error } = await supabase.from("job_profiles")
       .update({ titulo: editJobTitle.trim(), requisitos: editJobRequirements.trim() })
       .eq("id", editingJobId)
-      .select()
+      .select(`
+        *,
+        profiles:user_id (
+          name,
+          email
+        )
+      `)
       .single();
     setSavingJob(false);
     if (error) { setEditJobError(error.message); return; }
-    setJobOpenings((prev) => prev.map((j) => (j.id === editingJobId ? data : j)));
-    if (jobOpening?.id === editingJobId) setJobOpening(data);
+    const mappedJob = data as JobProfileRow;
+    setJobOpenings((prev) => prev.map((j) => (j.id === editingJobId ? mappedJob : j)));
+    if (jobOpening?.id === editingJobId) setJobOpening(mappedJob);
     setEditingJobId(null);
   }
 

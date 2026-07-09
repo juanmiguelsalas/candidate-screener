@@ -70,6 +70,10 @@ export type JobProfileRow = {
   titulo: string;
   requisitos: string;
   created_at: string;
+  profiles?: {
+    name: string;
+    email: string;
+  } | null;
 };
 
 export type CandidateScoreRow = {

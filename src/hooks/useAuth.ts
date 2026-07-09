@@ -11,17 +11,39 @@ export function useAuth() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
+  const [userRole, setUserRole] = useState<"admin" | "recruiter" | null>(null);
+
   useEffect(() => {
     let cancelled = false;
     try {
-      supabase.auth.getSession().then(({ data }) => {
+      supabase.auth.getSession().then(async ({ data }) => {
         if (!cancelled) {
           setSession(data.session);
+          if (data.session) {
+            const { data: profile } = await supabase
+              .from("profiles")
+              .select("role")
+              .eq("id", data.session.user.id)
+              .single();
+            if (!cancelled) setUserRole(profile?.role ?? null);
+          }
           setAuthLoading(false);
         }
       });
-      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-        if (!cancelled) setSession(session);
+      const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+        if (!cancelled) {
+          setSession(session);
+          if (session) {
+            const { data: profile } = await supabase
+              .from("profiles")
+              .select("role")
+              .eq("id", session.user.id)
+              .single();
+            if (!cancelled) setUserRole(profile?.role ?? null);
+          } else {
+            setUserRole(null);
+          }
+        }
       });
       return () => {
         cancelled = true;
@@ -78,5 +100,6 @@ export function useAuth() {
     authSubmitting,
     handleAuth,
     handleLogout,
+    userRole,
   };
 }

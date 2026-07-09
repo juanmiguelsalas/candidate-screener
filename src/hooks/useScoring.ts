@@ -24,7 +24,7 @@ export function useScoring(session: Session | null, jobOpening: JobProfileRow | 
 
     // Fetch candidates
     let query = supabase.from("documents").select("id, file_name, campos")
-      .eq("user_id", session.user.id).eq("status", "done").eq("job_profile_id", jobOpening.id);
+      .eq("status", "done").eq("job_profile_id", jobOpening.id);
 
     if (candidateIds && candidateIds.length > 0) {
       query = query.in("id", candidateIds);
@@ -36,8 +36,7 @@ export function useScoring(session: Session | null, jobOpening: JobProfileRow | 
     // Fetch existing scores to check which candidates already have a completed score
     const { data: existingScoresData } = await supabase.from("candidate_scores")
       .select("candidate_id, status, puntaje")
-      .eq("job_profile_id", jobOpening.id)
-      .eq("user_id", session.user.id);
+      .eq("job_profile_id", jobOpening.id);
     
     const existingScoresMap = new Map<string, { status: string; puntaje: number | null }>();
     (existingScoresData ?? []).forEach((row) => {

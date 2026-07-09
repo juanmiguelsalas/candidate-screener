@@ -48,6 +48,10 @@ interface Props {
   handleSaveEditJob: (e: React.FormEvent) => void;
 
   closeSidebarOnMobile: () => void;
+
+  userRole: "admin" | "recruiter" | null;
+  currentUserId: string;
+  onManageUsersClick: () => void;
 }
 
 export default function Sidebar({
@@ -92,6 +96,9 @@ export default function Sidebar({
   startEditJob,
   handleSaveEditJob,
   closeSidebarOnMobile,
+  userRole,
+  currentUserId,
+  onManageUsersClick,
 }: Props) {
   return (
     <>
@@ -197,18 +204,25 @@ export default function Sidebar({
                     <button className="job-title"
                       onClick={() => { setJobOpening(jobOpening?.id === v.id ? null : v); closeSidebarOnMobile(); }}
                       id={`job-${v.id}`}>
-                      {v.titulo}
+                      <span className="job-title-text" style={{ display: "block", fontWeight: 600 }}>{v.titulo}</span>
+                      {v.profiles && (
+                        <span className="job-creator" style={{ display: "block", fontSize: "0.75rem", opacity: 0.6, marginTop: "2px", textAlign: "left" }}>
+                          by {v.profiles.name}
+                        </span>
+                      )}
                     </button>
-                    <div className="job-item-actions">
-                      <button className="job-edit" onClick={() => startEditJob(v)}
-                        title="Edit job opening">
-                        ✎
-                      </button>
-                      <button className="job-delete" onClick={() => handleDeleteJob(v)}
-                        title="Delete job opening" disabled={deletingJobId === v.id}>
-                        {deletingJobId === v.id ? "…" : "✕"}
-                      </button>
-                    </div>
+                    {(userRole === "admin" || v.user_id === currentUserId) && (
+                      <div className="job-item-actions">
+                        <button className="job-edit" onClick={() => startEditJob(v)}
+                          title="Edit job opening">
+                          ✎
+                        </button>
+                        <button className="job-delete" onClick={() => handleDeleteJob(v)}
+                          title="Delete job opening" disabled={deletingJobId === v.id}>
+                          {deletingJobId === v.id ? "…" : "✕"}
+                        </button>
+                      </div>
+                    )}
                   </>
                 )}
               </li>
@@ -216,6 +230,15 @@ export default function Sidebar({
           </ul>
         )}
       </section>
+
+      {userRole === "admin" && (
+        <section className="sidebar-section admin-section" style={{ marginTop: "auto", paddingTop: "1.5rem", borderTop: "1px solid var(--border)" }}>
+          <h2 className="sidebar-title">Administration</h2>
+          <button id="manage-users-btn" className="btn btn-outline btn-full" onClick={onManageUsersClick} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}>
+            👥 Manage Users
+          </button>
+        </section>
+      )}
     </>
   );
 }
