@@ -29,6 +29,23 @@ function sanitizeText(input: string): string {
   return input.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "");
 }
 
+/** Retrieve the user's personal NVIDIA API key from user_settings, or fallback to the system default. */
+async function getNvidiaApiKey(supabase: any): Promise<string> {
+  try {
+    const { data, error } = await supabase
+      .from("user_settings")
+      .select("nvidia_api_key")
+      .maybeSingle();
+
+    if (!error && data?.nvidia_api_key) {
+      return data.nvidia_api_key;
+    }
+  } catch (e) {
+    console.error("[getNvidiaApiKey] Error fetching key from user_settings:", e);
+  }
+  return Deno.env.get("NVIDIA_API_KEY") ?? "";
+}
+
 Deno.serve(async (req: Request) => {
   const corsHeaders = getCorsHeaders(req);
 
@@ -142,7 +159,10 @@ Deno.serve(async (req: Request) => {
   );
 
     // ── Call NVIDIA NIM API ───────────────────────────────────────────────────
-    const nvidiaApiKey = Deno.env.get("NVIDIA_API_KEY")!;
+    const nvidiaApiKey = await getNvidiaApiKey(supabase);
+    if (!nvidiaApiKey) {
+      throw new Error("Missing NVIDIA API Key (neither user-defined key nor default key is set)");
+    }
     const model =
       Deno.env.get("NVIDIA_MODEL") ?? "meta/llama-3.1-70b-instruct";
 

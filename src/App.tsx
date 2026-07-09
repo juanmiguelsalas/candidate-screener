@@ -16,6 +16,7 @@ import FilterBar from "./components/FilterBar";
 import KanbanBoard from "./components/KanbanBoard";
 import CompareModal from "./components/CompareModal";
 import UserManagementModal from "./components/UserManagementModal";
+import SettingsModal from "./components/SettingsModal";
 
 type View = "cards" | "table" | "kanban";
 
@@ -46,6 +47,7 @@ export default function App() {
   const auth = useAuth();
   const { session, authLoading, handleLogout, userRole } = auth;
   const [showUserModal, setShowUserModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
 
   // ── View & layout ──
   const [view, setView] = useState<View>("cards");
@@ -224,6 +226,9 @@ export default function App() {
             <span className="header-avatar">{session.user.email?.charAt(0) ?? '?'}</span>
             <span className="header-user">{session.user.email}</span>
           </div>
+          <button id="settings-btn" className="btn btn-ghost" onClick={() => setShowSettingsModal(true)} title="API Settings">
+            ⚙️ Settings
+          </button>
           <button id="logout-btn" className="btn btn-ghost" onClick={onLogout}>
             Sign Out
           </button>
@@ -408,6 +413,13 @@ export default function App() {
               {showUserModal && (
                 <UserManagementModal
                   onClose={() => setShowUserModal(false)}
+                />
+              )}
+
+              {showSettingsModal && (
+                <SettingsModal
+                  session={session}
+                  onClose={() => setShowSettingsModal(false)}
                 />
               )}
 
