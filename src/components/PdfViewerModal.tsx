@@ -32,7 +32,13 @@ export default function PdfViewerModal({
   const { t } = useLanguage();
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
-  const [scale, setScale] = useState(1.2);
+  const [scale, setScale] = useState(() => {
+    if (typeof window !== "undefined") {
+      if (window.innerWidth <= 580) return 0.6;
+      if (window.innerWidth <= 1024) return 0.8;
+    }
+    return 1.2;
+  });
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 

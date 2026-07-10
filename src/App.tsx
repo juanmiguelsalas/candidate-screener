@@ -243,7 +243,7 @@ export default function App() {
             aria-label={sidebarOpen ? t("hideSidebar") : t("showSidebar")}
             title={sidebarOpen ? t("hideSidebar") : t("showSidebar")}
           >
-            <span className={`hamburger ${sidebarOpen ? '' : 'hamburger--closed'}`}>
+            <span className={`hamburger ${sidebarOpen ? 'hamburger--open' : ''}`}>
               <span /><span /><span />
             </span>
           </button>

@@ -475,17 +475,17 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
   transition: transform 0.3s ease, opacity 0.3s ease, width 0.3s ease;
   transform-origin: center;
 }
-/* Animate to "arrow-right" when collapsed */
-.hamburger--closed span:nth-child(1) {
-  transform: translateY(3px) rotate(45deg);
+/* Animate to "arrow-left" when expanded */
+.hamburger--open span:nth-child(1) {
+  transform: translateY(3px) rotate(-45deg);
   width: 60%;
-  transform-origin: left center;
+  transform-origin: right center;
 }
 
-.hamburger--closed span:nth-child(3) {
-  transform: translateY(-3px) rotate(-45deg);
+.hamburger--open span:nth-child(3) {
+  transform: translateY(-3px) rotate(45deg);
   width: 60%;
-  transform-origin: left center;
+  transform-origin: right center;
 }
 
 /* ── Sidebar ── */
@@ -2044,9 +2044,12 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
     font-size: 14px;
     opacity: 1;        /* Always visible on touch devices */
   }
+  .job-title {
+    padding: 12px 10px;
+  }
   .job-edit, .job-delete {
     opacity: 1;        /* Always visible on touch */
-    padding: 10px 8px;
+    padding: 12px 8px;
   }
   .estrella-btn {
     font-size: 22px;
@@ -2189,61 +2192,6 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
     min-width: 280px;
   }
 
-  /* ── PDF Viewer optimizations ── */
-  .pdf-viewer-body {
-    flex-direction: column;
-  }
-  .pdf-sidebar-pane {
-    width: 100%;
-    height: auto;
-    max-height: 200px;
-    border-left: none;
-    border-top: 1px solid var(--border);
-    padding: 12px;
-    gap: 12px;
-    overflow-y: auto;
-  }
-  .pdf-jump-list {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .pdf-jump-btn {
-    width: auto;
-    padding: 6px 12px;
-  }
-  .pdf-viewer-toolbar {
-    flex-direction: column;
-    height: auto;
-    padding: 10px;
-    gap: 8px;
-    align-items: center;
-    text-align: center;
-  }
-  .pdf-toolbar-brand h3 {
-    font-size: 14px;
-  }
-  .pdf-toolbar-zoom {
-    gap: 4px;
-  }
-  .pdf-toolbar-zoom .btn {
-    padding: 4px 8px;
-    font-size: 12px;
-  }
-  .pdf-pages-list {
-    width: 100%;
-    padding: 0 12px;
-    box-sizing: border-box;
-  }
-  .pdf-page-container {
-    max-width: 100%;
-    width: 100%;
-    height: auto;
-  }
-  .pdf-canvas {
-    max-width: 100%;
-    height: auto !important;
-  }
 }
 
 /* ============================================================
@@ -2253,6 +2201,14 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
   .app-header {
     padding: 0 12px;
     height: 52px;
+  }
+
+  .header-avatar {
+    display: none !important;
+  }
+
+  .header-actions {
+    gap: 8px !important;
   }
 
   .header-title {
@@ -3558,11 +3514,59 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
   /* ── Table: hide non-essential columns for mobile view ── */
   .col-num,
   .col-contact,
-  .col-edu {
+  .col-edu,
+  .col-skills,
+  .col-notes,
+  .col-status {
     display: none !important;
   }
   .candidates-table td.col-name {
     white-space: normal;
+  }
+
+  /* ── PDF Viewer optimizations on portrait mobile/tablet ── */
+  .pdf-viewer-body {
+    flex-direction: column;
+  }
+  .pdf-sidebar-pane {
+    width: 100%;
+    height: auto;
+    max-height: 200px;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    padding: 12px;
+    gap: 12px;
+    overflow-y: auto;
+  }
+  .pdf-jump-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .pdf-jump-btn {
+    width: auto;
+    padding: 6px 12px;
+  }
+  .pdf-viewer-toolbar {
+    flex-direction: column;
+    height: auto;
+    padding: 10px;
+    gap: 8px;
+    align-items: center;
+    text-align: center;
+  }
+  .pdf-toolbar-brand h3 {
+    font-size: 14px;
+  }
+  .pdf-toolbar-zoom {
+    gap: 4px;
+  }
+  .pdf-toolbar-zoom .btn {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .pdf-pages-list {
+    padding: 0 12px;
   }
 }
 

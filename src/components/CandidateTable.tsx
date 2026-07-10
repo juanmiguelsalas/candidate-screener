@@ -139,11 +139,11 @@ export default function CandidateTable({
     }
   }
 
-  function SortHeader({ field, children }: { field: SortField; children: React.ReactNode }) {
+  function SortHeader({ field, children, className = "" }: { field: SortField; children: React.ReactNode; className?: string }) {
     const active = sortField === field;
     return (
       <th
-        className="th-sortable"
+        className={`th-sortable ${className}`}
         onClick={() => onSort?.(field)}
         title={`${t("sortBy")} ${field}`}
       >
@@ -172,17 +172,17 @@ export default function CandidateTable({
                 />
               </th>
               <th className="col-num">#</th>
-              <SortHeader field="name">{t("colCandidate")}</SortHeader>
+              <SortHeader field="name" className="col-name">{t("colCandidate")}</SortHeader>
               <th className="col-contact">{t("contactHeader")}</th>
-              <SortHeader field="experience">{t("colExperience")}</SortHeader>
+              <SortHeader field="experience" className="col-exp">{t("colExperience")}</SortHeader>
               <th className="col-edu">{t("colEducation")}</th>
-              <th>{t("colSkills")}</th>
-              <SortHeader field="stage">{t("colStage")}</SortHeader>
-              {jobOpening && <SortHeader field="score">{t("colFitScore")}</SortHeader>}
-              <th>{t("colStatus")}</th>
-              <th>{t("notesHeader")}</th>
-              <th title="Select">★</th>
-              <th></th>
+              <th className="col-skills">{t("colSkills")}</th>
+              <SortHeader field="stage" className="col-stage">{t("colStage")}</SortHeader>
+              {jobOpening && <SortHeader field="score" className="col-puntaje">{t("colFitScore")}</SortHeader>}
+              <th className="col-status">{t("colStatus")}</th>
+              <th className="col-notes">{t("notesHeader")}</th>
+              <th className="col-star" title="Select">★</th>
+              <th className="col-actions"></th>
             </tr>
           </thead>
           <tbody>
