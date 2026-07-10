@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DndContext, DragEndEvent, DragOverlay, DragStartEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { DndContext, DragEndEvent, DragOverlay, DragStartEvent, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { JobProfileRow, DocumentRow, PIPELINE_STAGES, PipelineStage } from "../lib/supabase";
 import { UseCandidatesReturn } from "../hooks/useCandidates";
 import KanbanColumn from "./KanbanColumn";
@@ -35,9 +35,15 @@ export default function KanbanBoard({
   const [activeCandidate, setActiveCandidate] = useState<DocumentRow | null>(null);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
+    useSensor(MouseSensor, {
       activationConstraint: {
         distance: 8, // 8px movement before drag starts (allows click)
+      },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: 250, // 250ms press and hold before drag starts, letting fast touch movements scroll
+        tolerance: 5, // aborts drag if the touch moves more than 5px before delay ends
       },
     })
   );
