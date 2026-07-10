@@ -134,14 +134,18 @@ export default function UserManagementModal({ onClose }: Props) {
   };
 
   return (
-    <div className="compare-modal-backdrop" onClick={onClose}>
-      <div className="compare-modal-card" style={{ maxWidth: "800px" }} onClick={(e) => e.stopPropagation()}>
-        <div className="compare-modal-header">
+    <div className="compare-overlay" onClick={onClose}>
+      <div
+        className="compare-modal"
+        style={{ maxWidth: "800px", height: "auto", maxHeight: "90vh" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="compare-header">
           <h2>User Management (Admin)</h2>
-          <button className="compare-modal-close" onClick={onClose}>✕</button>
+          <button className="compare-close" onClick={onClose}>✕</button>
         </div>
 
-        <div className="compare-modal-body" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2rem", padding: "1.5rem" }}>
+        <div className="user-mgmt-body">
           {/* User List */}
           <div>
             <h3 style={{ marginBottom: "1rem", fontSize: "1.1rem" }}>Existing Users</h3>
@@ -150,10 +154,10 @@ export default function UserManagementModal({ onClose }: Props) {
             ) : loadError ? (
               <p className="form-error">{loadError}</p>
             ) : (
-              <div style={{ maxHeight: "350px", overflowY: "auto", border: "1px solid var(--border-color)", borderRadius: "6px" }}>
+              <div style={{ maxHeight: "350px", overflowY: "auto", border: "1px solid var(--border)", borderRadius: "6px" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
                   <thead>
-                    <tr style={{ background: "var(--bg-card-hover)", borderBottom: "1px solid var(--border-color)" }}>
+                    <tr style={{ background: "var(--card-hover)", borderBottom: "1px solid var(--border)" }}>
                       <th style={{ padding: "8px", textAlign: "left" }}>Name</th>
                       <th style={{ padding: "8px", textAlign: "left" }}>Role</th>
                       <th style={{ padding: "8px", textAlign: "right" }}>Actions</th>
@@ -161,7 +165,7 @@ export default function UserManagementModal({ onClose }: Props) {
                   </thead>
                   <tbody>
                     {users.map((u) => (
-                      <tr key={u.id} style={{ borderBottom: "1px solid var(--border-color)" }}>
+                      <tr key={u.id} style={{ borderBottom: "1px solid var(--border)" }}>
                         <td style={{ padding: "8px" }}>
                           <div style={{ fontWeight: "bold" }}>{u.name}</div>
                           <div style={{ fontSize: "0.75rem", opacity: 0.6 }}>{u.email}</div>
@@ -202,7 +206,6 @@ export default function UserManagementModal({ onClose }: Props) {
                   placeholder="e.g. John Doe"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid var(--border-color)", background: "var(--bg-input)" }}
                 />
               </div>
 
@@ -214,7 +217,6 @@ export default function UserManagementModal({ onClose }: Props) {
                   placeholder="e.g. john@company.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid var(--border-color)", background: "var(--bg-input)" }}
                 />
               </div>
 
@@ -227,7 +229,6 @@ export default function UserManagementModal({ onClose }: Props) {
                   minLength={password.trim() ? 6 : undefined}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid var(--border-color)", background: "var(--bg-input)" }}
                 />
               </div>
 
@@ -236,7 +237,6 @@ export default function UserManagementModal({ onClose }: Props) {
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value as "admin" | "recruiter")}
-                  style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid var(--border-color)", background: "var(--bg-input)", color: "var(--text-color)" }}
                 >
                   <option value="recruiter">Recruiter (Manage job openings & candidates)</option>
                   <option value="admin">Administrator (Full Access & User Management)</option>
@@ -244,7 +244,7 @@ export default function UserManagementModal({ onClose }: Props) {
               </div>
 
               {createError && <p className="auth-error" style={{ marginBottom: "12px" }}>{createError}</p>}
-              {createSuccess && <p style={{ color: "var(--color-success, #10b981)", fontSize: "0.85rem", marginBottom: "12px" }}>{createSuccess}</p>}
+              {createSuccess && <p style={{ color: "var(--success)", fontSize: "0.85rem", marginBottom: "12px" }}>{createSuccess}</p>}
 
               <button type="submit" className="btn btn-primary btn-full" disabled={creating}>
                 {creating ? (editingUser ? "Saving Changes…" : "Creating User…") : (editingUser ? "Save Changes" : "Create User")}

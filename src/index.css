@@ -3420,3 +3420,53 @@ input, textarea, select { font-family: inherit; }
   color: var(--text-muted);
   line-height: 1.6;
 }
+
+/* ============================================================
+   User Management Modal & Form Selects
+   ============================================================ */
+.user-mgmt-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+.form-group select {
+  background: rgba(13, 19, 38, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 11px 14px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  width: 100%;
+}
+
+.form-group select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-muted), 0 0 16px rgba(99, 102, 241, 0.15);
+  background: rgba(13, 19, 38, 1);
+}
+
+/* ============================================================
+   Responsive Utilities & Overrides
+   ============================================================ */
+@media (max-width: 1300px) {
+  .admin-section {
+    margin-top: 1.5rem !important; /* Avoid scroll clipping in mobile sidebar */
+  }
+}
+
+@media (max-width: 768px) {
+  .user-mgmt-body {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding: 1.25rem 1rem;
+  }
+  .header-btn-text {
+    display: none; /* Hide button text to fit icons in mobile header */
+  }
+}
+

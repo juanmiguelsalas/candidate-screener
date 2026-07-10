@@ -226,11 +226,16 @@ export default function App() {
             <span className="header-avatar">{session.user.email?.charAt(0) ?? '?'}</span>
             <span className="header-user">{session.user.email}</span>
           </div>
+          {userRole === "admin" && (
+            <button id="manage-users-btn-header" className="btn btn-ghost" onClick={() => setShowUserModal(true)} title="Manage Users">
+              👥 <span className="header-btn-text">Users</span>
+            </button>
+          )}
           <button id="settings-btn" className="btn btn-ghost" onClick={() => setShowSettingsModal(true)} title="API Settings">
-            ⚙️ Settings
+            ⚙️ <span className="header-btn-text">Settings</span>
           </button>
-          <button id="logout-btn" className="btn btn-ghost" onClick={onLogout}>
-            Sign Out
+          <button id="logout-btn" className="btn btn-ghost" onClick={onLogout} title="Sign Out">
+            🚪 <span className="header-btn-text">Sign Out</span>
           </button>
         </div>
       </header>
@@ -248,7 +253,7 @@ export default function App() {
             closeSidebarOnMobile={closeSidebarOnMobile}
             userRole={userRole}
             currentUserId={session?.user.id ?? ""}
-            onManageUsersClick={() => setShowUserModal(true)}
+            onManageUsersClick={() => { setShowUserModal(true); closeSidebarOnMobile(); }}
           />
         </aside>
 
