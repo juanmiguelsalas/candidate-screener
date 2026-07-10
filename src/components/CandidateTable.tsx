@@ -37,6 +37,7 @@ export default function CandidateTable({
     deleteNote,
     remove,
     getSignedUrl,
+    updateHumanOverride,
   },
   batch,
   jobOpening,
@@ -321,6 +322,7 @@ export default function CandidateTable({
           onFetchNotes={fetchNotes}
           blindScreening={blindScreening}
           initialShowResume={detailInitialShowResume}
+          onUpdateHumanOverride={updateHumanOverride}
         />
       )}
     </>

@@ -25,6 +25,7 @@ export default function KanbanBoard({
     addNote,
     deleteNote,
     getSignedUrl,
+    updateHumanOverride,
   },
   jobOpening,
   selectedOnly,
@@ -155,6 +156,7 @@ export default function KanbanBoard({
           onFetchNotes={fetchNotes}
           blindScreening={blindScreening}
           initialShowResume={detailInitialShowResume}
+          onUpdateHumanOverride={updateHumanOverride}
         />
       )}
     </>

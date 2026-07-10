@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { JobProfileRow } from "../lib/supabase";
 import { UploadProgress, FailedUpload } from "../hooks/useUpload";
 import UploadIssuesPanel from "./UploadIssuesPanel";
@@ -100,16 +101,44 @@ export default function Sidebar({
   currentUserId,
   onManageUsersClick,
 }: Props) {
+  const [consentGiven, setConsentGiven] = useState(false);
+
   return (
     <>
       <section className="sidebar-section">
         <h2 className="sidebar-title">Upload Resumes</h2>
         <div id="upload-zone"
           className={`upload-zone ${isDragOver ? "upload-zone--drag" : ""} ${uploading ? "upload-zone--uploading" : ""} ${!jobOpening ? "upload-zone--disabled" : ""}`}
-          onClick={() => !uploading && jobOpening && fileInputRef.current?.click()}
+          onClick={() => {
+            if (jobOpening && !consentGiven) {
+              alert("You must confirm candidate consent before uploading resumes.");
+              return;
+            }
+            if (!uploading && jobOpening) fileInputRef.current?.click();
+          }}
           onDragOver={(e) => { e.preventDefault(); if (jobOpening) setIsDragOver(true); }}
           onDragLeave={() => setIsDragOver(false)}
-          onDrop={(e) => { if (jobOpening) handleDrop(e); }}
+          onDrop={(e) => {
+            if (jobOpening && !consentGiven) {
+              e.preventDefault();
+              alert("You must confirm candidate consent before uploading resumes.");
+              return;
+            }
+            if (jobOpening) handleDrop(e);
+          }}
+          tabIndex={jobOpening ? 0 : -1}
+          role="button"
+          aria-label="Upload PDF resumes"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              if (jobOpening && !consentGiven) {
+                alert("You must confirm candidate consent before uploading resumes.");
+                return;
+              }
+              if (!uploading && jobOpening) fileInputRef.current?.click();
+            }
+          }}
         >
           <input ref={fileInputRef as React.RefObject<HTMLInputElement>} type="file" accept=".pdf,application/pdf" multiple
             style={{ display: "none" }} onChange={handleFileInput} id="file-input" disabled={!jobOpening} />
@@ -139,6 +168,27 @@ export default function Sidebar({
           )}
         </div>
         {uploadError && <p className="upload-error">{uploadError}</p>}
+
+        {jobOpening && (
+          <>
+            <div className="consent-checkbox-wrapper" style={{ marginTop: "12px", marginBottom: "8px" }}>
+              <label style={{ display: "flex", gap: "8px", fontSize: "0.8rem", cursor: "pointer", color: "var(--text-muted)", alignItems: "flex-start" }}>
+                <input
+                  type="checkbox"
+                  checked={consentGiven}
+                  onChange={(e) => setConsentGiven(e.target.checked)}
+                  style={{ marginTop: "2px" }}
+                  id="consent-checkbox"
+                />
+                <span>I confirm that candidate consent was obtained to process their personal data and files.</span>
+              </label>
+            </div>
+
+            <p className="retention-notice" style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "8px", marginBottom: "16px", lineHeight: "1.4", padding: "8px", background: "rgba(255,255,255,0.02)", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.05)" }}>
+              ℹ️ <strong>Data Retention Policy:</strong> Candidates' data (profiles, CVs, and AI scores) is automatically purged 6 months after upload, in compliance with GDPR guidelines.
+            </p>
+          </>
+        )}
 
         <UploadIssuesPanel
           failedUploads={failedUploads}

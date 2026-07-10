@@ -34,6 +34,7 @@ export default function CandidateCards({
     deleteNote,
     remove,
     getSignedUrl,
+    updateHumanOverride,
   },
   batch,
   jobOpening,
@@ -327,6 +328,7 @@ export default function CandidateCards({
           onFetchNotes={fetchNotes}
           blindScreening={blindScreening}
           initialShowResume={detailInitialShowResume}
+          onUpdateHumanOverride={updateHumanOverride}
         />
       )}
     </>

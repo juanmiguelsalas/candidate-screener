@@ -446,6 +446,39 @@ export function useCandidates(
     return sorted;
   }, [candidates, scores, jobOpening, selectedOnly, filters, sortField, sortDir]);
 
+  async function updateHumanOverride(candidateId: string, isReviewed: boolean, scoreVal: number | null, notesText: string | null) {
+    if (!jobOpening) return;
+    
+    // Optimistic UI updates
+    setScores((prev) => {
+      const existing = prev[candidateId];
+      if (!existing) return prev;
+      return {
+        ...prev,
+        [candidateId]: {
+          ...existing,
+          is_human_reviewed: isReviewed,
+          human_override_score: scoreVal,
+          reviewer_notes: notesText,
+        },
+      };
+    });
+
+    const { error } = await supabase
+      .from("candidate_scores")
+      .update({
+        is_human_reviewed: isReviewed,
+        human_override_score: scoreVal,
+        reviewer_notes: notesText,
+      })
+      .eq("candidate_id", candidateId)
+      .eq("job_profile_id", jobOpening.id);
+
+    if (error) {
+      console.error("[updateHumanOverride] Failed to update override in DB:", error);
+    }
+  }
+
   return {
     loading,
     candidatesError,
@@ -461,6 +494,7 @@ export function useCandidates(
     deleteNote,
     remove,
     getSignedUrl,
+    updateHumanOverride,
   };
 }
 

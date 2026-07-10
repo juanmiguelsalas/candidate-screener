@@ -17,6 +17,7 @@ import KanbanBoard from "./components/KanbanBoard";
 import CompareModal from "./components/CompareModal";
 import UserManagementModal from "./components/UserManagementModal";
 import SettingsModal from "./components/SettingsModal";
+import CookieBanner from "./components/CookieBanner";
 
 type View = "cards" | "table" | "kanban";
 
@@ -463,6 +464,7 @@ export default function App() {
               onClose={() => setShowSettingsModal(false)}
             />
           )}
+          <CookieBanner />
         </main>
       </div>
     </div>

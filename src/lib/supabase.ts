@@ -91,6 +91,9 @@ export type CandidateScoreRow = {
   error_message: string | null;
   created_at: string;
   updated_at: string;
+  is_human_reviewed: boolean;
+  human_override_score: number | null;
+  reviewer_notes: string | null;
 };
 
 export type CandidateNoteRow = {
@@ -122,6 +125,9 @@ export function mapScoreRow(s: Record<string, unknown>): CandidateScoreRow {
     error_message: s.error_message as string | null,
     created_at: s.created_at as string,
     updated_at: (s.updated_at as string) ?? (s.created_at as string),
+    is_human_reviewed: !!s.is_human_reviewed,
+    human_override_score: s.human_override_score as number | null,
+    reviewer_notes: s.reviewer_notes as string | null,
   };
 }
 

@@ -278,6 +278,20 @@ let result: { score?: number; strengths?: string; flags?: string; reasoning?: st
 
     if (upsertErr) throw new Error(`DB upsert error: ${upsertErr.message}`);
 
+    // AI Act Logging: Log the successful AI execution details to public.ai_model_logs
+    try {
+      await supabase.from("ai_model_logs").insert({
+        user_id: user.id,
+        candidate_id,
+        job_profile_id,
+        model_name: model,
+        prompt_version: "1.0",
+        parameters: { temperature: 0.2, max_tokens: 512, force_rescore: force },
+      });
+    } catch (logErr) {
+      console.error("[logging] Failed to write entry to public.ai_model_logs:", logErr);
+    }
+
     return new Response(JSON.stringify({ score, ...result }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

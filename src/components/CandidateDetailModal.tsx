@@ -25,6 +25,7 @@ interface Props {
   onFetchNotes: (candidateId: string) => void;
   blindScreening?: boolean;
   initialShowResume?: boolean;
+  onUpdateHumanOverride?: (candidateId: string, isReviewed: boolean, scoreVal: number | null, notesText: string | null) => Promise<void>;
 }
 
 export default function CandidateDetailModal({
@@ -40,9 +41,42 @@ export default function CandidateDetailModal({
   onFetchNotes,
   blindScreening = false,
   initialShowResume = false,
+  onUpdateHumanOverride,
 }: Props) {
   const [noteText, setNoteText] = useState("");
   const [addingNote, setAddingNote] = useState(false);
+
+  const [isReviewed, setIsReviewed] = useState(false);
+  const [useOverride, setUseOverride] = useState(false);
+  const [overrideScore, setOverrideScore] = useState("");
+  const [overrideNotes, setOverrideNotes] = useState("");
+  const [savingOverride, setSavingOverride] = useState(false);
+
+  useEffect(() => {
+    setIsReviewed(score?.is_human_reviewed ?? false);
+    setUseOverride(score?.human_override_score != null);
+    setOverrideScore(score?.human_override_score != null ? String(score.human_override_score) : "");
+    setOverrideNotes(score?.reviewer_notes ?? "");
+  }, [score]);
+
+  async function handleSaveOverride() {
+    if (!onUpdateHumanOverride) return;
+    setSavingOverride(true);
+    const scoreVal = useOverride && overrideScore.trim() !== "" ? parseInt(overrideScore, 10) : null;
+    if (useOverride && (scoreVal == null || isNaN(scoreVal) || scoreVal < 0 || scoreVal > 100)) {
+      alert("Please enter a valid override score between 0 and 100.");
+      setSavingOverride(false);
+      return;
+    }
+    try {
+      await onUpdateHumanOverride(candidate.id, isReviewed, scoreVal, overrideNotes.trim() || null);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to save human review settings.");
+    } finally {
+      setSavingOverride(false);
+    }
+  }
 
   const [showResumeSplit, setShowResumeSplit] = useState(initialShowResume);
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
@@ -205,10 +239,20 @@ export default function CandidateDetailModal({
               {/* Score breakdown */}
               {score?.status === "done" && score.score != null && (
                 <div className="detail-section">
-                  <label className="detail-label">AI Score</label>
-                  <div className="detail-score-header" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                    <ScoreRing score={score.score} size="lg" />
+                  <label className="detail-label">AI Evaluation & Human Oversight</label>
+                  <div className="detail-score-header" style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
+                    <ScoreRing score={score.human_override_score ?? score.score} size="lg" />
                     <span className="detail-score-label">/100</span>
+                    {score.human_override_score != null && (
+                      <span className="badge badge-override" style={{ fontSize: "0.75rem", padding: "4px 8px", borderRadius: "4px", background: "var(--accent-muted)", color: "var(--accent-hover)", border: "1px solid rgba(99,102,241,0.2)", fontWeight: 600 }}>
+                        Human Override Active (AI Score: {score.score})
+                      </span>
+                    )}
+                    {score.is_human_reviewed && score.human_override_score == null && (
+                      <span className="badge badge-reviewed" style={{ fontSize: "0.75rem", padding: "4px 8px", borderRadius: "4px", background: "rgba(16,185,129,0.1)", color: "#10b981", border: "1px solid rgba(16,185,129,0.2)", fontWeight: 600 }}>
+                        ✓ Human Reviewed
+                      </span>
+                    )}
                   </div>
                   {score.strengths && (
                     <p className="detail-score-item strengths">✓ {score.strengths}</p>
@@ -219,6 +263,89 @@ export default function CandidateDetailModal({
                   {score.reasoning && (
                     <p className="detail-score-item detail-text-muted">{score.reasoning}</p>
                   )}
+
+                  {/* Human Oversight Box */}
+                  <div className="human-override-box" style={{ marginTop: "16px", padding: "16px", background: "rgba(255,255,255,0.01)", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.05)" }}>
+                    <h4 style={{ margin: "0 0 12px 0", fontSize: "0.85rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.5px", color: "var(--text-muted)" }}>
+                      Human Oversight Vetting
+                    </h4>
+                    
+                    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                      <label style={{ display: "flex", gap: "8px", fontSize: "0.85rem", cursor: "pointer", alignItems: "center" }}>
+                        <input
+                          type="checkbox"
+                          checked={isReviewed}
+                          onChange={(e) => setIsReviewed(e.target.checked)}
+                          id="reviewed-checkbox"
+                        />
+                        <span>Mark AI evaluation as reviewed & verified</span>
+                      </label>
+
+                      <label style={{ display: "flex", gap: "8px", fontSize: "0.85rem", cursor: "pointer", alignItems: "center" }}>
+                        <input
+                          type="checkbox"
+                          checked={useOverride}
+                          onChange={(e) => setUseOverride(e.target.checked)}
+                          id="override-checkbox"
+                        />
+                        <span>Override AI score with custom score</span>
+                      </label>
+
+                      {useOverride && (
+                        <div className="form-group" style={{ marginLeft: "22px", marginBottom: "4px" }}>
+                          <label htmlFor="override-score-input" style={{ fontSize: "0.75rem", fontWeight: 600, display: "block", marginBottom: "4px" }}>Override Score (0-100)</label>
+                          <input
+                            id="override-score-input"
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={overrideScore}
+                            onChange={(e) => setOverrideScore(e.target.value)}
+                            placeholder="e.g. 85"
+                            style={{
+                              background: "rgba(0,0,0,0.2)",
+                              border: "1px solid rgba(255,255,255,0.1)",
+                              borderRadius: "4px",
+                              color: "var(--text)",
+                              padding: "6px 10px",
+                              width: "120px"
+                            }}
+                          />
+                        </div>
+                      )}
+
+                      <div className="form-group">
+                        <label htmlFor="override-notes-input" style={{ fontSize: "0.75rem", fontWeight: 600, display: "block", marginBottom: "4px" }}>Reviewer Notes / Vetting Justification</label>
+                        <textarea
+                          id="override-notes-input"
+                          value={overrideNotes}
+                          onChange={(e) => setOverrideNotes(e.target.value)}
+                          placeholder="Provide context for manual adjustments or general vetting notes..."
+                          rows={2}
+                          style={{
+                            background: "rgba(0,0,0,0.2)",
+                            border: "1px solid rgba(255,255,255,0.1)",
+                            borderRadius: "4px",
+                            color: "var(--text)",
+                            padding: "8px 10px",
+                            width: "100%",
+                            resize: "vertical"
+                          }}
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={handleSaveOverride}
+                        disabled={savingOverride}
+                        style={{ alignSelf: "flex-start", marginTop: "4px" }}
+                        id="save-override-btn"
+                      >
+                        {savingOverride ? "Saving Review..." : "Save Human Review"}
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
 
