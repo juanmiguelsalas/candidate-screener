@@ -143,6 +143,7 @@ Required JSON schema:
   "fullName": "string — the candidate's full name",
   "email": "string or null — email address",
   "phone": "string or null — phone number",
+  "passport": "string or null — passport number if explicitly included/mentioned in the CV, otherwise null",
   "age": number or null — age in years (calculate from birth date, or estimate from graduation year / work history),
   "yearsExperience": number — total years of professional experience (calculate from earliest job start date to present, or estimate from the CV context; use 0 if fresh graduate),
   "educationLevel": "string — one of: High School | Technical | Bachelor's | Master's | Doctorate | null",
@@ -155,7 +156,8 @@ IMPORTANT RULES:
 2. "yearsExperience" — count from the earliest work start date to today (${new Date().getFullYear()}). If only graduation year is available, estimate from there.
 3. "educationLevel" — map the highest degree: PhD/Doctorado → "Doctorate", MBA/Master/Maestría → "Master's", Licenciatura/Bachelor/BSc/BA/Ingeniería → "Bachelor's", Técnico/Associate/Diplomado → "Technical", Bachillerato/High School → "High School".
 4. "summary" — write a concise professional profile summary even if the CV doesn't have one explicitly.
-5. Return ONLY the JSON object. No markdown, no backticks, no extra text.
+5. "passport" — extract the candidate's passport number if explicitly written/provided in the CV. If the passport number is not mentioned, use null. Do not hallucinate or guess this field.
+6. Return ONLY the JSON object. No markdown, no backticks, no extra text.
 
 <cv_text>
 ${sanitizedText}
@@ -231,6 +233,7 @@ ${sanitizedText}
     fullName: toStr(parsed.fullName),
     email: toStr(parsed.email),
     phone: toStr(parsed.phone),
+    passport: toStr(parsed.passport),
     age: toNumOrNull(parsed.age),
     yearsExperience: toNumOrNull(parsed.yearsExperience),
     educationLevel: toStr(parsed.educationLevel),

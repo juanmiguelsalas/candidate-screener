@@ -26,6 +26,13 @@ export function anonymizePhone(): string {
 }
 
 /**
+ * Returns anonymized text for passport.
+ */
+export function anonymizePassport(): string {
+  return "[Redacted]";
+}
+
+/**
  * Returns a stable avatar initials based on the candidate's ID.
  */
 export function anonymizeAvatar(id: string): string {

@@ -1,5 +1,5 @@
 import { DocumentRow, CandidateScoreRow, getStageMeta } from "./supabase";
-import { anonymizeName, anonymizeEmail, anonymizePhone } from "./anonymize";
+import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizePassport } from "./anonymize";
 
 /**
  * Escapes a CSV field value: wraps in quotes if it contains commas,
@@ -27,6 +27,7 @@ export function exportCandidatesCsv(
     "Name",
     "Email",
     "Phone",
+    "Passport",
     "Age",
     "Years Experience",
     "Education",
@@ -43,12 +44,14 @@ export function exportCandidatesCsv(
     const name = blindScreening ? anonymizeName(c.id) : (campos?.fullName ?? c.file_name);
     const email = blindScreening ? anonymizeEmail() : (campos?.email ?? "");
     const phone = blindScreening ? anonymizePhone() : (campos?.phone ?? "");
+    const passport = blindScreening ? anonymizePassport() : (campos?.passport ?? "");
     const age = blindScreening ? "[Redacted]" : (campos?.age ?? "");
 
     const base = [
       csvEscape(name),
       csvEscape(email),
       csvEscape(phone),
+      csvEscape(passport),
       csvEscape(age),
       csvEscape(campos?.yearsExperience),
       csvEscape(campos?.educationLevel),

@@ -18,6 +18,7 @@ export type CamposCV = {
   fullName?: string | null;
   email?: string | null;
   phone?: string | null;
+  passport?: string | null;
   age?: number | null;
   yearsExperience?: number | null;
   educationLevel?: string | null;

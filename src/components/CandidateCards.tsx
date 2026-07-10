@@ -3,7 +3,7 @@ import { JobProfileRow, DocumentRow, getStageMeta, PipelineStage } from "../lib/
 import { UseCandidatesReturn } from "../hooks/useCandidates";
 import { UseBatchSelectionReturn } from "../hooks/useBatchSelection";
 import { exportCandidatesCsv } from "../lib/exportCsv";
-import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizeAvatar } from "../lib/anonymize";
+import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizePassport, anonymizeAvatar } from "../lib/anonymize";
 import CandidateDetailModal from "./CandidateDetailModal";
 import BatchActionBar from "./BatchActionBar";
 import ScoreRing from "./ScoreRing";
@@ -196,6 +196,9 @@ export default function CandidateCards({
                   )}
                   {c.campos?.phone && (
                     <p className="card-contact">☎ {blindScreening ? anonymizePhone() : c.campos.phone}</p>
+                  )}
+                  {c.campos?.passport && (
+                    <p className="card-contact">🪪 {blindScreening ? anonymizePassport() : c.campos.passport}</p>
                   )}
                 </div>
 

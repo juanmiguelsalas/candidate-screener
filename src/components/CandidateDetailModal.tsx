@@ -8,7 +8,7 @@ import {
   getStageMeta,
 } from "../lib/supabase";
 
-import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizeAvatar } from "../lib/anonymize";
+import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizePassport, anonymizeAvatar } from "../lib/anonymize";
 import PdfViewerModal from "./PdfViewerModal";
 import ScoreRing from "./ScoreRing";
 
@@ -135,6 +135,7 @@ export default function CandidateDetailModal({
                   <div className="detail-contact">
                     {campos?.email && <span>✉ {blindScreening ? anonymizeEmail() : campos.email}</span>}
                     {campos?.phone && <span>☎ {blindScreening ? anonymizePhone() : campos.phone}</span>}
+                    {campos?.passport && <span>🪪 {blindScreening ? anonymizePassport() : campos.passport}</span>}
                     {!blindScreening && campos?.age != null && <span>{campos.age} yrs old</span>}
                   </div>
                   <div className="detail-meta-row">

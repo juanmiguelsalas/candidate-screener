@@ -3,7 +3,7 @@ import { JobProfileRow, DocumentRow, PIPELINE_STAGES, getStageMeta, PipelineStag
 import { UseCandidatesReturn, SortField, SortDir } from "../hooks/useCandidates";
 import { UseBatchSelectionReturn } from "../hooks/useBatchSelection";
 import { exportCandidatesCsv } from "../lib/exportCsv";
-import { anonymizeName, anonymizeEmail, anonymizePhone } from "../lib/anonymize";
+import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizePassport } from "../lib/anonymize";
 import CandidateDetailModal from "./CandidateDetailModal";
 import BatchActionBar from "./BatchActionBar";
 import ScoreRing from "./ScoreRing";
@@ -187,6 +187,9 @@ export default function CandidateTable({
                     {c.campos?.email && <div>{blindScreening ? anonymizeEmail() : c.campos.email}</div>}
                     {c.campos?.phone && (
                       <div className="text-muted">{blindScreening ? anonymizePhone() : c.campos.phone}</div>
+                    )}
+                    {c.campos?.passport && (
+                      <div className="text-muted">🪪 {blindScreening ? anonymizePassport() : c.campos.passport}</div>
                     )}
                   </td>
                   <td className="col-exp">

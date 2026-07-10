@@ -298,7 +298,8 @@ export function useCandidates(
         const email = (c.campos?.email ?? "").toLowerCase();
         const skills = (c.campos?.skills ?? []).join(" ").toLowerCase();
         const summary = (c.campos?.summary ?? "").toLowerCase();
-        return name.includes(q) || email.includes(q) || skills.includes(q) || summary.includes(q);
+        const passport = (c.campos?.passport ?? "").toLowerCase();
+        return name.includes(q) || email.includes(q) || skills.includes(q) || summary.includes(q) || passport.includes(q);
       });
     }
 
