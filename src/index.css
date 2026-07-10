@@ -2693,6 +2693,50 @@ input, textarea, select { font-family: inherit; }
   background: var(--accent);
 }
 
+/* Cards Select All Bar */
+.cards-select-all-bar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
+  animation: fadeIn 0.3s ease;
+}
+
+.select-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.select-all-icon-box {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255,255,255,0.25);
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  transition: all 0.15s ease;
+  background: transparent;
+}
+
+.select-all-btn:hover .select-all-icon-box {
+  border-color: var(--accent-hover);
+}
+
+.select-all-btn--checked .select-all-icon-box {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.select-all-btn--indeterminate .select-all-icon-box {
+  background: var(--accent-muted);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 /* Table checkbox */
 .col-check {
   width: 40px;

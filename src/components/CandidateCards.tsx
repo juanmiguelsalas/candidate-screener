@@ -65,7 +65,9 @@ export default function CandidateCards({
     );
   }
 
-
+  const candidateIds = sortedCandidates.map((c) => c.id);
+  const allChecked = batch.isAllChecked(candidateIds);
+  const someChecked = batch.isSomeChecked(candidateIds);
 
   function handleBatchStageChange(stage: PipelineStage) {
     batch.checkedIds.forEach((id) => updateStage(id, stage));
@@ -99,6 +101,21 @@ export default function CandidateCards({
 
   return (
     <>
+      <div className="cards-select-all-bar">
+        <button
+          type="button"
+          className={`btn btn-ghost btn-sm select-all-btn ${allChecked ? "select-all-btn--checked" : someChecked ? "select-all-btn--indeterminate" : ""}`}
+          onClick={() => batch.toggleAll(candidateIds)}
+          title={allChecked ? "Deselect all candidates" : "Select all candidates"}
+          aria-label={allChecked ? "Deselect all candidates" : "Select all candidates"}
+        >
+          <span className="select-all-icon-box">
+            {allChecked ? "✓" : someChecked ? "–" : ""}
+          </span>
+          <span>{allChecked ? "Deselect All" : "Select All"} ({candidateIds.length})</span>
+        </button>
+      </div>
+
       <div className="cards-grid">
         {sortedCandidates.map((c) => {
           const score = jobOpening ? scores[c.id] : null;
