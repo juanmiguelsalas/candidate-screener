@@ -284,11 +284,22 @@ export function useCandidates(
     photosRef.current = nextPhotos;
     setPhotos(nextPhotos);
 
-    // Delete DB row first — CASCADE handles candidate_scores automatically
+    // Supabase requires storage objects to be deleted via the Storage API BEFORE
+    // removing the linked DB row (direct DELETE on storage-linked tables returns 403).
+    try {
+      const pathsToRemove = [c.storage_path, c.thumbnail_path].filter(Boolean) as string[];
+      if (pathsToRemove.length > 0) {
+        await supabase.storage.from("pdfs").remove(pathsToRemove);
+      }
+    } catch {
+      // Storage removal is best-effort; proceed to DB deletion regardless
+    }
+
+    // Delete DB row — CASCADE handles candidate_scores automatically
     const { error: deleteErr } = await supabase.from("documents").delete().eq("id", c.id);
 
     if (deleteErr) {
-      // H-2 fix: revert optimistic removal if DB delete failed
+      // Revert optimistic removal if DB delete failed
       console.error("[remove] Failed to delete document:", deleteErr);
       setCandidates((prev) =>
         [...prev, c].sort(
@@ -300,13 +311,6 @@ export function useCandidates(
       return;
     }
 
-    // Best-effort storage cleanup (non-fatal if these fail)
-    try {
-      await supabase.storage.from("pdfs").remove([c.storage_path]);
-      if (c.thumbnail_path) await supabase.storage.from("pdfs").remove([c.thumbnail_path]);
-    } catch {
-      // Storage cleanup is best-effort; the DB row is already gone
-    }
     onDelete?.(c.id);
   }
 
