@@ -137,11 +137,11 @@ export default function CandidateTable({
                   aria-label="Select all candidates"
                 />
               </th>
-              <th>#</th>
+              <th className="col-num">#</th>
               <SortHeader field="name">Candidate</SortHeader>
-              <th>Contact</th>
+              <th className="col-contact">Contact</th>
               <SortHeader field="experience">Exp.</SortHeader>
-              <th>Education</th>
+              <th className="col-edu">Education</th>
               <th>Skills</th>
               <SortHeader field="stage">Stage</SortHeader>
               {jobOpening && <SortHeader field="score">Score</SortHeader>}

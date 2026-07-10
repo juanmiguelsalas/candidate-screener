@@ -125,13 +125,15 @@ export default function Sidebar({
           ) : !jobOpening ? (
             <div className="upload-idle">
               <span className="upload-icon" style={{ animation: "none" }}>🔒</span>
-              <p>Select a job opening</p>
+              <p className="upload-text-desktop">Select a job opening</p>
+              <p className="upload-text-touch">Select a job opening</p>
               <p className="upload-sub">to upload resumes</p>
             </div>
           ) : (
             <div className="upload-idle">
               <span className="upload-icon">⬆</span>
-              <p>Drop PDFs here</p>
+              <p className="upload-text-desktop">Drop PDFs here</p>
+              <p className="upload-text-touch">Tap to upload PDFs</p>
               <p className="upload-sub">or click to select</p>
             </div>
           )}

@@ -84,7 +84,7 @@ export default function FilterBar({
       {onSemanticSearch && (
         <div className="filter-group filter-group--semantic">
           <label className="filter-label">AI Semantic Search</label>
-          <div style={{ display: "flex", gap: "8px", width: "100%" }}>
+          <div className="filter-semantic-input-group">
             <input
               type="text"
               className="filter-search"

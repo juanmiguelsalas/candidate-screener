@@ -50,8 +50,9 @@ html, body, #root {
 }
 
 a { color: var(--accent); text-decoration: none; }
-button { cursor: pointer; font-family: inherit; }
-input, textarea, select { font-family: inherit; }
+button { cursor: pointer; font-family: inherit; touch-action: manipulation; }
+input, textarea, select { font-family: inherit; touch-action: manipulation; }
+.btn, [role="button"] { touch-action: manipulation; }
 
 /* Focus-visible outlines for accessibility */
 :focus-visible {
@@ -1249,6 +1250,48 @@ input, textarea, select { font-family: inherit; }
   color: var(--text);
 }
 
+.col-check {
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  text-align: center;
+}
+
+.candidates-table th.col-check,
+.candidates-table td.col-check {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background: var(--card);
+}
+.candidates-table thead th.col-check {
+  background: var(--surface);
+}
+
+.candidates-table th.col-name,
+.candidates-table td.col-name {
+  position: sticky;
+  left: 44px;
+  z-index: 3;
+  background: var(--card);
+}
+.candidates-table thead th.col-name {
+  background: var(--surface);
+}
+
+.candidates-table tbody tr:hover td.col-check,
+.candidates-table tbody tr:hover td.col-name {
+  background: var(--card-hover);
+}
+.candidates-table tbody tr.row-selected td.col-check,
+.candidates-table tbody tr.row-selected td.col-name {
+  background: var(--accent-muted);
+}
+.candidates-table tbody tr.row-selected:hover td.col-check,
+.candidates-table tbody tr.row-selected:hover td.col-name {
+  background: rgba(99, 102, 241, 0.2);
+}
+
 .col-num  { width: 40px;  color: var(--text-subtle); text-align: center; }
 .col-name { min-width: 160px; max-width: 240px; }
 .col-name strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1767,6 +1810,12 @@ input, textarea, select { font-family: inherit; }
   animation: slideDown 0.3s ease;
 }
 
+.filter-semantic-input-group {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
 .filter-group {
   display: flex;
   flex-direction: column;
@@ -2014,7 +2063,8 @@ input, textarea, select { font-family: inherit; }
   }
 
   /* ── Header: email hidden, actions compact ── */
-  .header-user {
+  .header-user,
+  .header-btn-text {
     display: none;
   }
 
@@ -2084,16 +2134,31 @@ input, textarea, select { font-family: inherit; }
     border-radius: var(--radius-sm);
     box-shadow: inset -20px 0 16px -16px rgba(0,0,0,0.3);
   }
-  /* Sticky first column for context while scrolling */
-  .candidates-table th:first-child,
-  .candidates-table td:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 2;
-    background: var(--card);
+
+  /* Expose card checkboxes on touch screens */
+  .card-checkbox {
+    opacity: 0.6;
   }
-  .candidates-table thead th:first-child {
-    background: var(--surface);
+  .card-checkbox--checked,
+  .card-checkbox--visible {
+    opacity: 1;
+  }
+
+  /* Touch upload text display */
+  .upload-text-desktop {
+    display: none;
+  }
+  .upload-text-touch {
+    display: block;
+  }
+  .upload-zone .upload-sub {
+    display: none;
+  }
+
+  /* Clamp absolute dropdown menus inside BatchActionBar */
+  .batch-bar-actions > div > div {
+    max-height: 180px;
+    overflow-y: auto;
   }
 
   /* ── Stage pills on modal: scroll on narrow ── */
@@ -2231,45 +2296,29 @@ input, textarea, select { font-family: inherit; }
     height: 140px;
   }
 
-  .controls-bar {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 10px 12px;
-    gap: 8px;
-  }
-  .controls-bar .view-toggle {
-    width: 100%;
-  }
-  .controls-bar .view-toggle .toggle-btn {
-    flex: 1;
-    text-align: center;
-  }
-
-  .score-action {
-    margin-left: 0;
+  /* ── Filter semantic search stack on small mobile ── */
+  .filter-semantic-input-group {
     flex-direction: column;
   }
-  .score-action .btn {
+  .filter-semantic-input-group .btn {
     width: 100%;
-    justify-content: center;
   }
 
-  /* ── Detail modal: true full-screen ── */
-  .detail-overlay {
-    padding: 0;
+  /* ── Compare Modal: vertical column stacking on mobile ── */
+  .compare-grid {
+    grid-template-columns: 1fr !important;
   }
-  .detail-modal {
-    border-radius: 0;
-    max-height: 100vh;
-    height: 100%;
-    padding: 20px 16px;
+  .compare-column {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 16px;
   }
-  .detail-close {
-    top: 10px;
-    right: 10px;
-    width: 40px;
-    height: 40px;
-    font-size: 20px;
+  .compare-column:last-child {
+    border-bottom: none;
+  }
+  .compare-col-header {
+    margin-top: -16px;
+    padding-top: 16px;
   }
 
   /* ── Filter bar: fully stacked ── */
@@ -3465,8 +3514,57 @@ input, textarea, select { font-family: inherit; }
     gap: 1.5rem;
     padding: 1.25rem 1rem;
   }
-  .header-btn-text {
-    display: none; /* Hide button text to fit icons in mobile header */
+
+  /* ── Controls bar: stack vertically on mobile/tablet ── */
+  .controls-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .controls-bar .view-toggle {
+    width: 100%;
+  }
+  .controls-bar .view-toggle .toggle-btn {
+    flex: 1;
+    text-align: center;
+  }
+
+  .score-action {
+    margin-left: 0;
+    flex-direction: column;
+  }
+  .score-action .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* ── Detail modal: true full-screen on mobile/tablet portrait ── */
+  .detail-overlay {
+    padding: 0;
+  }
+  .detail-modal {
+    border-radius: 0;
+    max-height: 100vh;
+    height: 100%;
+    padding: 20px 16px;
+  }
+  .detail-close {
+    top: 10px;
+    right: 10px;
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+
+  /* ── Table: hide non-essential columns for mobile view ── */
+  .col-num,
+  .col-contact,
+  .col-edu {
+    display: none !important;
+  }
+  .candidates-table td.col-name {
+    white-space: normal;
   }
 }
 

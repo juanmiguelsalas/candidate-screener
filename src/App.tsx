@@ -69,6 +69,20 @@ export default function App() {
     });
   }, []);
 
+  // Sync sidebar open state with viewport resize crossings
+  useEffect(() => {
+    let wasMobile = isMobileViewport();
+    function handleResize() {
+      const isMobile = isMobileViewport();
+      if (isMobile !== wasMobile) {
+        setSidebarOpen(!isMobile);
+        wasMobile = isMobile;
+      }
+    }
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
 
 
   // ── Filters & sort ──
