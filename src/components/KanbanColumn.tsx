@@ -1,6 +1,7 @@
 import { useDroppable } from "@dnd-kit/core";
 import { DocumentRow, CandidateScoreRow, PipelineStage } from "../lib/supabase";
 import KanbanCard from "./KanbanCard";
+import { useLanguage } from "../context/LanguageContext";
 
 interface Props {
   stage: { value: PipelineStage; label: string; color: string };
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export default function KanbanColumn({ stage, candidates, scores, jobOpening, onCardClick, blindScreening = false }: Props) {
+  const { t } = useLanguage();
   const { setNodeRef, isOver } = useDroppable({
     id: `column-${stage.value}`,
     data: { stage: stage.value },
@@ -35,7 +37,7 @@ export default function KanbanColumn({ stage, candidates, scores, jobOpening, on
       <div className="kanban-column-body">
         {candidates.length === 0 && !isOver && (
           <div className="kanban-empty">
-            <p>No candidates</p>
+            <p>{t("noCandidates")}</p>
           </div>
         )}
 
@@ -51,7 +53,7 @@ export default function KanbanColumn({ stage, candidates, scores, jobOpening, on
 
         {isOver && (
           <div className="kanban-ghost-dropzone">
-            <span>Drop here</span>
+            <span>{t("dropHere")}</span>
           </div>
         )}
       </div>

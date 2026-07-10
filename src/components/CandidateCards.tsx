@@ -134,7 +134,7 @@ export default function CandidateCards({
           className={`btn btn-ghost btn-sm select-all-btn ${allChecked ? "select-all-btn--checked" : someChecked ? "select-all-btn--indeterminate" : ""}`}
           onClick={() => batch.toggleAll(candidateIds)}
           title={allChecked ? t("deselectTooltip") : t("selectTooltip")}
-          aria-label={allChecked ? "Deselect all candidates" : "Select all candidates"}
+          aria-label={allChecked ? t("deselectAllCandidatesLabel") : t("selectAllCandidatesLabel")}
         >
           <span className="select-all-icon-box">
             {allChecked ? "✓" : someChecked ? "–" : ""}

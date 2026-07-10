@@ -167,7 +167,7 @@ export default function CompareModal({
                           <span
                             key={`${h}-${i}`}
                             className={`skill-tag ${isCommon ? "skill-tag--common" : "skill-tag--unique"}`}
-                            title={isCommon ? "Shared skill among all selected" : "Unique to this candidate"}
+                            title={isCommon ? t("sharedSkillTitle") : t("uniqueSkillTitle")}
                           >
                             {h} {isCommon && "🤝"}
                           </span>

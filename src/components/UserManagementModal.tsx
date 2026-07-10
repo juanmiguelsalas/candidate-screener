@@ -15,7 +15,7 @@ interface Props {
 }
 
 export default function UserManagementModal({ onClose }: Props) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export default function UserManagementModal({ onClose }: Props) {
       if (error) throw error;
       setUsers(data as UserProfile[]);
     } catch (err: unknown) {
-      setLoadError(err instanceof Error ? err.message : "Failed to load users");
+      setLoadError(err instanceof Error ? err.message : t("failedLoadUsers"));
     } finally {
       setLoadingUsers(false);
     }
@@ -107,7 +107,7 @@ export default function UserManagementModal({ onClose }: Props) {
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
 
-        setCreateSuccess(language === "it" ? `Utente "${name}" aggiornato con successo!` : `User "${name}" updated successfully!`);
+        setCreateSuccess(t("userUpdatedSuccess", { name }));
         setEditingUser(null);
       } else {
         // Create new user
@@ -118,7 +118,7 @@ export default function UserManagementModal({ onClose }: Props) {
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
 
-        setCreateSuccess(language === "it" ? `Utente "${name}" creato con successo!` : `User "${name}" created successfully!`);
+        setCreateSuccess(t("userCreatedSuccess", { name }));
       }
 
       setName("");
@@ -129,7 +129,7 @@ export default function UserManagementModal({ onClose }: Props) {
       // Refresh user list
       await fetchUsers();
     } catch (err: unknown) {
-      setCreateError(err instanceof Error ? err.message : "Failed to save user");
+      setCreateError(err instanceof Error ? err.message : t("failedSaveUser"));
     } finally {
       setCreating(false);
     }
@@ -205,7 +205,7 @@ export default function UserManagementModal({ onClose }: Props) {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. John Doe"
+                  placeholder={t("namePlaceholder")}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                 />
@@ -227,7 +227,7 @@ export default function UserManagementModal({ onClose }: Props) {
                 <input
                   type="password"
                   required={!editingUser}
-                  placeholder={editingUser ? "••••••••" : "At least 6 characters"}
+                  placeholder={editingUser ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" : t("passwordAtLeast6")}
                   minLength={password.trim() ? 6 : undefined}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import * as pdfjsLib from "pdfjs-dist";
 import { DocumentRow, CandidateScoreRow } from "../lib/supabase";
 import { anonymizeName } from "../lib/anonymize";
+import { useLanguage } from "../context/LanguageContext";
 
 // M-4 fix: Worker path is set once in pdfText.ts (which imports before this module).
 // Do NOT set GlobalWorkerOptions.workerSrc here to avoid duplicate / conflicting assignments.
@@ -28,6 +29,7 @@ export default function PdfViewerModal({
   onClose,
   inline = false,
 }: Props) {
+  const { t } = useLanguage();
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [scale, setScale] = useState(1.2);
@@ -195,26 +197,26 @@ export default function PdfViewerModal({
             <button
               className="btn btn-ghost btn-sm"
               onClick={onClose}
-              title="Back to profile"
+              title={t("pdfBackToProfile")}
               style={{ marginRight: "4px" }}
             >
-              ← Back to profile
+              {t("pdfBackToProfile")}
             </button>
           )}
           <h3>{blindScreening ? anonymizeName(candidate.id) : (candidate.campos?.fullName || candidate.file_name)}</h3>
-          <span className="pdf-page-indicator">{numPages} pages</span>
+          <span className="pdf-page-indicator">{t("pdfPageCount", { count: numPages })}</span>
         </div>
 
         <div className="pdf-toolbar-zoom">
-          <button className="btn btn-ghost btn-sm" onClick={() => setScale((s) => Math.max(0.6, s - 0.1))} title="Zoom Out">
-            Zoom -
+          <button className="btn btn-ghost btn-sm" onClick={() => setScale((s) => Math.max(0.6, s - 0.1))} title={t("pdfZoomOut")}>
+            {t("pdfZoomOut")}
           </button>
           <span className="zoom-text">{Math.round(scale * 100)}%</span>
-          <button className="btn btn-ghost btn-sm" onClick={() => setScale((s) => Math.min(2.5, s + 0.1))} title="Zoom In">
-            Zoom +
+          <button className="btn btn-ghost btn-sm" onClick={() => setScale((s) => Math.min(2.5, s + 0.1))} title={t("pdfZoomIn")}>
+            {t("pdfZoomIn")}
           </button>
-          <button className="btn btn-ghost btn-sm" onClick={() => setScale(1.0)} title="Reset Zoom">
-            Reset
+          <button className="btn btn-ghost btn-sm" onClick={() => setScale(1.0)} title={t("pdfZoomReset")}>
+            {t("pdfZoomReset")}
           </button>
         </div>
 
@@ -229,7 +231,7 @@ export default function PdfViewerModal({
       <div className="pdf-viewer-body">
         {/* Left panel: PDF canvas renderer */}
         <div className="pdf-scroll-pane" ref={containerRef}>
-          {loading && <div className="pdf-loading">Loading PDF reader and document…</div>}
+          {loading && <div className="pdf-loading">{t("pdfLoadingDoc")}</div>}
           {errorMsg && <div className="pdf-error">{errorMsg}</div>}
           {!loading && !errorMsg && pdfDoc && (
             <div style={{ position: "relative" }}>
@@ -237,8 +239,8 @@ export default function PdfViewerModal({
                 <div className="pdf-blind-overlay">
                   <div className="pdf-blind-message">
                     <span className="pdf-blind-icon">👁️</span>
-                    <h4>Blind Screening Active</h4>
-                    <p>Resume text and details are hidden. Disable Blind Screening in the main controls bar to view the original document.</p>
+                    <h4>{t("pdfBlindScreeningActive")}</h4>
+                    <p>{t("pdfBlindScreeningDesc")}</p>
                   </div>
                 </div>
               )}
@@ -265,7 +267,7 @@ export default function PdfViewerModal({
         {/* Right panel: Highlights index sidebar */}
         <div className="pdf-sidebar-pane">
           <div className="pdf-sidebar-section">
-            <h4>Filter Highlights</h4>
+            <h4>{t("pdfFilterHighlights")}</h4>
             <div className="highlight-toggle-list">
               <label className="highlight-toggle-item">
                 <input
@@ -274,7 +276,7 @@ export default function PdfViewerModal({
                   onChange={(e) => setShowSkills(e.target.checked)}
                 />
                 <span className="highlight-indicator skill-bg" />
-                Skills ({candidate.campos?.skills?.length ?? 0})
+                {t("pdfSkillsFilter", { count: candidate.campos?.skills?.length ?? 0 })}
               </label>
               <label className="highlight-toggle-item">
                 <input
@@ -283,7 +285,7 @@ export default function PdfViewerModal({
                   onChange={(e) => setShowEducation(e.target.checked)}
                 />
                 <span className="highlight-indicator edu-bg" />
-                Education
+                {t("education")}
               </label>
               {score && (
                 <label className="highlight-toggle-item">
@@ -293,7 +295,7 @@ export default function PdfViewerModal({
                     onChange={(e) => setShowFlags(e.target.checked)}
                   />
                   <span className="highlight-indicator flag-bg" />
-                  AI Gaps & Alerts
+                  {t("pdfAiGapsAlerts")}
                 </label>
               )}
             </div>
@@ -301,19 +303,19 @@ export default function PdfViewerModal({
 
           {/* Custom search */}
           <div className="pdf-sidebar-section">
-            <h4>Search CV Text</h4>
+            <h4>{t("pdfSearchCvText")}</h4>
             <div style={{ display: "flex", gap: "6px" }}>
               <input
                 type="text"
                 className="filter-search"
-                placeholder="Type term to highlight…"
+                placeholder={t("pdfSearchPlaceholder")}
                 value={customSearch}
                 onChange={(e) => setCustomSearch(e.target.value)}
                 style={{ flex: 1, padding: "6px 10px", fontSize: "0.85rem" }}
               />
               {customSearch && (
                 <button className="btn btn-ghost btn-sm" onClick={() => setCustomSearch("")}>
-                  Clear
+                  {t("clear")}
                 </button>
               )}
             </div>
@@ -321,7 +323,7 @@ export default function PdfViewerModal({
 
           {/* Interactive matches index */}
           <div className="pdf-sidebar-section" style={{ flex: 1, overflowY: "auto" }}>
-            <h4>Jump to Skill</h4>
+            <h4>{t("pdfJumpToSkill")}</h4>
             {candidate.campos?.skills && candidate.campos.skills.length > 0 ? (
               <div className="pdf-jump-list">
                 {candidate.campos.skills.map((skill) => (
@@ -329,14 +331,14 @@ export default function PdfViewerModal({
                     key={skill}
                     className="pdf-jump-btn"
                     onClick={() => scrollToKeyword(skill)}
-                    title={`Scroll to matches for '${skill}'`}
+                    title={`${t("pdfJumpToSkill")}: '${skill}'`}
                   >
                     {skill} →
                   </button>
                 ))}
               </div>
             ) : (
-              <p className="pdf-empty-sidebar">No skills extracted for this candidate.</p>
+              <p className="pdf-empty-sidebar">{t("pdfNoSkills")}</p>
             )}
           </div>
         </div>
@@ -430,6 +432,7 @@ function PdfPage({
   renderPage,
   pageRefs,
 }: PdfPageProps) {
+  const { t } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -446,7 +449,7 @@ function PdfPage({
         if (el) pageRefs.current[pageNum] = el;
       }}
     >
-      <div className="pdf-page-header">Page {pageNum}</div>
+      <div className="pdf-page-header">{t("pdfPageLabel", { num: pageNum })}</div>
       <canvas
         ref={canvasRef}
         className={`pdf-canvas ${blindScreening ? "pdf-canvas--blurred" : ""}`}

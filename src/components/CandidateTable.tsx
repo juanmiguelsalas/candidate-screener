@@ -158,8 +158,8 @@ export default function CandidateTable({
                   className={`table-checkbox ${someChecked ? "table-checkbox--indeterminate" : ""}`}
                   checked={allChecked}
                   onChange={() => batch.toggleAll(candidateIds)}
-                  title="Select all"
-                  aria-label="Select all candidates"
+                  title={t("selectAllCandidatesLabel")}
+                  aria-label={t("selectAllCandidatesLabel")}
                 />
               </th>
               <th className="col-num">#</th>

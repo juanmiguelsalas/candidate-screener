@@ -130,7 +130,7 @@ export default function Sidebar({
           }}
           tabIndex={jobOpening ? 0 : -1}
           role="button"
-          aria-label="Upload PDF resumes"
+          aria-label={t("uploadDropZoneLabel")}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
@@ -268,11 +268,11 @@ export default function Sidebar({
                     {(userRole === "admin" || v.user_id === currentUserId) && (
                       <div className="job-item-actions">
                         <button className="job-edit" onClick={() => startEditJob(v)}
-                          title="Edit job opening">
+                          title={t("editJobTitleTooltip")}>
                           ✎
                         </button>
                         <button className="job-delete" onClick={() => handleDeleteJob(v)}
-                          title="Delete job opening" disabled={deletingJobId === v.id}>
+                          title={t("deleteJobTitleTooltip")} disabled={deletingJobId === v.id}>
                           {deletingJobId === v.id ? "…" : "✕"}
                         </button>
                       </div>

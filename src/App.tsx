@@ -194,7 +194,7 @@ export default function App() {
   useEffect(() => {
     document.title = jobOpening
       ? `${jobOpening.titulo} — ${t("appName")}`
-      : `${t("appName")} — AI-Powered Recruitment`;
+      : `${t("appName")} — ${t("appTagline")}`;
   }, [jobOpening, t]);
 
   /** Close the sidebar if on mobile */
@@ -239,8 +239,8 @@ export default function App() {
             id="sidebar-toggle"
             className="btn-sidebar-toggle"
             onClick={() => setSidebarOpen((v) => !v)}
-            aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
-            title={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+            aria-label={sidebarOpen ? t("hideSidebar") : t("showSidebar")}
+            title={sidebarOpen ? t("hideSidebar") : t("showSidebar")}
           >
             <span className={`hamburger ${sidebarOpen ? '' : 'hamburger--closed'}`}>
               <span /><span /><span />
@@ -328,7 +328,7 @@ export default function App() {
                   id="blind-screening-btn"
                   className={`btn ${blindScreening ? "btn-accent" : "btn-ghost"}`}
                   onClick={toggleBlindScreening}
-                  title="Toggle blind recruitment mode (hides names and personal details)"
+                  title={t("toggleBlindModeTitle")}
                 >
                   {blindScreening ? t("blindOn") : t("blindOff")}
                 </button>
@@ -338,7 +338,7 @@ export default function App() {
                   className="btn btn-ghost"
                   onClick={handleExportCsv}
                   disabled={exportingCsv}
-                  title="Download CSV of current candidates"
+                  title={t("downloadCsvTitle")}
                 >
                   {exportingCsv ? t("exporting") : t("exportCsv")}
                 </button>
@@ -350,8 +350,8 @@ export default function App() {
                     className="sort-select"
                     value={sortField}
                     onChange={(e) => setSortField(e.target.value as SortField)}
-                    title="Choose sorting criteria"
-                    aria-label="Choose sorting criteria"
+                    title={t("chooseSortingCriteria")}
+                    aria-label={t("chooseSortingCriteria")}
                   >
                     <option value="date">{t("uploadDate")}</option>
                     {jobOpening && <option value="score">{t("aiFitScore")}</option>}
@@ -366,8 +366,8 @@ export default function App() {
                     id="sort-dir-btn"
                     className="sort-dir-btn"
                     onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
-                    title={sortDir === "asc" ? "Sort Ascending" : "Sort Descending"}
-                    aria-label={sortDir === "asc" ? "Sort Ascending" : "Sort Descending"}
+                    title={sortDir === "asc" ? t("sortAscending") : t("sortDescending")}
+                    aria-label={sortDir === "asc" ? t("sortAscending") : t("sortDescending")}
                   >
                     {sortDir === "asc" ? "▲" : "▼"}
                   </button>
@@ -380,7 +380,7 @@ export default function App() {
                   </button>
                   <button id="rescore-btn" className="btn btn-outline"
                     onClick={() => scoring.handleCalculateScores(true)} disabled={scoring.isScoring}
-                    title="Force re-score all candidates against current requirements">
+                    title={t("forceReScoreTitle")}>
                     {scoring.isScoring ? t("reScoringProgress") : t("reScoreAll")}
                   </button>
                   {scoring.scoringError && <p className="score-error">{scoring.scoringError}</p>}
@@ -403,7 +403,7 @@ export default function App() {
               <div className="candidates-area">
                 {candidates.candidatesError ? (
                   <p className="upload-error" style={{ margin: "2rem auto", maxWidth: "600px" }}>
-                    Failed to load candidates: {candidates.candidatesError}
+                    {t("failedLoadCandidates")} {candidates.candidatesError}
                   </p>
                 ) : view === "cards" ? (
                   <CandidateCards

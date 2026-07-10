@@ -217,7 +217,7 @@ export default function CandidateDetailModal({
                 <div className="auth-error" style={{ margin: "16px 0", wordBreak: "break-word" }}>
                   <strong>{t("errorProcessing")}:</strong>
                   <p style={{ marginTop: "4px", fontSize: "0.85rem" }}>
-                    {candidate.error_message || "An unknown error occurred during AI analysis."}
+                    {candidate.error_message || t("unknownAiError")}
                   </p>
                 </div>
               )}
@@ -394,7 +394,7 @@ export default function CandidateDetailModal({
                     onClick={handleAddNote}
                     disabled={addingNote || !noteText.trim()}
                   >
-                    {addingNote ? t("creatingJob") : t("addCommentBtn")}
+                    {addingNote ? t("addingComment") : t("addCommentBtn")}
                   </button>
                 </div>
                 {notes.length > 0 && (

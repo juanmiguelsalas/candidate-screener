@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FailedUpload } from "../hooks/useUpload";
+import { useLanguage } from "../context/LanguageContext";
 
 interface Props {
   failedUploads: FailedUpload[];
@@ -20,6 +21,7 @@ export default function UploadIssuesPanel({
   clearFailed,
   clearSkipped,
 }: Props) {
+  const { t } = useLanguage();
   const [collapsed, setCollapsed] = useState(false);
 
   const hasIssues = failedUploads.length > 0 || skippedDuplicates.length > 0;
@@ -32,7 +34,7 @@ export default function UploadIssuesPanel({
         onClick={() => setCollapsed((v) => !v)}
       >
         <span className="upload-issues-title">
-          ⚠ Upload Issues ({failedUploads.length + skippedDuplicates.length})
+          {t("uploadIssuesTitle", { count: failedUploads.length + skippedDuplicates.length })}
         </span>
         <span className="upload-issues-chevron">{collapsed ? "▶" : "▼"}</span>
       </button>
@@ -43,13 +45,15 @@ export default function UploadIssuesPanel({
           {failedUploads.length > 0 && (
             <div className="upload-issues-section">
               <div className="upload-issues-section-header">
-                <span className="upload-issues-section-title">Failed ({failedUploads.length})</span>
+                <span className="upload-issues-section-title">
+                  {t("uploadFailedSection", { count: failedUploads.length })}
+                </span>
                 <div className="upload-issues-section-actions">
                   <button className="btn btn-ghost btn-sm" onClick={retryAll}>
-                    ↻ Retry all
+                    {t("uploadRetryAll")}
                   </button>
                   <button className="btn btn-ghost btn-sm" onClick={clearFailed}>
-                    Dismiss all
+                    {t("uploadDismissAll")}
                   </button>
                 </div>
               </div>
@@ -64,14 +68,14 @@ export default function UploadIssuesPanel({
                       <button
                         className="btn btn-ghost btn-sm"
                         onClick={() => retryUpload(i)}
-                        title="Retry this upload"
+                        title={t("uploadRetryOneTitle")}
                       >
                         ↻
                       </button>
                       <button
                         className="btn btn-ghost btn-sm"
                         onClick={() => dismissFailed(i)}
-                        title="Dismiss"
+                        title={t("uploadDismissTitle")}
                       >
                         ✕
                       </button>
@@ -87,10 +91,10 @@ export default function UploadIssuesPanel({
             <div className="upload-issues-section">
               <div className="upload-issues-section-header">
                 <span className="upload-issues-section-title">
-                  Duplicates skipped ({skippedDuplicates.length})
+                  {t("uploadDuplicatesSkipped", { count: skippedDuplicates.length })}
                 </span>
                 <button className="btn btn-ghost btn-sm" onClick={clearSkipped}>
-                  Dismiss
+                  {t("uploadDismissAll")}
                 </button>
               </div>
               <ul className="upload-issues-list">
@@ -98,7 +102,7 @@ export default function UploadIssuesPanel({
                   <li key={`dup-${name}-${i}`} className="upload-issue-item upload-issue-item--skipped">
                     <div className="upload-issue-info">
                       <span className="upload-issue-name">{name}</span>
-                      <span className="upload-issue-error">Already uploaded</span>
+                      <span className="upload-issue-error">{t("uploadAlreadyUploaded")}</span>
                     </div>
                   </li>
                 ))}

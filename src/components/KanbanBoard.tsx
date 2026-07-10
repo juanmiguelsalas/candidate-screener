@@ -94,12 +94,12 @@ export default function KanbanBoard({
       <div className="empty-state">
         <span className="empty-state-icon">{selectedOnly ? "⭐" : "📄"}</span>
         <span className="empty-state-title">
-          {selectedOnly ? "No candidates selected yet" : "No resumes uploaded yet"}
+          {selectedOnly ? t("noCandidatesSelected") : t("noResumesUploaded")}
         </span>
         <span className="empty-state-sub">
           {selectedOnly
-            ? "Star candidates from the main view to see them here."
-            : "Drop your first PDF in the upload area to get started."}
+            ? t("starCandidatesTip")
+            : t("dropPdfsTip")}
         </span>
       </div>
     );
