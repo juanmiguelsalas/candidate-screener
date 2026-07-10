@@ -25,14 +25,11 @@ export default function SettingsModal({ session, onClose }: Props) {
         setLoading(true);
         setError(null);
         const { data, error } = await supabase
-          .from("user_settings")
-          .select("nvidia_api_key")
-          .eq("user_id", session.user.id)
-          .maybeSingle();
+          .rpc("get_masked_nvidia_api_key");
 
         if (error) throw error;
-        if (data?.nvidia_api_key) {
-          setApiKey(data.nvidia_api_key);
+        if (data) {
+          setApiKey(data);
           setHasSavedKey(true);
         } else {
           setHasSavedKey(false);

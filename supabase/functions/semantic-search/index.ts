@@ -30,11 +30,12 @@ function sanitizeText(input: string): string {
 }
 
 /** Retrieve the user's personal NVIDIA API key from user_settings, or fallback to the system default. */
-async function getNvidiaApiKey(supabase: any): Promise<string> {
+async function getNvidiaApiKey(supabaseAdmin: any, userId: string): Promise<string> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("user_settings")
       .select("nvidia_api_key")
+      .eq("user_id", userId)
       .maybeSingle();
 
     if (!error && data?.nvidia_api_key) {
@@ -99,7 +100,18 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const nvidiaApiKey = await getNvidiaApiKey(supabase);
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      serviceRoleKey,
+      {
+        auth: {
+          autoRefreshToken: false,
+          persistSession: false,
+        },
+      }
+    );
+    const nvidiaApiKey = await getNvidiaApiKey(supabaseAdmin, user.id);
     if (!nvidiaApiKey) {
       throw new Error("Missing NVIDIA API Key (neither user-defined key nor default key is set)");
     }

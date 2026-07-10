@@ -126,6 +126,17 @@ Deno.serve(async (req: Request) => {
       throw createErr;
     }
 
+    // Sync the correct role and name to public.profiles table
+    // (Overrides the handle_new_user database trigger which defaults role to 'recruiter' for security)
+    const { error: profileErr } = await supabaseAdmin
+      .from("profiles")
+      .update({ role, name })
+      .eq("id", newUser.user.id);
+
+    if (profileErr) {
+      throw profileErr;
+    }
+
     return new Response(
       JSON.stringify({ user: newUser.user }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }

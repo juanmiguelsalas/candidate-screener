@@ -29,7 +29,6 @@ export function useRealtimeSync(
             event: "*",
             schema: "public",
             table: "documents",
-            filter: `user_id=eq.${userId}`,
           },
           (_payload: unknown) => {
             onRefresh();
@@ -41,7 +40,6 @@ export function useRealtimeSync(
             event: "*",
             schema: "public",
             table: "candidate_scores",
-            filter: `user_id=eq.${userId}`,
           },
           (_payload: unknown) => {
             onRefresh();
