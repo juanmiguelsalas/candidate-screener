@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import * as pdfjsLib from "pdfjs-dist";
 import { DocumentRow, CandidateScoreRow } from "../lib/supabase";
 import { anonymizeName } from "../lib/anonymize";
@@ -78,87 +78,7 @@ export default function PdfViewerModal({
     };
   }, [signedUrl]);
 
-  // Render a specific page with highlights drawn on top
-  const renderPage = useCallback(
-    async (pageNum: number, canvas: HTMLCanvasElement) => {
-      if (!pdfDoc) return;
-      try {
-        const page = await pdfDoc.getPage(pageNum);
-        const viewport = page.getViewport({ scale });
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
 
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-
-        // Clear canvas
-        ctx.clearRect(0, 0, viewport.width, viewport.height);
-
-        // 1. Render PDF page content onto canvas
-        const renderContext = {
-          canvasContext: ctx,
-          viewport,
-        };
-        await page.render(renderContext).promise;
-
-        // 2. Scan text layer and draw highlight rectangles
-        const textContent = await page.getTextContent();
-        textContent.items.forEach((item: any) => {
-          if (!("str" in item) || !item.str.trim()) return;
-
-          const textStr = item.str.toLowerCase();
-          
-          // Match text against highlight terms
-          for (const term of highlightTerms) {
-            // Skip disabled categories
-            if (term.type === "skill" && !showSkills) continue;
-            if (term.type === "education" && !showEducation) continue;
-            if (term.type === "flag" && !showFlags) continue;
-
-            const tLower = term.text.toLowerCase().trim();
-            if (!tLower) continue;
-
-            // Check if term is a substring of this text item
-            if (textStr.includes(tLower)) {
-              // Highlight coordinates calculation
-              const left = item.transform[4];
-              const bottom = item.transform[5];
-              const width = item.width;
-              // fallback to font height in transform scale
-              const height = item.height || Math.abs(item.transform[3]) || 10;
-
-              // Convert PDF coordinates to viewport coordinates
-              // PDF.js Y is bottom-up, Viewport Y is top-down
-              const [vLeft, vTop, vRight, vBottom] = viewport.convertToViewportRectangle([
-                left,
-                bottom,
-                left + width,
-                bottom + height,
-              ]);
-
-              // Draw highlight box
-              ctx.save();
-              if (term.type === "skill") {
-                ctx.fillStyle = "rgba(74, 222, 128, 0.35)"; // green
-              } else if (term.type === "education") {
-                ctx.fillStyle = "rgba(99, 102, 241, 0.35)"; // blue
-              } else if (term.type === "flag") {
-                ctx.fillStyle = "rgba(245, 158, 11, 0.4)"; // orange/red
-              } else {
-                ctx.fillStyle = "rgba(253, 224, 71, 0.5)"; // search yellow
-              }
-              
-              ctx.fillRect(vLeft - 2, vTop - 2, (vRight - vLeft) + 4, (vBottom - vTop) + 4);
-              ctx.restore();
-            }
-          }
-        });
-      } catch (err) {
-        console.error(`Error rendering page ${pageNum}:`, err);
-      }
-    },
-    [pdfDoc, scale, highlightTerms, showSkills, showEducation, showFlags]
-  );
 
 
 
@@ -234,7 +154,7 @@ export default function PdfViewerModal({
           {loading && <div className="pdf-loading">{t("pdfLoadingDoc")}</div>}
           {errorMsg && <div className="pdf-error">{errorMsg}</div>}
           {!loading && !errorMsg && pdfDoc && (
-            <div style={{ position: "relative" }}>
+            <div style={{ position: "relative", margin: "0 auto", width: "fit-content" }}>
               {blindScreening && (
                 <div className="pdf-blind-overlay">
                   <div className="pdf-blind-message">
@@ -248,6 +168,7 @@ export default function PdfViewerModal({
                 {Array.from({ length: numPages }, (_, idx) => (
                   <PdfPage
                     key={idx + 1}
+                    pdfDoc={pdfDoc}
                     pageNum={idx + 1}
                     scale={scale}
                     highlightTerms={highlightTerms}
@@ -255,7 +176,6 @@ export default function PdfViewerModal({
                     showEducation={showEducation}
                     showFlags={showFlags}
                     blindScreening={blindScreening}
-                    renderPage={renderPage}
                     pageRefs={pageRefs}
                   />
                 ))}
@@ -410,6 +330,7 @@ function compileHighlightTerms(candidate: DocumentRow, score: CandidateScoreRow 
 }
 
 interface PdfPageProps {
+  pdfDoc: pdfjsLib.PDFDocumentProxy;
   pageNum: number;
   scale: number;
   highlightTerms: HighlightTerm[];
@@ -417,11 +338,11 @@ interface PdfPageProps {
   showEducation: boolean;
   showFlags: boolean;
   blindScreening: boolean;
-  renderPage: (pageNum: number, canvas: HTMLCanvasElement) => Promise<void>;
   pageRefs: React.MutableRefObject<HTMLDivElement[]>;
 }
 
 function PdfPage({
+  pdfDoc,
   pageNum,
   scale,
   highlightTerms,
@@ -429,7 +350,6 @@ function PdfPage({
   showEducation,
   showFlags,
   blindScreening,
-  renderPage,
   pageRefs,
 }: PdfPageProps) {
   const { t } = useLanguage();
@@ -437,10 +357,102 @@ function PdfPage({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (canvas) {
-      renderPage(pageNum, canvas);
-    }
-  }, [pageNum, scale, highlightTerms, showSkills, showEducation, showFlags, renderPage]);
+    if (!canvas) return;
+
+    let active = true;
+    let renderTask: any = null;
+
+    const render = async () => {
+      try {
+        const page = await pdfDoc.getPage(pageNum);
+        if (!active) return;
+
+        const viewport = page.getViewport({ scale });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        ctx.clearRect(0, 0, viewport.width, viewport.height);
+
+        const renderContext = {
+          canvasContext: ctx,
+          viewport,
+        };
+
+        renderTask = page.render(renderContext);
+        await renderTask.promise;
+        if (!active) return;
+
+        // Scan text layer and draw highlights
+        const textContent = await page.getTextContent();
+        if (!active) return;
+
+        textContent.items.forEach((item: any) => {
+          if (!("str" in item) || !item.str.trim()) return;
+
+          const textStr = item.str.toLowerCase();
+
+          for (const term of highlightTerms) {
+            if (term.type === "skill" && !showSkills) continue;
+            if (term.type === "education" && !showEducation) continue;
+            if (term.type === "flag" && !showFlags) continue;
+
+            const tLower = term.text.toLowerCase().trim();
+            if (!tLower) continue;
+
+            if (textStr.includes(tLower)) {
+              const left = item.transform[4];
+              const bottom = item.transform[5];
+              const width = item.width;
+              const height = item.height || Math.abs(item.transform[3]) || 10;
+
+              const [vLeft, vTop, vRight, vBottom] = viewport.convertToViewportRectangle([
+                left,
+                bottom,
+                left + width,
+                bottom + height,
+              ]);
+
+              ctx.save();
+              if (term.type === "skill") {
+                ctx.fillStyle = "rgba(74, 222, 128, 0.35)"; // green
+              } else if (term.type === "education") {
+                ctx.fillStyle = "rgba(99, 102, 241, 0.35)"; // blue
+              } else if (term.type === "flag") {
+                ctx.fillStyle = "rgba(245, 158, 11, 0.4)"; // orange/red
+              } else {
+                ctx.fillStyle = "rgba(253, 224, 71, 0.5)"; // search yellow
+              }
+
+              ctx.fillRect(vLeft - 2, vTop - 2, (vRight - vLeft) + 4, (vBottom - vTop) + 4);
+              ctx.restore();
+            }
+          }
+        });
+      } catch (err: any) {
+        if (err?.name === "RenderingCancelledException" || err?.message?.includes("cancelled")) {
+          // Ignore cancellation errors silently
+          return;
+        }
+        console.error(`Error rendering page ${pageNum}:`, err);
+      }
+    };
+
+    render();
+
+    return () => {
+      active = false;
+      if (renderTask) {
+        try {
+          renderTask.cancel();
+        } catch (e) {
+          // Ignore error
+        }
+      }
+    };
+  }, [pdfDoc, pageNum, scale, highlightTerms, showSkills, showEducation, showFlags]);
 
   return (
     <div

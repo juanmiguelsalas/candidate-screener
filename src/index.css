@@ -3191,10 +3191,8 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
 .pdf-scroll-pane {
   flex: 1;
   background: #111827;
-  overflow-y: auto;
-  display: flex;
-  justify-content: center;
-  padding: 24px 0;
+  overflow: auto;
+  padding: 24px;
 }
 .pdf-pages-list {
   display: flex;
