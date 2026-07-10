@@ -149,6 +149,15 @@ export default function CandidateDetailModal({
                 </div>
               </div>
 
+              {candidate.status === "error" && (
+                <div className="auth-error" style={{ margin: "16px 0", wordBreak: "break-word" }}>
+                  <strong>Error processing resume:</strong>
+                  <p style={{ marginTop: "4px", fontSize: "0.85rem" }}>
+                    {candidate.error_message || "An unknown error occurred during AI analysis."}
+                  </p>
+                </div>
+              )}
+
               {/* Stage selector */}
               <div className="detail-stage-section">
                 <label className="detail-label">Pipeline Stage</label>

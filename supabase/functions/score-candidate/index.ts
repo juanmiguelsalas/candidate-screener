@@ -24,9 +24,12 @@ function getCorsHeaders(req: Request) {
   };
 }
 
-/** Strip control characters that could be used for prompt injection. */
+/** Strip control characters and escape XML/HTML brackets to prevent prompt injection. */
 function sanitizeText(input: string): string {
-  return input.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "");
+  return input
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")
+    .replace(/</g, "[")
+    .replace(/>/g, "]");
 }
 
 /** Retrieve the user's personal NVIDIA API key from user_settings, or fallback to the system default. */
@@ -113,18 +116,12 @@ Deno.serve(async (req: Request) => {
       docOwnerId = doc.user_id;
     }
 
-    const isAdmin = profile?.role === "admin";
+    const isRegisteredUser = profile?.role === "admin" || profile?.role === "recruiter";
 
-    // Explicit ownership assertions
-    if (doc.user_id !== user.id && !isAdmin) {
+    // Explicit role checks for collaborative model
+    if (!isRegisteredUser) {
       return new Response(
-        JSON.stringify({ error: "Forbidden: candidate does not belong to you" }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-    if (job.user_id !== user.id && !isAdmin) {
-      return new Response(
-        JSON.stringify({ error: "Forbidden: job profile does not belong to you" }),
+        JSON.stringify({ error: "Forbidden: You must be a registered recruiter or administrator." }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }

@@ -107,12 +107,16 @@ export default function App() {
   const candidatesProp = useMemo(() => {
     if (!semantic.semanticResults) return candidates;
 
-    // Filter out candidates with relevance 0 and sort by relevance score descending
+    // Keep candidates that are either not yet evaluated or have a relevance > 0
+    // (explicit relevance 0 is hidden). Unrated candidates are sorted to the bottom.
     const filtered = candidates.sortedCandidates
-      .filter((c) => (semantic.semanticResults?.[c.id]?.relevance ?? 0) > 0)
+      .filter((c) => {
+        const result = semantic.semanticResults?.[c.id];
+        return result === undefined || result.relevance > 0;
+      })
       .sort((a, b) => {
-        const ra = semantic.semanticResults?.[a.id]?.relevance ?? 0;
-        const rb = semantic.semanticResults?.[b.id]?.relevance ?? 0;
+        const ra = semantic.semanticResults?.[a.id]?.relevance ?? -1;
+        const rb = semantic.semanticResults?.[b.id]?.relevance ?? -1;
         return rb - ra;
       });
 

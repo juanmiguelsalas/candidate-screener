@@ -23,9 +23,12 @@ function getCorsHeaders(req: Request) {
   };
 }
 
-/** Strip control characters that could be used for prompt injection. */
+/** Strip control characters and escape XML/HTML brackets to prevent prompt injection. */
 function sanitizeText(input: string): string {
-  return input.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "");
+  return input
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")
+    .replace(/</g, "[")
+    .replace(/>/g, "]");
 }
 
 const TEXT_LIMIT = 8000;
@@ -106,7 +109,15 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  if (doc.user_id !== user.id) {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const isAdmin = profile?.role === "admin";
+
+  if (doc.user_id !== user.id && !isAdmin) {
     return new Response(
       JSON.stringify({ error: "Forbidden" }),
       { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }

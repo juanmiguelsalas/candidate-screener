@@ -158,32 +158,7 @@ export default function PdfViewerModal({
     [pdfDoc, scale, highlightTerms, showSkills, showEducation, showFlags]
   );
 
-  // PDF Page component to isolate rendering per page container
-  function PdfPage({ pageNum }: { pageNum: number }) {
-    const canvasRef = useRef<HTMLCanvasElement>(null);
 
-    useEffect(() => {
-      const canvas = canvasRef.current;
-      if (canvas) {
-        renderPage(pageNum, canvas);
-      }
-    }, [pageNum, scale, highlightTerms, showSkills, showEducation, showFlags]);
-
-    return (
-      <div
-        className="pdf-page-container"
-        ref={(el) => {
-          if (el) pageRefs.current[pageNum] = el;
-        }}
-      >
-        <div className="pdf-page-header">Page {pageNum}</div>
-        <canvas
-          ref={canvasRef}
-          className={`pdf-canvas ${blindScreening ? "pdf-canvas--blurred" : ""}`}
-        />
-      </div>
-    );
-  }
 
   // Scroll to a specific keyword match in the PDF pages
   const scrollToKeyword = (keyword: string) => {
@@ -269,7 +244,18 @@ export default function PdfViewerModal({
               )}
               <div className="pdf-pages-list">
                 {Array.from({ length: numPages }, (_, idx) => (
-                  <PdfPage key={idx + 1} pageNum={idx + 1} />
+                  <PdfPage
+                    key={idx + 1}
+                    pageNum={idx + 1}
+                    scale={scale}
+                    highlightTerms={highlightTerms}
+                    showSkills={showSkills}
+                    showEducation={showEducation}
+                    showFlags={showFlags}
+                    blindScreening={blindScreening}
+                    renderPage={renderPage}
+                    pageRefs={pageRefs}
+                  />
                 ))}
               </div>
             </div>
@@ -419,4 +405,52 @@ function compileHighlightTerms(candidate: DocumentRow, score: CandidateScoreRow 
   }
 
   return terms;
+}
+
+interface PdfPageProps {
+  pageNum: number;
+  scale: number;
+  highlightTerms: HighlightTerm[];
+  showSkills: boolean;
+  showEducation: boolean;
+  showFlags: boolean;
+  blindScreening: boolean;
+  renderPage: (pageNum: number, canvas: HTMLCanvasElement) => Promise<void>;
+  pageRefs: React.MutableRefObject<HTMLDivElement[]>;
+}
+
+function PdfPage({
+  pageNum,
+  scale,
+  highlightTerms,
+  showSkills,
+  showEducation,
+  showFlags,
+  blindScreening,
+  renderPage,
+  pageRefs,
+}: PdfPageProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (canvas) {
+      renderPage(pageNum, canvas);
+    }
+  }, [pageNum, scale, highlightTerms, showSkills, showEducation, showFlags, renderPage]);
+
+  return (
+    <div
+      className="pdf-page-container"
+      ref={(el) => {
+        if (el) pageRefs.current[pageNum] = el;
+      }}
+    >
+      <div className="pdf-page-header">Page {pageNum}</div>
+      <canvas
+        ref={canvasRef}
+        className={`pdf-canvas ${blindScreening ? "pdf-canvas--blurred" : ""}`}
+      />
+    </div>
+  );
 }

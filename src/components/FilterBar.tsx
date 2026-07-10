@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { PIPELINE_STAGES, PipelineStage } from "../lib/supabase";
 import { CandidateFilters } from "../hooks/useCandidates";
 
@@ -43,14 +43,22 @@ export default function FilterBar({
     setLocalSearch(filters.searchQuery);
   }, [filters.searchQuery]);
 
+  const latestFilters = useRef(filters);
+  const latestOnChange = useRef(onChange);
+
+  useEffect(() => {
+    latestFilters.current = filters;
+    latestOnChange.current = onChange;
+  }, [filters, onChange]);
+
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (localSearch !== filters.searchQuery) {
-        onChange({ ...filters, searchQuery: localSearch });
+      if (localSearch !== latestFilters.current.searchQuery) {
+        latestOnChange.current({ ...latestFilters.current, searchQuery: localSearch });
       }
     }, 250);
     return () => clearTimeout(timer);
-  }, [localSearch]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [localSearch]);
 
   function update(patch: Partial<CandidateFilters>) {
     onChange({ ...filters, ...patch });
