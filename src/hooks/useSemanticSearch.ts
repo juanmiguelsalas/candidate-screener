@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { supabase, DocumentRow } from "../lib/supabase";
+import { useLanguage } from "../context/LanguageContext";
 
 export interface SemanticSearchResult {
   id: string;
@@ -12,6 +13,7 @@ export function useSemanticSearch() {
   const [isSearching, setIsSearching] = useState(false);
   const [semanticResults, setSemanticResults] = useState<Record<string, SemanticSearchResult> | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const { language } = useLanguage();
 
   const handleSemanticSearch = useCallback(async (query: string, candidates: DocumentRow[]) => {
     if (!query.trim()) {
@@ -33,6 +35,7 @@ export function useSemanticSearch() {
             name: c.campos?.fullName || c.file_name,
             campos: c.campos,
           })),
+          lang: language,
         },
       });
 
@@ -54,7 +57,7 @@ export function useSemanticSearch() {
     } finally {
       setIsSearching(false);
     }
-  }, []);
+  }, [language]);
 
   const clearSemanticSearch = useCallback(() => {
     setSemanticQuery("");

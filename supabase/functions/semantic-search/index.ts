@@ -56,11 +56,13 @@ Deno.serve(async (req: Request) => {
 
   let query = "";
   let candidates: Array<{ id: string; name?: string; campos?: any }> = [];
+  let lang = "en";
 
   try {
     const body = await req.json();
     query = body.query ?? "";
     candidates = body.candidates ?? [];
+    lang = body.lang ?? "en";
   } catch {
     return new Response(
       JSON.stringify({ error: "Invalid JSON body" }),
@@ -127,7 +129,43 @@ Deno.serve(async (req: Request) => {
       summary: c.campos?.summary ?? "",
     }));
 
-    const prompt = `You are a recruitment assistant. Rate how well each candidate matches the natural language search query on a scale from 0 to 5:
+    const responseLanguage = lang === "it" ? "Italian" : "English";
+
+    const systemMessage = lang === "it"
+      ? `Sei un assistente professionale per la selezione del personale che valuta la rilevanza della ricerca dei candidati. Restituisci sempre ed esclusivamente un oggetto JSON puro, senza markdown, senza blocchi di codice e senza testo aggiuntivo. Rispondi sempre in lingua italiana.`
+      : `You are a professional recruitment assistant that evaluates candidate search relevancy. You always output pure JSON only, with no markdown, no code blocks, and no additional text. You always respond in ${responseLanguage}.`;
+
+    const prompt = lang === "it"
+      ? `Sei un assistente per la selezione del personale. Valuta quanto ciascun candidato corrisponde alla query di ricerca in linguaggio naturale su una scala da 0 a 5:
+- 5: Corrispondenza perfetta (soddisfa esplicitamente tutti i requisiti della query).
+- 4: Forte corrispondenza (soddisfa la maggior parte dei requisiti chiave, esperienza altamente pertinente).
+- 3: Buona corrispondenza (ha competenze/esperienze pertinenti, alcune lacune minori).
+- 2: Corrispondenza moderata (qualche piccola sovrapposizione, ma non un inserimento direto).
+- 1: Corrispondenza debole (pochissima sovrapposizione).
+- 0: Nessuna corrispondenza (completamente non correlato alla query).
+
+IMPORTANTE:
+- Valuta SOLO l'esperienza professionale, le competenze tecniche e il livello di istruzione.
+- Ignora COMPLETAMENTE l'età, il genere, l'aspetto fisico e altri dati personali non professionali.
+- Valuta ciascun candidato in modo indipendente.
+- Fornisci una giustificazione brevissima, di una sola frase (in italiano) che spieghi la valutazione.
+
+Rispondi SOLO con il JSON puro, senza testo aggiuntivo, senza blocchi di codice:
+{
+  "results": [
+    {
+      "id": "<candidate_id>",
+      "relevance": <intero da 0 a 5>,
+      "reason": "<breve giustificazione (max 1 riga, in italiano)>"
+    }
+  ]
+}
+
+Query di Ricerca: "${sanitizeText(query)}"
+
+Candidati:
+${sanitizeText(JSON.stringify(cleanedCandidates, null, 2))}`
+      : `You are a recruitment assistant. Rate how well each candidate matches the natural language search query on a scale from 0 to 5:
 - 5: Perfect match (explicitly matches all query requirements).
 - 4: Strong match (matches most key requirements, highly relevant experience).
 - 3: Good match (has relevant skills/experience, some minor gaps).
@@ -139,7 +177,7 @@ IMPORTANT:
 - Evaluate ONLY professional experience, technical skills, and education level.
 - Completely IGNORE age, gender, physical appearance, and other non-professional personal data.
 - Rate each candidate independently.
-- Provide a very brief, one-sentence justification (in English) explaining the rating.
+- Provide a very brief, one-sentence justification (in ${responseLanguage}) explaining the rating.
 
 Reply ONLY with the pure JSON, no additional text, no code blocks:
 {
@@ -147,7 +185,7 @@ Reply ONLY with the pure JSON, no additional text, no code blocks:
     {
       "id": "<candidate_id>",
       "relevance": <integer 0-5>,
-      "reason": "<brief justification (max 1 line, in English)>"
+      "reason": "<brief justification (max 1 line, in ${responseLanguage})>"
     }
   ]
 }
@@ -172,7 +210,10 @@ ${sanitizeText(JSON.stringify(cleanedCandidates, null, 2))}`;
           },
           body: JSON.stringify({
             model,
-            messages: [{ role: "user", content: prompt }],
+            messages: [
+              { role: "system", content: systemMessage },
+              { role: "user", content: prompt }
+            ],
             temperature: 0.1,
             max_tokens: 1536,
           }),

@@ -212,7 +212,7 @@ export default function CandidateTable({
                     )}
                     {semanticResults?.[c.id] && (
                       <div className="semantic-badge semantic-badge--table" title={semanticResults[c.id].reason}>
-                        <span className="semantic-badge-score">AI Match: {semanticResults[c.id].relevance}/5</span>
+                        <span className="semantic-badge-score">{t("aiMatchBadge", { score: semanticResults[c.id].relevance })}</span>
                         <span className="semantic-badge-reason-inline"> — {semanticResults[c.id].reason}</span>
                       </div>
                     )}

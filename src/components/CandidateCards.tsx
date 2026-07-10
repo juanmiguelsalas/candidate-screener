@@ -239,7 +239,7 @@ export default function CandidateCards({
 
                 {semanticResults?.[c.id] && (
                   <div className="semantic-badge" title={semanticResults[c.id].reason}>
-                    <span className="semantic-badge-score">AI Match: {semanticResults[c.id].relevance}/5</span>
+                    <span className="semantic-badge-score">{t("aiMatchBadge", { score: semanticResults[c.id].relevance })}</span>
                     <p className="semantic-badge-reason">{semanticResults[c.id].reason}</p>
                   </div>
                 )}
