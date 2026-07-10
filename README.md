@@ -113,8 +113,6 @@ CVs.
 - **Límite de páginas leídas por PDF**: en `src/lib/pdfText.ts`, la
   constante `maxPaginas` (por defecto 20).
 
-## Notas
-
 - PDFs escaneados sin capa de texto no funcionarán tal cual — `pdfjs-dist`
   solo extrae texto seleccionable, no hace OCR.
 - El bucket de Storage es privado; los links de descarga son URLs firmadas
@@ -123,3 +121,41 @@ CVs.
   siempre los CVs de los candidatos mejor rankeados antes de decidir.
 - Para producción: desplegar el frontend en Vercel/Netlify y activar
   confirmación de correo en Supabase Auth.
+
+## GDPR — Data Retention Scheduling
+
+The database includes a `purge_old_candidates()` function that deletes candidate data older than 6 months. This function must be **scheduled manually** via a cron job.
+
+### Option A — Supabase pg_cron (recommended for paid plans)
+
+Run this SQL in the Supabase SQL editor to schedule the purge at 02:00 UTC on the 1st of every month:
+
+```sql
+-- Requires pg_cron extension (enabled by default on Supabase Pro / Team plans)
+SELECT cron.schedule(
+  'gdpr-purge-old-candidates',
+  '0 2 1 * *',
+  $$SELECT public.purge_old_candidates();$$
+);
+```
+
+To verify the job was created:
+```sql
+SELECT * FROM cron.job WHERE jobname = 'gdpr-purge-old-candidates';
+```
+
+To remove the job:
+```sql
+SELECT cron.unschedule('gdpr-purge-old-candidates');
+```
+
+### Option B — External scheduler
+
+If pg_cron is not available (Supabase free plan), call `purge_old_candidates()` from an external scheduler (e.g., GitHub Actions, a cron endpoint, or a Supabase Edge Function invoked on a schedule):
+
+```sql
+-- Run this manually or via an external job
+SELECT public.purge_old_candidates();
+```
+
+> **Note:** Without scheduling, candidate data is never automatically deleted, which may violate GDPR Article 5(1)(e) (storage limitation principle). Ensure this is set up before going to production.

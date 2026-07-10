@@ -162,13 +162,27 @@ export function useUpload(
           msg = "Unknown error";
         }
         newFailed.push({ file, fileName: file.name, error: msg, phase });
-        setUploadError(`Error with "${file.name}": ${msg}`);
+        // Note: per-file error detail is tracked in newFailed / UploadIssuesPanel.
+        // A summary string is set at the end of the batch (below) to avoid
+        // overwriting each failure with only the last file's error message.
       }
     }
 
 
     setFailedUploads((prev) => [...prev, ...newFailed]);
     setSkippedDuplicates(newSkipped);
+
+    // Set a single summary error (or clear it) after all files are processed
+    if (newFailed.length > 0) {
+      setUploadError(
+        newFailed.length === 1
+          ? `"${newFailed[0].fileName}" failed — see details below.`
+          : `${newFailed.length} file(s) failed to upload — see details below.`
+      );
+    } else {
+      setUploadError(null);
+    }
+
     setUploading(false);
     setUploadProgress(null);
   }

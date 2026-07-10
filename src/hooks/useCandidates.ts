@@ -82,22 +82,26 @@ export function useCandidates(
 
   // Stable key derived from candidate IDs — avoids re-fetching when array identity
   // changes but IDs haven't (H-5 / L-11 fix: don't depend on the array object itself)
-  const candidateIdKey = candidates.map((c) => c.id).join(",");
+  // Perf fix: memoized to avoid map().join() running on every render
+  const candidateIdKey = useMemo(
+    () => candidates.map((c) => c.id).join(","),
+    [candidates]
+  );
 
-  // Fetch note counts for all candidates
+  // Fetch note counts for all candidates via server-side aggregation RPC
+  // Perf fix: replaced "download all rows, count client-side" with a single
+  // GROUP BY query via the get_note_counts() Postgres function.
   useEffect(() => {
     if (candidates.length === 0) { setNoteCounts({}); return; }
     let cancelled = false;
     const ids = candidates.map((c) => c.id);
     supabase
-      .from("candidate_notes")
-      .select("candidate_id")
-      .in("candidate_id", ids)
+      .rpc("get_note_counts", { candidate_ids: ids })
       .then(({ data }) => {
         if (cancelled) return;
         const counts: Record<string, number> = {};
-        (data ?? []).forEach((n: { candidate_id: string }) => {
-          counts[n.candidate_id] = (counts[n.candidate_id] ?? 0) + 1;
+        (data ?? []).forEach((row: { candidate_id: string; note_count: number }) => {
+          counts[row.candidate_id] = Number(row.note_count);
         });
         setNoteCounts(counts);
       });
@@ -128,7 +132,9 @@ export function useCandidates(
       }
     });
     return () => { cancelled = true; };
-  }, [jobOpening, userId, refreshKey]);
+  // Perf fix: depend on jobOpening?.id (primitive), not jobOpening object
+  // (object identity changes on token refresh even when the job hasn't changed)
+  }, [jobOpening?.id, userId, refreshKey]);
 
   const URL_TTL_MS = 55 * 60 * 1000;
 
@@ -262,14 +268,35 @@ export function useCandidates(
     }
   }
 
-  async function remove(c: DocumentRow, skipConfirm = false) {
-    if (
-      !skipConfirm &&
-      !confirm(
-        `Delete "${c.campos?.fullName || c.file_name}"? This action cannot be undone.`
-      )
-    )
-      return;
+  // pendingRemoveCandidate: when set, the UI should render a <ConfirmModal>
+  // and call confirmRemove() on confirm or cancelRemove() on cancel.
+  const [pendingRemoveCandidate, setPendingRemoveCandidate] = useState<DocumentRow | null>(null);
+
+  /** Shows the confirmation modal before deleting. Call this from the UI. */
+  function requestRemove(c: DocumentRow) {
+    setPendingRemoveCandidate(c);
+  }
+
+  /** Cancels the pending delete. */
+  function cancelRemove() {
+    setPendingRemoveCandidate(null);
+  }
+
+  /**
+   * Performs the actual deletion — no confirm dialog here.
+   * Called by the ConfirmModal's onConfirm, or directly for batch deletes
+   * (which have their own batch-level confirmation modal).
+   *
+   * Storage cleanup is handled by the delete_document_storage_files() SECURITY DEFINER
+   * trigger on the documents table, so we do NOT manually call storage.remove() here.
+   * Manual pre-deletion caused silent 403s for cross-user document deletions.
+   */
+  async function remove(c: DocumentRow) {
+    setPendingRemoveCandidate(null);
+
+    // Capture original photo URL before mutation so we can restore it on failure
+    const originalPhotoUrl = photosRef.current[c.id];
+    const originalPhotoTs = thumbTsRef.current[c.id];
 
     // Optimistic removal from UI
     setCandidates((prev) => prev.filter((d) => d.id !== c.id));
@@ -284,18 +311,8 @@ export function useCandidates(
     photosRef.current = nextPhotos;
     setPhotos(nextPhotos);
 
-    // Supabase requires storage objects to be deleted via the Storage API BEFORE
-    // removing the linked DB row (direct DELETE on storage-linked tables returns 403).
-    try {
-      const pathsToRemove = [c.storage_path, c.thumbnail_path].filter(Boolean) as string[];
-      if (pathsToRemove.length > 0) {
-        await supabase.storage.from("pdfs").remove(pathsToRemove);
-      }
-    } catch {
-      // Storage removal is best-effort; proceed to DB deletion regardless
-    }
-
-    // Delete DB row — CASCADE handles candidate_scores automatically
+    // Delete DB row — the delete_document_storage_files() trigger handles
+    // storage cleanup automatically. CASCADE handles candidate_scores.
     const { error: deleteErr } = await supabase.from("documents").delete().eq("id", c.id);
 
     if (deleteErr) {
@@ -306,8 +323,14 @@ export function useCandidates(
           (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         )
       );
-      photosRef.current = { ...photosRef.current, ...nextPhotos, [c.id]: photosRef.current[c.id] };
-      setPhotos({ ...photosRef.current });
+      // Restore photo using the captured original values (not the already-mutated ref)
+      if (originalPhotoUrl) {
+        const restoredPhotos = { ...photosRef.current, [c.id]: originalPhotoUrl };
+        const restoredTs = { ...thumbTsRef.current, [c.id]: originalPhotoTs ?? Date.now() };
+        photosRef.current = restoredPhotos;
+        thumbTsRef.current = restoredTs;
+        setPhotos(restoredPhotos);
+      }
       return;
     }
 
@@ -496,6 +519,10 @@ export function useCandidates(
     fetchNotes,
     addNote,
     deleteNote,
+    // requestRemove: shows ConfirmModal. confirmRemove: executes delete.
+    pendingRemoveCandidate,
+    requestRemove,
+    cancelRemove,
     remove,
     getSignedUrl,
     updateHumanOverride,

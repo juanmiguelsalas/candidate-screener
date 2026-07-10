@@ -6,6 +6,7 @@ import { exportCandidatesCsv } from "../lib/exportCsv";
 import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizePassport, anonymizeAvatar } from "../lib/anonymize";
 import CandidateDetailModal from "./CandidateDetailModal";
 import BatchActionBar from "./BatchActionBar";
+import ConfirmModal from "./ConfirmModal";
 import ScoreRing from "./ScoreRing";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -47,6 +48,7 @@ export default function CandidateCards({
 }: Props) {
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
   const [detailInitialShowResume, setDetailInitialShowResume] = useState(false);
+  const [pendingBatchDelete, setPendingBatchDelete] = useState<DocumentRow[] | null>(null);
   const { t } = useLanguage();
 
   const hasBatchSelection = batch.checkedIds.size > 0;
@@ -114,9 +116,15 @@ export default function CandidateCards({
 
   function handleBatchDelete() {
     const candidates = sortedCandidates.filter((c) => batch.checkedIds.has(c.id));
-    if (!confirm(t("deleteCandidatesConfirm", { count: candidates.length }))) return;
-    candidates.forEach((c) => remove(c, true));
+    if (candidates.length === 0) return;
+    setPendingBatchDelete(candidates);
+  }
+
+  function confirmBatchDelete() {
+    if (!pendingBatchDelete) return;
+    pendingBatchDelete.forEach((c) => remove(c));
     batch.clearAll();
+    setPendingBatchDelete(null);
   }
 
   function handleBatchScore(force: boolean) {
@@ -337,6 +345,19 @@ export default function CandidateCards({
         onCompare={onCompare}
         onScore={onScore ? handleBatchScore : undefined}
       />
+
+      {/* Batch delete confirmation modal */}
+      {pendingBatchDelete && (
+        <ConfirmModal
+          title={t("deleteCandidatesTitle")}
+          message={t("deleteCandidatesConfirm", { count: pendingBatchDelete.length })}
+          confirmLabel={t("deleteAction")}
+          cancelLabel={t("cancelEditBtn")}
+          danger
+          onConfirm={confirmBatchDelete}
+          onCancel={() => setPendingBatchDelete(null)}
+        />
+      )}
 
       {detailCandidate && (
         <CandidateDetailModal

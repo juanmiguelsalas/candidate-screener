@@ -103,6 +103,7 @@ export default function Sidebar({
   onManageUsersClick,
 }: Props) {
   const [consentGiven, setConsentGiven] = useState(false);
+  const [consentError, setConsentError] = useState(false);
   const { t } = useLanguage();
 
   return (
@@ -113,9 +114,10 @@ export default function Sidebar({
           className={`upload-zone ${isDragOver ? "upload-zone--drag" : ""} ${uploading ? "upload-zone--uploading" : ""} ${!jobOpening ? "upload-zone--disabled" : ""}`}
           onClick={() => {
             if (jobOpening && !consentGiven) {
-              alert(t("consentAlert"));
+              setConsentError(true);
               return;
             }
+            setConsentError(false);
             if (!uploading && jobOpening) fileInputRef.current?.click();
           }}
           onDragOver={(e) => { e.preventDefault(); if (jobOpening) setIsDragOver(true); }}
@@ -123,9 +125,10 @@ export default function Sidebar({
           onDrop={(e) => {
             if (jobOpening && !consentGiven) {
               e.preventDefault();
-              alert(t("consentAlert"));
+              setConsentError(true);
               return;
             }
+            setConsentError(false);
             if (jobOpening) handleDrop(e);
           }}
           tabIndex={jobOpening ? 0 : -1}
@@ -135,9 +138,10 @@ export default function Sidebar({
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               if (jobOpening && !consentGiven) {
-                alert(t("consentAlert"));
+                setConsentError(true);
                 return;
               }
+              setConsentError(false);
               if (!uploading && jobOpening) fileInputRef.current?.click();
             }
           }}
@@ -170,6 +174,11 @@ export default function Sidebar({
           )}
         </div>
         {uploadError && <p className="upload-error">{uploadError}</p>}
+        {consentError && !consentGiven && (
+          <p className="upload-error" style={{ marginTop: "8px" }}>
+            {t("consentAlert")}
+          </p>
+        )}
 
         {jobOpening && (
           <>

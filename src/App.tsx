@@ -15,6 +15,7 @@ import CandidateTable from "./components/CandidateTable";
 import FilterBar from "./components/FilterBar";
 import KanbanBoard from "./components/KanbanBoard";
 import CompareModal from "./components/CompareModal";
+import ConfirmModal from "./components/ConfirmModal";
 import UserManagementModal from "./components/UserManagementModal";
 import SettingsModal from "./components/SettingsModal";
 import CookieBanner from "./components/CookieBanner";
@@ -287,6 +288,7 @@ export default function App() {
           <Sidebar
             {...upload}
             {...jobs}
+            handleDeleteJob={jobs.requestDeleteJob}
             closeSidebarOnMobile={closeSidebarOnMobile}
             userRole={userRole}
             currentUserId={session?.user.id ?? ""}
@@ -475,6 +477,36 @@ export default function App() {
               onClose={() => setShowSettingsModal(false)}
             />
           )}
+
+          {/* Job opening delete confirmation modal */}
+          {jobs.pendingDeleteJob && (
+            <ConfirmModal
+              title={t("deleteJobTitle")}
+              message={t("deleteJobConfirm", { title: jobs.pendingDeleteJob.titulo })}
+              confirmLabel={t("deleteAction")}
+              cancelLabel={t("cancel")}
+              danger
+              onConfirm={() => jobs.handleDeleteJob(jobs.pendingDeleteJob!)}
+              onCancel={jobs.cancelDeleteJob}
+            />
+          )}
+
+          {/* Single candidate delete confirmation modal */}
+          {candidates.pendingRemoveCandidate && (
+            <ConfirmModal
+              title={t("deleteCandidateTitle")}
+              message={t("deleteCandidateConfirm", {
+                name: candidates.pendingRemoveCandidate.campos?.fullName
+                  || candidates.pendingRemoveCandidate.file_name
+              })}
+              confirmLabel={t("deleteAction")}
+              cancelLabel={t("cancel")}
+              danger
+              onConfirm={() => candidates.remove(candidates.pendingRemoveCandidate!)}
+              onCancel={candidates.cancelRemove}
+            />
+          )}
+
           <CookieBanner />
         </main>
       </div>
