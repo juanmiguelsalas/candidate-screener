@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type { Session } from "@supabase/supabase-js";
+import { useLanguage } from "../context/LanguageContext";
 
 interface Props {
   session: Session | null;
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export default function SettingsModal({ session, onClose }: Props) {
+  const { t } = useLanguage();
   const [apiKey, setApiKey] = useState("");
   const [hasSavedKey, setHasSavedKey] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -51,12 +53,12 @@ export default function SettingsModal({ session, onClose }: Props) {
 
     const trimmedKey = apiKey.trim();
     if (!trimmedKey) {
-      setError("API key cannot be empty. If you want to delete it, click 'Remove Key'.");
+      setError(t("apiKeyEmptyError"));
       return;
     }
 
     if (!trimmedKey.startsWith("nvapi-")) {
-      setError("NVIDIA API keys typically start with 'nvapi-'. Please check your key.");
+      setError(t("apiKeyPrefixError"));
       return;
     }
 
@@ -75,7 +77,7 @@ export default function SettingsModal({ session, onClose }: Props) {
 
       if (error) throw error;
       setHasSavedKey(true);
-      setSuccess("Personal NVIDIA API key saved successfully!");
+      setSuccess(t("apiKeySaveSuccess"));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to save API key.");
     } finally {
@@ -98,7 +100,7 @@ export default function SettingsModal({ session, onClose }: Props) {
       if (error) throw error;
       setApiKey("");
       setHasSavedKey(false);
-      setSuccess("Personal NVIDIA API key removed. Reverted to system-wide default key.");
+      setSuccess(t("apiKeyRemoveSuccess"));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to remove API key.");
     } finally {
@@ -114,7 +116,7 @@ export default function SettingsModal({ session, onClose }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="compare-header">
-          <h2 style={{ fontSize: "1.25rem", fontWeight: 800 }}>API Settings</h2>
+          <h2 style={{ fontSize: "1.25rem", fontWeight: 800 }}>{t("apiSettingsTitle")}</h2>
           <button className="compare-close" onClick={onClose}>✕</button>
         </div>
 
@@ -126,8 +128,7 @@ export default function SettingsModal({ session, onClose }: Props) {
           ) : (
             <form onSubmit={handleSave} className="auth-form" style={{ padding: 0, background: "none", border: "none", boxShadow: "none" }}>
               <p style={{ fontSize: "0.9rem", color: "var(--text-muted)", marginBottom: "16px", lineHeight: "1.5" }}>
-                Configure your personal NVIDIA API key. This key will be saved for all your sessions. 
-                Other users will continue using their own keys or the system default.
+                {t("apiSettingsDesc")}
               </p>
 
               <div style={{ marginBottom: "20px" }}>
@@ -146,11 +147,11 @@ export default function SettingsModal({ session, onClose }: Props) {
                     marginBottom: "12px",
                   }}
                 >
-                  {hasSavedKey ? "🟢 Personal API Key Active" : "🔵 Using System Default Key"}
+                  {hasSavedKey ? t("personalApiKeyActive") : t("usingSystemDefaultKey")}
                 </span>
 
                 <div className="form-group">
-                  <label htmlFor="nvidia-api-key" style={{ fontWeight: 600 }}>NVIDIA API Key</label>
+                  <label htmlFor="nvidia-api-key" style={{ fontWeight: 600 }}>{t("nvidiaApiKeyLabel")}</label>
                   <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
                     <input
                       id="nvidia-api-key"
@@ -218,7 +219,7 @@ export default function SettingsModal({ session, onClose }: Props) {
                   style={{ flex: 1 }}
                   disabled={saving}
                 >
-                  {saving ? "Saving..." : "Save Key"}
+                  {saving ? t("saving") : t("saveKeyBtn")}
                 </button>
                 {hasSavedKey && (
                   <button
@@ -228,7 +229,7 @@ export default function SettingsModal({ session, onClose }: Props) {
                     onClick={handleRemove}
                     disabled={saving}
                   >
-                    Remove Key
+                    {t("removeKeyBtn")}
                   </button>
                 )}
                 <button
@@ -237,7 +238,7 @@ export default function SettingsModal({ session, onClose }: Props) {
                   onClick={onClose}
                   disabled={saving}
                 >
-                  Close
+                  {t("cancel")}
                 </button>
               </div>
             </form>
@@ -247,3 +248,4 @@ export default function SettingsModal({ session, onClose }: Props) {
     </div>
   );
 }
+

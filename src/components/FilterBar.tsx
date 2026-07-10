@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { PIPELINE_STAGES, PipelineStage } from "../lib/supabase";
 import { CandidateFilters } from "../hooks/useCandidates";
+import { useLanguage } from "../context/LanguageContext";
 
 const EDUCATION_OPTIONS = [
   "High School",
@@ -31,6 +32,7 @@ export default function FilterBar({
   onSemanticSearch,
   onClearSemanticSearch,
 }: Props) {
+  const { t } = useLanguage();
   // Debounced search: local state updates immediately, parent state after 250ms
   const [localSearch, setLocalSearch] = useState(filters.searchQuery);
   const [semanticInput, setSemanticInput] = useState(semanticQuery);
@@ -68,6 +70,30 @@ export default function FilterBar({
     return arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item];
   }
 
+  function getTranslatedEdu(edu: string): string {
+    switch (edu) {
+      case "High School": return t("edu_high_school");
+      case "Technical": return t("edu_technical");
+      case "Bachelor's": return t("edu_bachelors");
+      case "Master's": return t("edu_masters");
+      case "Doctorate": return t("edu_doctorate");
+      default: return edu;
+    }
+  }
+
+  function getTranslatedStage(value: string): string {
+    switch (value) {
+      case "new": return t("stage_new");
+      case "reviewed": return t("stage_reviewed");
+      case "phone_screen": return t("stage_phone_screen");
+      case "interview": return t("stage_interview");
+      case "offer": return t("stage_offer");
+      case "hired": return t("stage_hired");
+      case "rejected": return t("stage_rejected");
+      default: return value;
+    }
+  }
+
   const hasFilters =
     filters.searchQuery.trim() !== "" ||
     filters.experienceMin != null ||
@@ -83,12 +109,12 @@ export default function FilterBar({
       {/* AI Semantic Search */}
       {onSemanticSearch && (
         <div className="filter-group filter-group--semantic">
-          <label className="filter-label">AI Semantic Search</label>
+          <label className="filter-label">{t("aiSemanticSearch")}</label>
           <div className="filter-semantic-input-group">
             <input
               type="text"
               className="filter-search"
-              placeholder="e.g., worked with React and has led teams..."
+              placeholder={t("semanticSearchPlaceholder")}
               value={semanticInput}
               onChange={(e) => setSemanticInput(e.target.value)}
               onKeyDown={(e) => {
@@ -102,7 +128,7 @@ export default function FilterBar({
               onClick={() => onSemanticSearch(semanticInput)}
               disabled={isSearchingSemantic || !semanticInput.trim()}
             >
-              {isSearchingSemantic ? "Searching…" : "Search"}
+              {isSearchingSemantic ? t("searching") : t("search")}
             </button>
             {semanticQuery && (
               <button
@@ -112,7 +138,7 @@ export default function FilterBar({
                   onClearSemanticSearch?.();
                 }}
               >
-                Clear
+                {t("clear")}
               </button>
             )}
           </div>
@@ -125,7 +151,7 @@ export default function FilterBar({
         <input
           type="text"
           className="filter-search"
-          placeholder="Search name, email, skills…"
+          placeholder={t("searchGeneralPlaceholder")}
           value={localSearch}
           onChange={(e) => setLocalSearch(e.target.value)}
         />
@@ -133,12 +159,12 @@ export default function FilterBar({
 
       {/* Experience */}
       <div className="filter-group">
-        <label className="filter-label">Experience (yrs)</label>
+        <label className="filter-label">{t("experienceYrs")}</label>
         <div className="filter-range">
           <input
             type="number"
             className="filter-input-sm"
-            placeholder="Min"
+            placeholder={t("minPlaceholder")}
             min={0}
             value={filters.experienceMin ?? ""}
             onChange={(e) =>
@@ -149,7 +175,7 @@ export default function FilterBar({
           <input
             type="number"
             className="filter-input-sm"
-            placeholder="Max"
+            placeholder={t("maxPlaceholder")}
             min={0}
             value={filters.experienceMax ?? ""}
             onChange={(e) =>
@@ -161,7 +187,7 @@ export default function FilterBar({
 
       {/* Education */}
       <div className="filter-group">
-        <label className="filter-label">Education</label>
+        <label className="filter-label">{t("educationLabel")}</label>
         <div className="filter-chips">
           {EDUCATION_OPTIONS.map((edu) => (
             <button
@@ -169,7 +195,7 @@ export default function FilterBar({
               className={`filter-chip ${filters.educationLevels.includes(edu) ? "filter-chip--active" : ""}`}
               onClick={() => update({ educationLevels: toggleArrayItem(filters.educationLevels, edu) })}
             >
-              {edu}
+              {getTranslatedEdu(edu)}
             </button>
           ))}
         </div>
@@ -177,7 +203,7 @@ export default function FilterBar({
 
       {/* Stage */}
       <div className="filter-group">
-        <label className="filter-label">Stage</label>
+        <label className="filter-label">{t("stageLabel")}</label>
         <div className="filter-chips">
           {PIPELINE_STAGES.map((s) => (
             <button
@@ -190,7 +216,7 @@ export default function FilterBar({
               }
               onClick={() => update({ stages: toggleArrayItem(filters.stages, s.value as PipelineStage) })}
             >
-              {s.label}
+              {getTranslatedStage(s.value)}
             </button>
           ))}
         </div>
@@ -199,12 +225,12 @@ export default function FilterBar({
       {/* Score */}
       {showScoreFilter && (
         <div className="filter-group">
-          <label className="filter-label">Score</label>
+          <label className="filter-label">{t("scoreLabel")}</label>
           <div className="filter-range">
             <input
               type="number"
               className="filter-input-sm"
-              placeholder="Min"
+              placeholder={t("minPlaceholder")}
               min={0}
               max={100}
               value={filters.scoreMin ?? ""}
@@ -216,7 +242,7 @@ export default function FilterBar({
             <input
               type="number"
               className="filter-input-sm"
-              placeholder="Max"
+              placeholder={t("maxPlaceholder")}
               min={0}
               max={100}
               value={filters.scoreMax ?? ""}
@@ -246,9 +272,10 @@ export default function FilterBar({
             });
           }}
         >
-          ✕ Clear filters
+          {t("clearFilters")}
         </button>
       )}
     </div>
   );
 }
+

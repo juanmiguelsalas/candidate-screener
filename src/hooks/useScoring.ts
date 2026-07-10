@@ -1,12 +1,14 @@
 import { useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, JobProfileRow } from "../lib/supabase";
+import { useLanguage } from "../context/LanguageContext";
 
 const MAX_CANDIDATES_PER_RUN = 200;
 
 export function useScoring(session: Session | null, jobOpening: JobProfileRow | null, onScored?: () => void) {
   const [isScoring, setIsScoring] = useState(false);
   const [scoringError, setScoringError] = useState<string | null>(null);
+  const { t, language } = useLanguage();
 
   async function runPool<T>(tasks: Array<() => Promise<T>>, concurrency: number): Promise<PromiseSettledResult<T>[]> {
     const results: PromiseSettledResult<T>[] = [];
@@ -58,14 +60,14 @@ export function useScoring(session: Session | null, jobOpening: JobProfileRow | 
     }
 
     if (candidatesToScore.length > MAX_CANDIDATES_PER_RUN) {
-      setScoringError(`Too many candidates to score (${candidatesToScore.length}). Maximum ${MAX_CANDIDATES_PER_RUN} per scoring run.`);
+      setScoringError(t("tooManyCandidatesError", { max: MAX_CANDIDATES_PER_RUN }));
       setIsScoring(false);
       return;
     }
 
     const tasks = candidatesToScore.map((doc) => () =>
       supabase.functions.invoke("score-candidate", {
-        body: { candidate_id: doc.id, job_profile_id: jobOpening.id, force },
+        body: { candidate_id: doc.id, job_profile_id: jobOpening.id, force, lang: language },
       })
     );
 
@@ -81,7 +83,7 @@ export function useScoring(session: Session | null, jobOpening: JobProfileRow | 
 
     setIsScoring(false);
     if (failedNames.length > 0) {
-      setScoringError(`${failedNames.length} candidate(s) could not be scored: ${failedNames.join(", ")}.`);
+      setScoringError(`${failedNames.length} ${t("scoreErrorText")} ${failedNames.join(", ")}.`);
     }
     onScored?.();
   }
@@ -92,3 +94,4 @@ export function useScoring(session: Session | null, jobOpening: JobProfileRow | 
     handleCalculateScores,
   };
 }
+

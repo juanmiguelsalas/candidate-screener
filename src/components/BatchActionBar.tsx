@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { PipelineStage, PIPELINE_STAGES } from "../lib/supabase";
+import { useLanguage } from "../context/LanguageContext";
 
 interface Props {
   count: number;
@@ -24,13 +25,27 @@ export default function BatchActionBar({
 }: Props) {
   const [showStageMenu, setShowStageMenu] = useState(false);
   const [showScoreMenu, setShowScoreMenu] = useState(false);
+  const { t } = useLanguage();
 
   if (count === 0) return null;
+
+  function getTranslatedStage(value: string): string {
+    switch (value) {
+      case "new": return t("stage_new");
+      case "reviewed": return t("stage_reviewed");
+      case "phone_screen": return t("stage_phone_screen");
+      case "interview": return t("stage_interview");
+      case "offer": return t("stage_offer");
+      case "hired": return t("stage_hired");
+      case "rejected": return t("stage_rejected");
+      default: return value;
+    }
+  }
 
   return (
     <div className="batch-bar">
       <span className="batch-bar-count">
-        {count} selected
+        {t("selectedCount", { count })}
       </span>
 
       <span className="batch-bar-divider" />
@@ -42,7 +57,7 @@ export default function BatchActionBar({
             className="btn btn-ghost btn-sm"
             onClick={() => setShowStageMenu((v) => !v)}
           >
-            Stage →
+            {t("stageAction")}
           </button>
           {showStageMenu && (
             <div
@@ -86,7 +101,7 @@ export default function BatchActionBar({
                       marginRight: 8,
                     }}
                   />
-                  {s.label}
+                  {getTranslatedStage(s.value)}
                 </button>
               ))}
             </div>
@@ -100,7 +115,7 @@ export default function BatchActionBar({
               className="btn btn-accent btn-sm"
               onClick={() => setShowScoreMenu((v) => !v)}
             >
-              ✨ Score →
+              {t("scoreAction")}
             </button>
             {showScoreMenu && (
               <div
@@ -132,7 +147,7 @@ export default function BatchActionBar({
                     setShowScoreMenu(false);
                   }}
                 >
-                  Score (unscored only)
+                  {t("scoreUnscoredOnly")}
                 </button>
                 <button
                   className="btn btn-ghost btn-sm"
@@ -148,7 +163,7 @@ export default function BatchActionBar({
                     setShowScoreMenu(false);
                   }}
                 >
-                  Force re-score
+                  {t("forceReScore")}
                 </button>
               </div>
             )}
@@ -156,17 +171,17 @@ export default function BatchActionBar({
         )}
 
         <button className="btn btn-ghost btn-sm" onClick={onToggleStar}>
-          ★ Toggle star
+          {t("toggleStarAction")}
         </button>
 
         {onCompare && count >= 2 && count <= 4 && (
           <button className="btn btn-accent btn-sm" onClick={onCompare}>
-            📊 Compare
+            {t("compareAction")}
           </button>
         )}
 
         <button className="btn btn-ghost btn-sm" onClick={onExportCsv}>
-          ⬇ Export
+          {t("exportAction")}
         </button>
 
         <button
@@ -174,13 +189,14 @@ export default function BatchActionBar({
           onClick={onDelete}
           style={{ color: "var(--danger)" }}
         >
-          🗑 Delete
+          {t("deleteAction")}
         </button>
       </div>
 
-      <button className="batch-bar-close" onClick={onClear} title="Clear selection">
+      <button className="batch-bar-close" onClick={onClear} title={t("clearSelection")}>
         ✕
       </button>
     </div>
   );
 }
+

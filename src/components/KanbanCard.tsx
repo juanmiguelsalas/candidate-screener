@@ -2,6 +2,7 @@ import { useDraggable } from "@dnd-kit/core";
 import { DocumentRow, CandidateScoreRow } from "../lib/supabase";
 import { anonymizeName } from "../lib/anonymize";
 import ScoreRing from "./ScoreRing";
+import { useLanguage } from "../context/LanguageContext";
 
 interface Props {
   candidate: DocumentRow;
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function KanbanCard({ candidate, score, onClick, blindScreening = false }: Props) {
+  const { t } = useLanguage();
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: candidate.id,
     data: { candidate },
@@ -27,6 +29,17 @@ export default function KanbanCard({ candidate, score, onClick, blindScreening =
   const campos = candidate.campos;
   const skills = campos?.skills ?? [];
 
+  function getTranslatedEdu(edu: string): string {
+    switch (edu) {
+      case "High School": return t("edu_high_school");
+      case "Technical": return t("edu_technical");
+      case "Bachelor's": return t("edu_bachelors");
+      case "Master's": return t("edu_masters");
+      case "Doctorate": return t("edu_doctorate");
+      default: return edu;
+    }
+  }
+
   return (
     <div
       ref={setNodeRef}
@@ -41,17 +54,21 @@ export default function KanbanCard({ candidate, score, onClick, blindScreening =
             {blindScreening ? anonymizeName(candidate.id) : (campos?.fullName || candidate.file_name)}
           </span>
           {candidate.selected && (
-            <span className="kanban-card-star" title="Selected">★</span>
+            <span className="kanban-card-star" title={t("toggleStarAction")}>★</span>
           )}
         </div>
 
         {(campos?.yearsExperience != null || campos?.educationLevel) && (
           <div className="kanban-card-meta">
             {campos?.yearsExperience != null && (
-              <span>{campos.yearsExperience} yrs</span>
+              <span>
+                {campos.yearsExperience === 0
+                  ? t("noExperience")
+                  : `${campos.yearsExperience} ${campos.yearsExperience === 1 ? t("yearSuffix") : t("yearsSuffix")}`}
+              </span>
             )}
             {campos?.educationLevel && (
-              <span>{campos.educationLevel}</span>
+              <span>{getTranslatedEdu(campos.educationLevel)}</span>
             )}
           </div>
         )}
@@ -74,12 +91,13 @@ export default function KanbanCard({ candidate, score, onClick, blindScreening =
         )}
 
         {candidate.status === "processing" && (
-          <p className="kanban-card-processing">Analyzing…</p>
+          <p className="kanban-card-processing">{t("analyzingResume")}</p>
         )}
         {candidate.status === "error" && (
-          <p className="kanban-card-error">Error</p>
+          <p className="kanban-card-error">{t("errorProcessing")}</p>
         )}
       </div>
     </div>
   );
 }
+

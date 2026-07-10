@@ -7,6 +7,7 @@ import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizePassport, anony
 import CandidateDetailModal from "./CandidateDetailModal";
 import BatchActionBar from "./BatchActionBar";
 import ScoreRing from "./ScoreRing";
+import { useLanguage } from "../context/LanguageContext";
 
 interface Props {
   candidates: UseCandidatesReturn;
@@ -46,21 +47,22 @@ export default function CandidateCards({
 }: Props) {
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
   const [detailInitialShowResume, setDetailInitialShowResume] = useState(false);
+  const { t } = useLanguage();
 
   const hasBatchSelection = batch.checkedIds.size > 0;
 
-  if (loading) return <p className="empty-state">Loading candidates…</p>;
+  if (loading) return <p className="empty-state">{t("loadingCandidates")}</p>;
   if (sortedCandidates.length === 0) {
     return (
       <div className="empty-state">
         <span className="empty-state-icon">{selectedOnly ? "⭐" : "📄"}</span>
         <span className="empty-state-title">
-          {selectedOnly ? "No candidates selected yet" : "No resumes uploaded yet"}
+          {selectedOnly ? t("noCandidatesSelected") : t("noResumesUploaded")}
         </span>
         <span className="empty-state-sub">
           {selectedOnly
-            ? "Star candidates from the main view to see them here."
-            : "Drop your first PDF in the upload area to get started."}
+            ? t("starCandidatesTip")
+            : t("dropPdfsTip")}
         </span>
       </div>
     );
@@ -69,6 +71,30 @@ export default function CandidateCards({
   const candidateIds = sortedCandidates.map((c) => c.id);
   const allChecked = batch.isAllChecked(candidateIds);
   const someChecked = batch.isSomeChecked(candidateIds);
+
+  function getTranslatedEdu(edu: string): string {
+    switch (edu) {
+      case "High School": return t("edu_high_school");
+      case "Technical": return t("edu_technical");
+      case "Bachelor's": return t("edu_bachelors");
+      case "Master's": return t("edu_masters");
+      case "Doctorate": return t("edu_doctorate");
+      default: return edu;
+    }
+  }
+
+  function getTranslatedStage(value: string): string {
+    switch (value) {
+      case "new": return t("stage_new");
+      case "reviewed": return t("stage_reviewed");
+      case "phone_screen": return t("stage_phone_screen");
+      case "interview": return t("stage_interview");
+      case "offer": return t("stage_offer");
+      case "hired": return t("stage_hired");
+      case "rejected": return t("stage_rejected");
+      default: return value;
+    }
+  }
 
   function handleBatchStageChange(stage: PipelineStage) {
     batch.checkedIds.forEach((id) => updateStage(id, stage));
@@ -88,7 +114,7 @@ export default function CandidateCards({
 
   function handleBatchDelete() {
     const candidates = sortedCandidates.filter((c) => batch.checkedIds.has(c.id));
-    if (!confirm(`Delete ${candidates.length} candidate(s)? This cannot be undone.`)) return;
+    if (!confirm(t("deleteCandidatesConfirm", { count: candidates.length }))) return;
     candidates.forEach((c) => remove(c, true));
     batch.clearAll();
   }
@@ -107,13 +133,13 @@ export default function CandidateCards({
           type="button"
           className={`btn btn-ghost btn-sm select-all-btn ${allChecked ? "select-all-btn--checked" : someChecked ? "select-all-btn--indeterminate" : ""}`}
           onClick={() => batch.toggleAll(candidateIds)}
-          title={allChecked ? "Deselect all candidates" : "Select all candidates"}
+          title={allChecked ? t("deselectTooltip") : t("selectTooltip")}
           aria-label={allChecked ? "Deselect all candidates" : "Select all candidates"}
         >
           <span className="select-all-icon-box">
             {allChecked ? "✓" : someChecked ? "–" : ""}
           </span>
-          <span>{allChecked ? "Deselect All" : "Select All"} ({candidateIds.length})</span>
+          <span>{allChecked ? t("deselectTooltip") : t("selectTooltip")} ({candidateIds.length})</span>
         </button>
       </div>
 
@@ -135,7 +161,7 @@ export default function CandidateCards({
               <button
                 className={`card-checkbox ${isChecked ? "card-checkbox--checked" : ""} ${hasBatchSelection ? "card-checkbox--visible" : ""}`}
                 onClick={(e) => { e.stopPropagation(); batch.toggleOne(c.id); }}
-                title={isChecked ? "Deselect" : "Select for batch action"}
+                title={isChecked ? t("deselectTooltip") : t("selectTooltip")}
                 aria-label={isChecked ? "Deselect candidate" : "Select candidate for batch action"}
               >
                 {isChecked ? "✓" : ""}
@@ -145,7 +171,7 @@ export default function CandidateCards({
                 id={`star-${c.id}`}
                 className="card-star"
                 onClick={() => toggleSelection(c)}
-                title={c.selected ? "Remove from selected" : "Select"}
+                title={c.selected ? t("deselectTooltip") : t("selectTooltip")}
                 aria-label={c.selected ? "Remove from selected" : "Add to selected"}
               >
                 {c.selected ? "★" : "☆"}
@@ -200,7 +226,7 @@ export default function CandidateCards({
                     background: `${stageMeta.color}18`,
                   }}
                 >
-                  {stageMeta.label}
+                  {getTranslatedStage(c.stage)}
                 </span>
 
                 {semanticResults?.[c.id] && (
@@ -212,7 +238,7 @@ export default function CandidateCards({
 
                 <div className="card-contact-group">
                   {!blindScreening && c.campos?.age != null && (
-                    <p className="card-contact">{c.campos.age} yrs</p>
+                    <p className="card-contact">{c.campos.age} {t("yearsSuffix")}</p>
                   )}
                   {c.campos?.email && (
                     <p className="card-contact">✉ {blindScreening ? anonymizeEmail() : c.campos.email}</p>
@@ -227,10 +253,14 @@ export default function CandidateCards({
 
                 <div className="card-meta">
                   {c.campos?.yearsExperience != null && (
-                    <span>{c.campos.yearsExperience} yrs exp.</span>
+                    <span>
+                      {c.campos.yearsExperience === 0
+                        ? t("noExperience")
+                        : `${c.campos.yearsExperience} ${c.campos.yearsExperience === 1 ? t("yearSuffix") : t("yearsSuffix")}`}
+                    </span>
                   )}
                   {c.campos?.educationLevel && (
-                    <span>{c.campos.educationLevel}</span>
+                    <span>{getTranslatedEdu(c.campos.educationLevel)}</span>
                   )}
                 </div>
 
@@ -264,11 +294,11 @@ export default function CandidateCards({
                 )}
 
                 {c.status === "processing" && (
-                  <p className="card-procesando">Analyzing resume with AI…</p>
+                  <p className="card-procesando">{t("analyzingResume")}</p>
                 )}
                 {c.status === "error" && (
                   <p className="card-error" title={c.error_message ?? ""}>
-                    Error analyzing resume
+                    {t("errorProcessing")}
                   </p>
                 )}
 
@@ -283,10 +313,10 @@ export default function CandidateCards({
                       setDetailInitialShowResume(true);
                     }}
                   >
-                    View full resume →
+                    {t("viewResumeBtn")} →
                   </a>
                   {noteCount > 0 && (
-                    <span className="card-note-count" title={`${noteCount} note(s)`}>
+                    <span className="card-note-count" title={t("notesTooltip", { count: noteCount })}>
                       📝 {noteCount}
                     </span>
                   )}
@@ -334,3 +364,4 @@ export default function CandidateCards({
     </>
   );
 }
+

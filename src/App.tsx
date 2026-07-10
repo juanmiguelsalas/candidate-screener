@@ -18,6 +18,7 @@ import CompareModal from "./components/CompareModal";
 import UserManagementModal from "./components/UserManagementModal";
 import SettingsModal from "./components/SettingsModal";
 import CookieBanner from "./components/CookieBanner";
+import { useLanguage } from "./context/LanguageContext";
 
 type View = "cards" | "table" | "kanban";
 
@@ -47,6 +48,7 @@ function isMobileViewport() {
 }
 
 export default function App() {
+  const { t, language, setLanguage } = useLanguage();
   // ── Auth ──
   const auth = useAuth();
   const { session, authLoading, handleLogout, userRole } = auth;
@@ -191,9 +193,9 @@ export default function App() {
   // ── Page title ──
   useEffect(() => {
     document.title = jobOpening
-      ? `${jobOpening.titulo} — Candidate Screener`
-      : "Candidate Screener — AI-Powered Recruitment";
-  }, [jobOpening]);
+      ? `${jobOpening.titulo} — ${t("appName")}`
+      : `${t("appName")} — AI-Powered Recruitment`;
+  }, [jobOpening, t]);
 
   /** Close the sidebar if on mobile */
   function closeSidebarOnMobile() {
@@ -245,23 +247,32 @@ export default function App() {
             </span>
           </button>
           <span className="header-icon"><LogoIcon size={28} /></span>
-          <span className="header-title">Candidate Screener</span>
+          <span className="header-title">{t("appName")}</span>
         </div>
         <div className="header-actions">
           <div className="header-user-badge">
             <span className="header-avatar">{session.user.email?.charAt(0) ?? '?'}</span>
             <span className="header-user">{session.user.email}</span>
           </div>
+          <button 
+            id="lang-toggle-btn" 
+            className="btn btn-ghost" 
+            onClick={() => setLanguage(language === "en" ? "it" : "en")}
+            title={language === "en" ? "Passa in Italiano" : "Switch to English"}
+            style={{ fontWeight: "600", fontSize: "0.85rem" }}
+          >
+            {language === "en" ? "🇮🇹 IT" : "🇬🇧 EN"}
+          </button>
           {userRole === "admin" && (
-            <button id="manage-users-btn-header" className="btn btn-ghost" onClick={() => setShowUserModal(true)} title="Manage Users">
-              👥 <span className="header-btn-text">Users</span>
+            <button id="manage-users-btn-header" className="btn btn-ghost" onClick={() => setShowUserModal(true)} title={t("manageUsers")}>
+              👥 <span className="header-btn-text">{t("usersBtnText")}</span>
             </button>
           )}
-          <button id="settings-btn" className="btn btn-ghost" onClick={() => setShowSettingsModal(true)} title="API Settings">
-            ⚙️ <span className="header-btn-text">Settings</span>
+          <button id="settings-btn" className="btn btn-ghost" onClick={() => setShowSettingsModal(true)} title={t("settingsTitle")}>
+            ⚙️ <span className="header-btn-text">{t("settingsBtnText")}</span>
           </button>
-          <button id="logout-btn" className="btn btn-ghost" onClick={onLogout} title="Sign Out">
-            🚪 <span className="header-btn-text">Sign Out</span>
+          <button id="logout-btn" className="btn btn-ghost" onClick={onLogout} title={t("signOutBtnText")}>
+            🚪 <span className="header-btn-text">{t("signOutBtnText")}</span>
           </button>
         </div>
       </header>
@@ -290,27 +301,27 @@ export default function App() {
                 <div className="view-toggle" role="group" aria-label="View">
                   <button id="view-cards"
                     className={`toggle-btn ${view === 'cards' ? 'toggle-btn--active' : ''}`}
-                    onClick={() => setView('cards')}>Cards</button>
+                    onClick={() => setView('cards')}>{t("cards")}</button>
                   <button id="view-table"
                     className={`toggle-btn ${view === 'table' ? 'toggle-btn--active' : ''}`}
-                    onClick={() => setView('table')}>Table</button>
+                    onClick={() => setView('table')}>{t("table")}</button>
                   <button id="view-kanban"
                     className={`toggle-btn ${view === 'kanban' ? 'toggle-btn--active' : ''}`}
-                    onClick={() => setView('kanban')}>Kanban</button>
+                    onClick={() => setView('kanban')}>{t("kanban")}</button>
                 </div>
 
                 <button id="selected-only-btn"
                   className={`btn ${selectedOnly ? "btn-accent" : "btn-ghost"}`}
                   onClick={() => setSelectedOnly((v) => !v)}>
-                  {selectedOnly ? "★ Selected only" : "☆ All candidates"}
+                  {selectedOnly ? t("selectedOnly") : t("allCandidates")}
                 </button>
 
                 <button
                   className={`btn ${showFilters ? "btn-accent" : "btn-ghost"}`}
                   onClick={() => setShowFilters((v) => !v)}
-                  title="Toggle filters"
+                  title={t("filtersBtn")}
                 >
-                  {showFilters ? "▼ Filters" : "▶ Filters"}
+                  {showFilters ? `▼ ${t("filtersBtn")}` : `▶ ${t("filtersBtn")}`}
                 </button>
 
                 <button
@@ -319,7 +330,7 @@ export default function App() {
                   onClick={toggleBlindScreening}
                   title="Toggle blind recruitment mode (hides names and personal details)"
                 >
-                  {blindScreening ? "👁 Blind On" : "👁 Blind Off"}
+                  {blindScreening ? t("blindOn") : t("blindOff")}
                 </button>
 
                 <button
@@ -329,11 +340,11 @@ export default function App() {
                   disabled={exportingCsv}
                   title="Download CSV of current candidates"
                 >
-                  {exportingCsv ? "Exporting…" : "⬇ Export CSV"}
+                  {exportingCsv ? t("exporting") : t("exportCsv")}
                 </button>
 
                 <div className="sort-control">
-                  <span className="sort-label">Sort by:</span>
+                  <span className="sort-label">{t("sortBy")}</span>
                   <select
                     id="sort-field-select"
                     className="sort-select"
@@ -342,14 +353,14 @@ export default function App() {
                     title="Choose sorting criteria"
                     aria-label="Choose sorting criteria"
                   >
-                    <option value="date">Upload Date</option>
-                    {jobOpening && <option value="score">AI Fit Score</option>}
-                    <option value="name">Alphabetical (Name)</option>
-                    <option value="experience">Experience</option>
-                    <option value="education">Education</option>
-                    <option value="stage">Pipeline Stage</option>
-                    <option value="updated">Recently Modified</option>
-                    <option value="notes">Comments Count</option>
+                    <option value="date">{t("uploadDate")}</option>
+                    {jobOpening && <option value="score">{t("aiFitScore")}</option>}
+                    <option value="name">{t("alphabeticalName")}</option>
+                    <option value="experience">{t("experience")}</option>
+                    <option value="education">{t("education")}</option>
+                    <option value="stage">{t("pipelineStage")}</option>
+                    <option value="updated">{t("recentlyModified")}</option>
+                    <option value="notes">{t("commentsCount")}</option>
                   </select>
                   <button
                     id="sort-dir-btn"
@@ -365,12 +376,12 @@ export default function App() {
                 <div className="score-action">
                   <button id="calculate-scores-btn" className="btn btn-primary"
                     onClick={() => scoring.handleCalculateScores(false)} disabled={scoring.isScoring}>
-                    {scoring.isScoring ? "Scoring…" : `Score for: ${jobOpening.titulo}`}
+                    {scoring.isScoring ? t("scoringProgress") : `${t("scoreFor")} ${jobOpening.titulo}`}
                   </button>
                   <button id="rescore-btn" className="btn btn-outline"
                     onClick={() => scoring.handleCalculateScores(true)} disabled={scoring.isScoring}
                     title="Force re-score all candidates against current requirements">
-                    {scoring.isScoring ? "Re-scoring…" : "↻ Re-score all"}
+                    {scoring.isScoring ? t("reScoringProgress") : t("reScoreAll")}
                   </button>
                   {scoring.scoringError && <p className="score-error">{scoring.scoringError}</p>}
                 </div>
@@ -445,9 +456,9 @@ export default function App() {
           ) : (
             <div className="empty-state" style={{ marginTop: "4rem" }}>
               <span className="empty-state-icon">💼</span>
-              <span className="empty-state-title">No Job Opening Selected</span>
+              <span className="empty-state-title">{t("noJobSelectedTitle")}</span>
               <span className="empty-state-sub">
-                Select a job opening from the sidebar or create a new one to start managing applicants.
+                {t("noJobSelectedSub")}
               </span>
             </div>
           )}

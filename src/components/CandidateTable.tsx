@@ -7,6 +7,7 @@ import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizePassport } from
 import CandidateDetailModal from "./CandidateDetailModal";
 import BatchActionBar from "./BatchActionBar";
 import ScoreRing from "./ScoreRing";
+import { useLanguage } from "../context/LanguageContext";
 
 interface Props {
   candidates: UseCandidatesReturn;
@@ -52,19 +53,20 @@ export default function CandidateTable({
 }: Props) {
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
   const [detailInitialShowResume, setDetailInitialShowResume] = useState(false);
+  const { t } = useLanguage();
 
-  if (loading) return <p className="empty-state">Loading candidates…</p>;
+  if (loading) return <p className="empty-state">{t("loadingCandidates")}</p>;
   if (sortedCandidates.length === 0) {
     return (
       <div className="empty-state">
         <span className="empty-state-icon">{selectedOnly ? "⭐" : "📄"}</span>
         <span className="empty-state-title">
-          {selectedOnly ? "No candidates selected yet" : "No resumes uploaded yet"}
+          {selectedOnly ? t("noCandidatesSelected") : t("noResumesUploaded")}
         </span>
         <span className="empty-state-sub">
           {selectedOnly
-            ? "Star candidates from the main view to see them here."
-            : "Drop your first PDF in the upload area to get started."}
+            ? t("starCandidatesTip")
+            : t("dropPdfsTip")}
         </span>
       </div>
     );
@@ -74,7 +76,29 @@ export default function CandidateTable({
   const allChecked = batch.isAllChecked(candidateIds);
   const someChecked = batch.isSomeChecked(candidateIds);
 
+  function getTranslatedEdu(edu: string): string {
+    switch (edu) {
+      case "High School": return t("edu_high_school");
+      case "Technical": return t("edu_technical");
+      case "Bachelor's": return t("edu_bachelors");
+      case "Master's": return t("edu_masters");
+      case "Doctorate": return t("edu_doctorate");
+      default: return edu;
+    }
+  }
 
+  function getTranslatedStage(value: string): string {
+    switch (value) {
+      case "new": return t("stage_new");
+      case "reviewed": return t("stage_reviewed");
+      case "phone_screen": return t("stage_phone_screen");
+      case "interview": return t("stage_interview");
+      case "offer": return t("stage_offer");
+      case "hired": return t("stage_hired");
+      case "rejected": return t("stage_rejected");
+      default: return value;
+    }
+  }
 
   function handleBatchStageChange(stage: PipelineStage) {
     batch.checkedIds.forEach((id) => updateStage(id, stage));
@@ -94,7 +118,7 @@ export default function CandidateTable({
 
   function handleBatchDelete() {
     const candidates = sortedCandidates.filter((c) => batch.checkedIds.has(c.id));
-    if (!confirm(`Delete ${candidates.length} candidate(s)? This cannot be undone.`)) return;
+    if (!confirm(t("deleteCandidatesConfirm", { count: candidates.length }))) return;
     candidates.forEach((c) => remove(c, true));
     batch.clearAll();
   }
@@ -112,7 +136,7 @@ export default function CandidateTable({
       <th
         className="th-sortable"
         onClick={() => onSort?.(field)}
-        title={`Sort by ${field}`}
+        title={`${t("sortBy")} ${field}`}
       >
         {children}
         {active && (
@@ -139,15 +163,15 @@ export default function CandidateTable({
                 />
               </th>
               <th className="col-num">#</th>
-              <SortHeader field="name">Candidate</SortHeader>
-              <th className="col-contact">Contact</th>
-              <SortHeader field="experience">Exp.</SortHeader>
-              <th className="col-edu">Education</th>
-              <th>Skills</th>
-              <SortHeader field="stage">Stage</SortHeader>
-              {jobOpening && <SortHeader field="score">Score</SortHeader>}
-              <th>Status</th>
-              <th>Notes</th>
+              <SortHeader field="name">{t("colCandidate")}</SortHeader>
+              <th className="col-contact">{t("contactHeader")}</th>
+              <SortHeader field="experience">{t("colExperience")}</SortHeader>
+              <th className="col-edu">{t("colEducation")}</th>
+              <th>{t("colSkills")}</th>
+              <SortHeader field="stage">{t("colStage")}</SortHeader>
+              {jobOpening && <SortHeader field="score">{t("colFitScore")}</SortHeader>}
+              <th>{t("colStatus")}</th>
+              <th>{t("notesHeader")}</th>
               <th title="Select">★</th>
               <th></th>
             </tr>
@@ -195,10 +219,12 @@ export default function CandidateTable({
                   </td>
                   <td className="col-exp">
                     {c.campos?.yearsExperience != null
-                      ? `${c.campos.yearsExperience} yrs`
+                      ? c.campos.yearsExperience === 0
+                        ? t("noExperience")
+                        : `${c.campos.yearsExperience} ${c.campos.yearsExperience === 1 ? t("yearSuffix") : t("yearsSuffix")}`
                       : "—"}
                   </td>
-                  <td className="col-edu">{c.campos?.educationLevel || "—"}</td>
+                  <td className="col-edu">{c.campos?.educationLevel ? getTranslatedEdu(c.campos.educationLevel) : "—"}</td>
                   <td className="col-skills">
                     <div className="habilidades-tags">
                       {skills.slice(0, 3).map((h, idx) => (
@@ -221,7 +247,7 @@ export default function CandidateTable({
                     >
                       {PIPELINE_STAGES.map((s) => (
                         <option key={s.value} value={s.value}>
-                          {s.label}
+                          {getTranslatedStage(s.value)}
                         </option>
                       ))}
                     </select>
@@ -246,7 +272,7 @@ export default function CandidateTable({
                     <button
                       className="notes-count-btn"
                       onClick={() => setDetailCandidate(c)}
-                      title={`${noteCount} note(s) — click to view`}
+                      title={t("notesTooltip", { count: noteCount })}
                       aria-label={`${noteCount} notes for ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
                     >
                       📝 {noteCount}
@@ -257,7 +283,7 @@ export default function CandidateTable({
                       id={`star-table-${c.id}`}
                       className="estrella-btn"
                       onClick={() => toggleSelection(c)}
-                      title={c.selected ? "Deselect" : "Select"}
+                      title={c.selected ? t("deselectTooltip") : t("selectTooltip")}
                       aria-label={c.selected ? "Remove from selected" : "Add to selected"}
                     >
                       {c.selected ? "★" : "☆"}
@@ -270,15 +296,15 @@ export default function CandidateTable({
                         setDetailCandidate(c);
                         setDetailInitialShowResume(true);
                       }}
-                      title="View resume"
+                      title={t("viewResumeBtn")}
                       aria-label={`View resume of ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
                     >
-                      View resume
+                      {t("viewResumeBtn")}
                     </button>
                     <button
                       className="tabla-btn-del"
                       onClick={() => remove(c)}
-                      title="Delete candidate"
+                      title={t("deleteCandidateTooltip")}
                       aria-label={`Delete ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
                     >
                       ✕
@@ -288,6 +314,7 @@ export default function CandidateTable({
               );
             })}
           </tbody>
+
         </table>
       </div>
 

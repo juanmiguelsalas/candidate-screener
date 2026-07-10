@@ -11,6 +11,7 @@ import {
 import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizePassport, anonymizeAvatar } from "../lib/anonymize";
 import PdfViewerModal from "./PdfViewerModal";
 import ScoreRing from "./ScoreRing";
+import { useLanguage } from "../context/LanguageContext";
 
 interface Props {
   candidate: DocumentRow;
@@ -43,6 +44,7 @@ export default function CandidateDetailModal({
   initialShowResume = false,
   onUpdateHumanOverride,
 }: Props) {
+  const { t, language } = useLanguage();
   const [noteText, setNoteText] = useState("");
   const [addingNote, setAddingNote] = useState(false);
 
@@ -59,12 +61,36 @@ export default function CandidateDetailModal({
     setOverrideNotes(score?.reviewer_notes ?? "");
   }, [score]);
 
+  function getTranslatedEdu(edu: string): string {
+    switch (edu) {
+      case "High School": return t("edu_high_school");
+      case "Technical": return t("edu_technical");
+      case "Bachelor's": return t("edu_bachelors");
+      case "Master's": return t("edu_masters");
+      case "Doctorate": return t("edu_doctorate");
+      default: return edu;
+    }
+  }
+
+  function getTranslatedStage(value: string): string {
+    switch (value) {
+      case "new": return t("stage_new");
+      case "reviewed": return t("stage_reviewed");
+      case "phone_screen": return t("stage_phone_screen");
+      case "interview": return t("stage_interview");
+      case "offer": return t("stage_offer");
+      case "hired": return t("stage_hired");
+      case "rejected": return t("stage_rejected");
+      default: return value;
+    }
+  }
+
   async function handleSaveOverride() {
     if (!onUpdateHumanOverride) return;
     setSavingOverride(true);
     const scoreVal = useOverride && overrideScore.trim() !== "" ? parseInt(overrideScore, 10) : null;
     if (useOverride && (scoreVal == null || isNaN(scoreVal) || scoreVal < 0 || scoreVal > 100)) {
-      alert("Please enter a valid override score between 0 and 100.");
+      alert(t("invalidOverrideScore"));
       setSavingOverride(false);
       return;
     }
@@ -72,7 +98,7 @@ export default function CandidateDetailModal({
       await onUpdateHumanOverride(candidate.id, isReviewed, scoreVal, overrideNotes.trim() || null);
     } catch (err) {
       console.error(err);
-      alert("Failed to save human review settings.");
+      alert(t("overrideSaveError"));
     } finally {
       setSavingOverride(false);
     }
@@ -146,7 +172,7 @@ export default function CandidateDetailModal({
   return (
     <div className="detail-overlay" onClick={onClose}>
       <div className={`detail-modal ${showResumeSplit ? "detail-modal--resume-only" : ""}`} onClick={(e) => e.stopPropagation()}>
-        <button className="detail-close" onClick={onClose} title="Close">
+        <button className="detail-close" onClick={onClose} title={t("closeBtn")}>
           ✕
         </button>
 
@@ -170,14 +196,18 @@ export default function CandidateDetailModal({
                     {campos?.email && <span>✉ {blindScreening ? anonymizeEmail() : campos.email}</span>}
                     {campos?.phone && <span>☎ {blindScreening ? anonymizePhone() : campos.phone}</span>}
                     {campos?.passport && <span>🪪 {blindScreening ? anonymizePassport() : campos.passport}</span>}
-                    {!blindScreening && campos?.age != null && <span>{campos.age} yrs old</span>}
+                    {!blindScreening && campos?.age != null && <span>{campos.age} {t("yearsSuffix")}</span>}
                   </div>
                   <div className="detail-meta-row">
                     {campos?.yearsExperience != null && (
-                      <span className="detail-meta-chip">{campos.yearsExperience} yrs experience</span>
+                      <span className="detail-meta-chip">
+                        {campos.yearsExperience === 0
+                          ? t("noExperience")
+                          : `${campos.yearsExperience} ${campos.yearsExperience === 1 ? t("yearSuffix") : t("yearsSuffix")} ${t("experience").toLowerCase()}`}
+                      </span>
                     )}
                     {campos?.educationLevel && (
-                      <span className="detail-meta-chip">{campos.educationLevel}</span>
+                      <span className="detail-meta-chip">{getTranslatedEdu(campos.educationLevel)}</span>
                     )}
                   </div>
                 </div>
@@ -185,7 +215,7 @@ export default function CandidateDetailModal({
 
               {candidate.status === "error" && (
                 <div className="auth-error" style={{ margin: "16px 0", wordBreak: "break-word" }}>
-                  <strong>Error processing resume:</strong>
+                  <strong>{t("errorProcessing")}:</strong>
                   <p style={{ marginTop: "4px", fontSize: "0.85rem" }}>
                     {candidate.error_message || "An unknown error occurred during AI analysis."}
                   </p>
@@ -194,7 +224,7 @@ export default function CandidateDetailModal({
 
               {/* Stage selector */}
               <div className="detail-stage-section">
-                <label className="detail-label">Pipeline Stage</label>
+                <label className="detail-label">{t("pipelineStage")}</label>
                 <div className="detail-stage-pills">
                   {PIPELINE_STAGES.map((s) => (
                     <button
@@ -208,7 +238,7 @@ export default function CandidateDetailModal({
                       } as React.CSSProperties}
                       onClick={() => onStageChange(candidate.id, s.value)}
                     >
-                      {s.label}
+                      {getTranslatedStage(s.value)}
                     </button>
                   ))}
                 </div>
@@ -217,7 +247,7 @@ export default function CandidateDetailModal({
               {/* Skills */}
               {skills.length > 0 && (
                 <div className="detail-section">
-                  <label className="detail-label">Skills</label>
+                  <label className="detail-label">{t("skillsLabel")}</label>
                   <div className="habilidades-tags">
                     {skills.map((h, i) => (
                       <span key={`${h}-${i}`} className="skill-tag">
@@ -231,7 +261,7 @@ export default function CandidateDetailModal({
               {/* Summary */}
               {campos?.summary && (
                 <div className="detail-section">
-                  <label className="detail-label">Summary</label>
+                  <label className="detail-label">{t("summaryLabel")}</label>
                   <p className="detail-text">{campos.summary}</p>
                 </div>
               )}
@@ -239,18 +269,18 @@ export default function CandidateDetailModal({
               {/* Score breakdown */}
               {score?.status === "done" && score.score != null && (
                 <div className="detail-section">
-                  <label className="detail-label">AI Evaluation & Human Oversight</label>
+                  <label className="detail-label">{t("aiFitAssessmentTitle")} & {t("humanOverrideLabel")}</label>
                   <div className="detail-score-header" style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
                     <ScoreRing score={score.human_override_score ?? score.score} size="lg" />
                     <span className="detail-score-label">/100</span>
                     {score.human_override_score != null && (
                       <span className="badge badge-override" style={{ fontSize: "0.75rem", padding: "4px 8px", borderRadius: "4px", background: "var(--accent-muted)", color: "var(--accent-hover)", border: "1px solid rgba(99,102,241,0.2)", fontWeight: 600 }}>
-                        Human Override Active (AI Score: {score.score})
+                        {t("overrideActive", { score: score.score })}
                       </span>
                     )}
                     {score.is_human_reviewed && score.human_override_score == null && (
                       <span className="badge badge-reviewed" style={{ fontSize: "0.75rem", padding: "4px 8px", borderRadius: "4px", background: "rgba(16,185,129,0.1)", color: "#10b981", border: "1px solid rgba(16,185,129,0.2)", fontWeight: 600 }}>
-                        ✓ Human Reviewed
+                        {t("humanReviewed")}
                       </span>
                     )}
                   </div>
@@ -267,7 +297,7 @@ export default function CandidateDetailModal({
                   {/* Human Oversight Box */}
                   <div className="human-override-box" style={{ marginTop: "16px", padding: "16px", background: "rgba(255,255,255,0.01)", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.05)" }}>
                     <h4 style={{ margin: "0 0 12px 0", fontSize: "0.85rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.5px", color: "var(--text-muted)" }}>
-                      Human Oversight Vetting
+                      {t("humanOverrideLabel")}
                     </h4>
                     
                     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -278,7 +308,7 @@ export default function CandidateDetailModal({
                           onChange={(e) => setIsReviewed(e.target.checked)}
                           id="reviewed-checkbox"
                         />
-                        <span>Mark AI evaluation as reviewed & verified</span>
+                        <span>{t("markReviewedDesc")}</span>
                       </label>
 
                       <label style={{ display: "flex", gap: "8px", fontSize: "0.85rem", cursor: "pointer", alignItems: "center" }}>
@@ -288,12 +318,12 @@ export default function CandidateDetailModal({
                           onChange={(e) => setUseOverride(e.target.checked)}
                           id="override-checkbox"
                         />
-                        <span>Override AI score with custom score</span>
+                        <span>{t("overrideScoreDesc")}</span>
                       </label>
 
                       {useOverride && (
                         <div className="form-group" style={{ marginLeft: "22px", marginBottom: "4px" }}>
-                          <label htmlFor="override-score-input" style={{ fontSize: "0.75rem", fontWeight: 600, display: "block", marginBottom: "4px" }}>Override Score (0-100)</label>
+                          <label htmlFor="override-score-input" style={{ fontSize: "0.75rem", fontWeight: 600, display: "block", marginBottom: "4px" }}>{t("humanOverrideLabel")} (0-100)</label>
                           <input
                             id="override-score-input"
                             type="number"
@@ -315,12 +345,12 @@ export default function CandidateDetailModal({
                       )}
 
                       <div className="form-group">
-                        <label htmlFor="override-notes-input" style={{ fontSize: "0.75rem", fontWeight: 600, display: "block", marginBottom: "4px" }}>Reviewer Notes / Vetting Justification</label>
+                        <label htmlFor="override-notes-input" style={{ fontSize: "0.75rem", fontWeight: 600, display: "block", marginBottom: "4px" }}>{t("reviewerNotesLabel")}</label>
                         <textarea
                           id="override-notes-input"
                           value={overrideNotes}
                           onChange={(e) => setOverrideNotes(e.target.value)}
-                          placeholder="Provide context for manual adjustments or general vetting notes..."
+                          placeholder={t("reviewerNotesPlaceholder")}
                           rows={2}
                           style={{
                             background: "rgba(0,0,0,0.2)",
@@ -342,7 +372,7 @@ export default function CandidateDetailModal({
                         style={{ alignSelf: "flex-start", marginTop: "4px" }}
                         id="save-override-btn"
                       >
-                        {savingOverride ? "Saving Review..." : "Save Human Review"}
+                        {savingOverride ? t("savingReview") : t("saveHumanReview")}
                       </button>
                     </div>
                   </div>
@@ -351,12 +381,12 @@ export default function CandidateDetailModal({
 
               {/* Notes */}
               <div className="detail-section">
-                <label className="detail-label">Notes ({notes.length})</label>
+                <label className="detail-label">{t("commentsSectionTitle")} ({notes.length})</label>
                 <div className="note-form">
                   <textarea
                     value={noteText}
                     onChange={(e) => setNoteText(e.target.value)}
-                    placeholder="Add a note about this candidate…"
+                    placeholder={t("addCommentPlaceholder")}
                     rows={2}
                   />
                   <button
@@ -364,7 +394,7 @@ export default function CandidateDetailModal({
                     onClick={handleAddNote}
                     disabled={addingNote || !noteText.trim()}
                   >
-                    {addingNote ? "Adding…" : "Add Note"}
+                    {addingNote ? t("creatingJob") : t("addCommentBtn")}
                   </button>
                 </div>
                 {notes.length > 0 && (
@@ -374,7 +404,7 @@ export default function CandidateDetailModal({
                         <p className="note-content">{note.content}</p>
                         <div className="note-footer">
                           <span className="note-date">
-                            {new Date(note.created_at).toLocaleDateString("en-US", {
+                            {new Date(note.created_at).toLocaleDateString(language === "it" ? "it-IT" : "en-US", {
                               month: "short",
                               day: "numeric",
                               hour: "2-digit",
@@ -384,7 +414,7 @@ export default function CandidateDetailModal({
                           <button
                             className="note-delete"
                             onClick={() => onDeleteNote(note.id, candidate.id)}
-                            title="Delete note"
+                            title={t("deleteAction")}
                           >
                             ✕
                           </button>
@@ -401,13 +431,13 @@ export default function CandidateDetailModal({
                   className="btn btn-ghost"
                   onClick={handleToggleResume}
                 >
-                  View full resume →
+                  {t("viewResumeBtn")} →
                 </button>
                 <span
                   className="stage-badge-inline"
                   style={{ color: meta.color, borderColor: meta.color }}
                 >
-                  {meta.label}
+                  {getTranslatedStage(candidate.stage)}
                 </span>
               </div>
             </div>
@@ -416,7 +446,7 @@ export default function CandidateDetailModal({
           {showResumeSplit && (
             <div className="detail-modal-pdf-pane">
               {loadingPdfUrl ? (
-                <div className="pdf-loading">Loading resume…</div>
+                <div className="pdf-loading">{t("loadingFile")}</div>
               ) : signedUrl ? (
                 <PdfViewerModal
                   candidate={candidate}
@@ -427,7 +457,7 @@ export default function CandidateDetailModal({
                   inline={true}
                 />
               ) : (
-                <div className="pdf-error">Failed to load resume.</div>
+                <div className="pdf-error">{t("failedLoadResume")}</div>
               )}
             </div>
           )}
@@ -436,3 +466,4 @@ export default function CandidateDetailModal({
     </div>
   );
 }
+

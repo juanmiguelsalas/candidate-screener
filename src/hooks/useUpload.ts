@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, JobProfileRow } from "../lib/supabase";
 import { extractPdfText, generateThumbnail, ObjectError } from "../lib/pdfText";
+import { useLanguage } from "../context/LanguageContext";
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
 const MAX_BATCH_SIZE = 50;
@@ -34,6 +35,8 @@ export function useUpload(
 
   const [failedUploads, setFailedUploads] = useState<FailedUpload[]>([]);
   const [skippedDuplicates, setSkippedDuplicates] = useState<string[]>([]);
+  
+  const { t, language } = useLanguage();
 
   async function handleUpload(files: File[], customExistingFileNames?: string[]) {
     if (!session || !jobOpening) return;
@@ -41,13 +44,13 @@ export function useUpload(
     // H-1 fix: removed duplicate unreachable `if (!session) return` that was here
     const pdfs = Array.from(files).filter((f) => f.type === "application/pdf");
     if (pdfs.length === 0) {
-      setUploadError("Only PDF files are accepted.");
+      setUploadError(t("uploadFileLimitError"));
       return;
     }
 
     // Reject batches that are too large
     if (pdfs.length > MAX_BATCH_SIZE) {
-      setUploadError(`Too many files (${pdfs.length}). Maximum ${MAX_BATCH_SIZE} files per upload.`);
+      setUploadError(t("tooManyFilesLimitError", { max: MAX_BATCH_SIZE }));
       return;
     }
 
@@ -55,7 +58,7 @@ export function useUpload(
     const oversized = pdfs.filter((f) => f.size > MAX_FILE_SIZE);
     if (oversized.length > 0) {
       setUploadError(
-        `${oversized.length} file(s) exceed the 20 MB limit: ${oversized.map((f) => f.name).join(", ")}`
+        t("fileSizeLimitError", { name: oversized.map((f) => f.name).join(", ") })
       );
       return;
     }
@@ -71,7 +74,7 @@ export function useUpload(
 
       // Duplicate detection by filename
       if (finalExisting.includes(file.name)) {
-        newSkipped.push(file.name);
+        newSkipped.push(t("duplicateFileSkip", { name: file.name }));
         continue;
       }
 
@@ -88,14 +91,14 @@ export function useUpload(
         const storagePath = `${userId}/${uuid}.pdf`;
         const thumbPath = `${userId}/${uuid}_thumb.jpg`;
 
-        progress("Extracting text…");
+        progress(t("extractingText"));
         const text = await extractPdfText(fileBuffer.slice(0));
 
-        progress("Generating thumbnail…");
+        progress(t("generatingThumbnail"));
         const thumb = await generateThumbnail(fileBuffer.slice(0));
         if (import.meta.env.DEV) console.log('[upload] Thumbnail result:', thumb ? `Blob ${thumb.size} bytes` : 'null');
 
-        progress("Uploading PDF…");
+        progress(t("uploadingPdf"));
         const { error: upErr } = await supabase.storage.from("pdfs").upload(storagePath, file, {
           contentType: "application/pdf",
         });
@@ -114,7 +117,7 @@ export function useUpload(
           if (import.meta.env.DEV) console.warn('[upload] No thumbnail generated — skipping upload');
         }
 
-        progress("Creating record…");
+        progress(t("creatingRecord"));
         const { data: doc, error: insErr } = await supabase.from("documents").insert({
           user_id: userId,
           file_name: file.name,
@@ -125,9 +128,9 @@ export function useUpload(
         }).select().single();
         if (insErr) throw new Error(`DB insert: ${insErr.message}`);
 
-        progress("Analyzing resume with AI…");
+        progress(t("analyzingResume"));
         const { error: fnErr } = await supabase.functions.invoke("classify-document", {
-          body: { document_id: doc.id, text },
+          body: { document_id: doc.id, text, lang: language },
         });
         if (fnErr) {
           await supabase.from("documents").update({
@@ -149,12 +152,12 @@ export function useUpload(
         let phase = "Unknown";
         if (err instanceof ObjectError) {
           msg = err.message;
-          phase = "Text extraction";
+          phase = t("errorTextExtraction");
         } else if (err instanceof Error) {
           msg = err.message;
-          if (msg.startsWith("Storage:")) phase = "Upload";
-          else if (msg.startsWith("DB insert:")) phase = "Database";
-          else phase = "Processing";
+          if (msg.startsWith("Storage:")) phase = t("errorUpload");
+          else if (msg.startsWith("DB insert:")) phase = t("errorDatabase");
+          else phase = t("errorProcessing");
         } else {
           msg = "Unknown error";
         }
@@ -162,6 +165,7 @@ export function useUpload(
         setUploadError(`Error with "${file.name}": ${msg}`);
       }
     }
+
 
     setFailedUploads((prev) => [...prev, ...newFailed]);
     setSkippedDuplicates(newSkipped);

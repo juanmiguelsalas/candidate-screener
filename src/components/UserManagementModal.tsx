@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { useLanguage } from "../context/LanguageContext";
 
 interface UserProfile {
   id: string;
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export default function UserManagementModal({ onClose }: Props) {
+  const { t, language } = useLanguage();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -73,15 +75,15 @@ export default function UserManagementModal({ onClose }: Props) {
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim()) {
-      setCreateError("Name and email are required.");
+      setCreateError(t("fieldsRequired"));
       return;
     }
     if (!editingUser && !password.trim()) {
-      setCreateError("Password is required for new users.");
+      setCreateError(t("fieldsRequired"));
       return;
     }
     if (password.trim() && password.length < 6) {
-      setCreateError("Password must be at least 6 characters.");
+      setCreateError(t("passwordMinLength"));
       return;
     }
 
@@ -105,7 +107,7 @@ export default function UserManagementModal({ onClose }: Props) {
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
 
-        setCreateSuccess(`User "${name}" updated successfully!`);
+        setCreateSuccess(language === "it" ? `Utente "${name}" aggiornato con successo!` : `User "${name}" updated successfully!`);
         setEditingUser(null);
       } else {
         // Create new user
@@ -116,7 +118,7 @@ export default function UserManagementModal({ onClose }: Props) {
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
 
-        setCreateSuccess(`User "${name}" created successfully!`);
+        setCreateSuccess(language === "it" ? `Utente "${name}" creato con successo!` : `User "${name}" created successfully!`);
       }
 
       setName("");
@@ -141,16 +143,16 @@ export default function UserManagementModal({ onClose }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="compare-header">
-          <h2>User Management (Admin)</h2>
+          <h2>{t("manageUsers")} (Admin)</h2>
           <button className="compare-close" onClick={onClose}>✕</button>
         </div>
 
         <div className="user-mgmt-body">
           {/* User List */}
           <div>
-            <h3 style={{ marginBottom: "1rem", fontSize: "1.1rem" }}>Existing Users</h3>
+            <h3 style={{ marginBottom: "1rem", fontSize: "1.1rem" }}>{t("existingUsers")}</h3>
             {loadingUsers ? (
-              <p>Loading users…</p>
+              <p>{t("searching")}…</p>
             ) : loadError ? (
               <p className="form-error">{loadError}</p>
             ) : (
@@ -158,9 +160,9 @@ export default function UserManagementModal({ onClose }: Props) {
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
                   <thead>
                     <tr style={{ background: "var(--card-hover)", borderBottom: "1px solid var(--border)" }}>
-                      <th style={{ padding: "8px", textAlign: "left" }}>Name</th>
-                      <th style={{ padding: "8px", textAlign: "left" }}>Role</th>
-                      <th style={{ padding: "8px", textAlign: "right" }}>Actions</th>
+                      <th style={{ padding: "8px", textAlign: "left" }}>{t("displayNameLabel")}</th>
+                      <th style={{ padding: "8px", textAlign: "left" }}>{t("roleHeader")}</th>
+                      <th style={{ padding: "8px", textAlign: "right" }}>{t("actionsHeader")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -181,7 +183,7 @@ export default function UserManagementModal({ onClose }: Props) {
                             className="btn btn-ghost btn-sm"
                             style={{ padding: "4px 8px", fontSize: "0.75rem" }}
                           >
-                            Edit
+                            {t("editBtn")}
                           </button>
                         </td>
                       </tr>
@@ -195,11 +197,11 @@ export default function UserManagementModal({ onClose }: Props) {
           {/* User Form */}
           <div>
             <h3 style={{ marginBottom: "1rem", fontSize: "1.1rem" }}>
-              {editingUser ? `Edit User: ${editingUser.name}` : "Create New User"}
+              {editingUser ? t("editUserTitle", { name: editingUser.name }) : t("createUserTitle")}
             </h3>
             <form onSubmit={handleCreateUser} className="auth-form" style={{ padding: 0, background: "none", border: "none", boxShadow: "none" }}>
               <div className="form-group" style={{ marginBottom: "12px" }}>
-                <label>Display Name</label>
+                <label>{t("displayNameLabel")}</label>
                 <input
                   type="text"
                   required
@@ -210,18 +212,18 @@ export default function UserManagementModal({ onClose }: Props) {
               </div>
 
               <div className="form-group" style={{ marginBottom: "12px" }}>
-                <label>Email Address</label>
+                <label>{t("emailAddress")}</label>
                 <input
                   type="email"
                   required
-                  placeholder="e.g. john@company.com"
+                  placeholder={t("emailPlaceholder")}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
 
               <div className="form-group" style={{ marginBottom: "12px" }}>
-                <label>Password {editingUser && <span style={{ opacity: 0.6, fontWeight: "normal", fontSize: "0.85rem" }}>(leave blank to keep current)</span>}</label>
+                <label>{t("password")} {editingUser && <span style={{ opacity: 0.6, fontWeight: "normal", fontSize: "0.85rem" }}>({t("passwordPlaceholder")})</span>}</label>
                 <input
                   type="password"
                   required={!editingUser}
@@ -233,13 +235,13 @@ export default function UserManagementModal({ onClose }: Props) {
               </div>
 
               <div className="form-group" style={{ marginBottom: "16px" }}>
-                <label>System Role</label>
+                <label>{t("systemRoleLabel")}</label>
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value as "admin" | "recruiter")}
                 >
-                  <option value="recruiter">Recruiter (Manage job openings & candidates)</option>
-                  <option value="admin">Administrator (Full Access & User Management)</option>
+                  <option value="recruiter">{t("recruiterRoleDesc")}</option>
+                  <option value="admin">{t("adminRoleDesc")}</option>
                 </select>
               </div>
 
@@ -247,7 +249,7 @@ export default function UserManagementModal({ onClose }: Props) {
               {createSuccess && <p style={{ color: "var(--success)", fontSize: "0.85rem", marginBottom: "12px" }}>{createSuccess}</p>}
 
               <button type="submit" className="btn btn-primary btn-full" disabled={creating}>
-                {creating ? (editingUser ? "Saving Changes…" : "Creating User…") : (editingUser ? "Save Changes" : "Create User")}
+                {creating ? (editingUser ? t("savingChanges") : t("creatingUserProgress")) : (editingUser ? t("saveChangesBtn") : t("createUserTitle"))}
               </button>
 
               {editingUser && (
@@ -258,7 +260,7 @@ export default function UserManagementModal({ onClose }: Props) {
                   style={{ marginTop: "8px" }}
                   disabled={creating}
                 >
-                  Cancel Edit
+                  {t("cancelEditBtn")}
                 </button>
               )}
             </form>
@@ -268,3 +270,4 @@ export default function UserManagementModal({ onClose }: Props) {
     </div>
   );
 }
+

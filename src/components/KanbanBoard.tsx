@@ -5,6 +5,7 @@ import { UseCandidatesReturn } from "../hooks/useCandidates";
 import KanbanColumn from "./KanbanColumn";
 import KanbanCard from "./KanbanCard";
 import CandidateDetailModal from "./CandidateDetailModal";
+import { useLanguage } from "../context/LanguageContext";
 
 interface Props {
   candidates: UseCandidatesReturn;
@@ -34,6 +35,7 @@ export default function KanbanBoard({
   const [detailCandidate, setDetailCandidate] = useState<DocumentRow | null>(null);
   const [detailInitialShowResume, setDetailInitialShowResume] = useState(false);
   const [activeCandidate, setActiveCandidate] = useState<DocumentRow | null>(null);
+  const { t } = useLanguage();
 
   const sensors = useSensors(
     useSensor(MouseSensor, {
@@ -86,7 +88,7 @@ export default function KanbanBoard({
 
 
 
-  if (loading) return <p className="empty-state">Loading candidates…</p>;
+  if (loading) return <p className="empty-state">{t("loadingCandidates")}</p>;
   if (sortedCandidates.length === 0) {
     return (
       <div className="empty-state">
@@ -129,7 +131,7 @@ export default function KanbanBoard({
             <KanbanCard
               candidate={activeCandidate}
               score={jobOpening ? scores[activeCandidate.id] ?? null : null}
-              onClick={() => {}}
+              onClick={() => { }}
               blindScreening={blindScreening}
             />
           ) : null}

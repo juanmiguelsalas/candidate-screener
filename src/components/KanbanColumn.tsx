@@ -38,7 +38,7 @@ export default function KanbanColumn({ stage, candidates, scores, jobOpening, on
             <p>No candidates</p>
           </div>
         )}
-        
+
         {candidates.map((c) => (
           <KanbanCard
             key={c.id}

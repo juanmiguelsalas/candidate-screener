@@ -1,3 +1,5 @@
+import { useLanguage } from "../context/LanguageContext";
+
 interface Props {
   authMode: "login" | "signup";
   setAuthMode: (mode: "login" | "signup") => void;
@@ -25,22 +27,24 @@ export default function AuthScreen({
   handleAuth,
   LogoIcon,
 }: Props) {
+  const { t } = useLanguage();
+
   return (
     <div className="auth-screen">
       <div className="auth-card">
         <div className="auth-logo">
           <span className="auth-logo-icon"><LogoIcon size={56} /></span>
-          <h1>Candidate Screener</h1>
-          <p>Upload resumes. Let AI do the screening.</p>
+          <h1>{t("appName")}</h1>
+          <p>{t("appSubtitle")}</p>
         </div>
         <form className="auth-form" onSubmit={handleAuth} id="auth-form">
           <div className="form-group">
-            <label htmlFor="auth-email">Email Address</label>
+            <label htmlFor="auth-email">{t("emailAddress")}</label>
             <input id="auth-email" type="email" required autoComplete="email" value={authEmail}
-              onChange={(e) => setAuthEmail(e.target.value)} placeholder="you@example.com" />
+              onChange={(e) => setAuthEmail(e.target.value)} placeholder={t("emailPlaceholder")} />
           </div>
           <div className="form-group">
-            <label htmlFor="auth-password">Password</label>
+            <label htmlFor="auth-password">{t("password")}</label>
             <input id="auth-password" type="password" required
               autoComplete={authMode === "login" ? "current-password" : "new-password"}
               value={authPassword} onChange={(e) => setAuthPassword(e.target.value)}
@@ -50,17 +54,20 @@ export default function AuthScreen({
             <p className="auth-error">{authError}</p>
           )}
           <button id="auth-submit" type="submit" className="btn btn-primary btn-full" disabled={authSubmitting}>
-            {authSubmitting ? "Processing…" : authMode === 'login' ? "Sign In" : "Sign Up"}
+            {authSubmitting 
+              ? (authMode === 'login' ? t("loggingIn") : t("signingUp")) 
+              : (authMode === 'login' ? t("signIn") : t("signUp"))}
           </button>
         </form>
         <p className="auth-toggle">
-          {authMode === 'login' ? "Don't have an account?" : "Already have an account?"}{' '}
+          {authMode === 'login' ? t("noAccount") : t("alreadyAccount")}{' '}
           <button id="auth-toggle-mode" className="link-btn"
             onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthError(null); }}>
-            {authMode === 'login' ? "Sign Up" : "Sign In"}
+            {authMode === 'login' ? t("signUp") : t("signIn")}
           </button>
         </p>
       </div>
     </div>
   );
 }
+

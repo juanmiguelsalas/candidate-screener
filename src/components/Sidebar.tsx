@@ -2,6 +2,7 @@ import { useState } from "react";
 import { JobProfileRow } from "../lib/supabase";
 import { UploadProgress, FailedUpload } from "../hooks/useUpload";
 import UploadIssuesPanel from "./UploadIssuesPanel";
+import { useLanguage } from "../context/LanguageContext";
 
 interface Props {
   // Upload
@@ -102,16 +103,17 @@ export default function Sidebar({
   onManageUsersClick,
 }: Props) {
   const [consentGiven, setConsentGiven] = useState(false);
+  const { t } = useLanguage();
 
   return (
     <>
       <section className="sidebar-section">
-        <h2 className="sidebar-title">Upload Resumes</h2>
+        <h2 className="sidebar-title">{t("uploadResumes")}</h2>
         <div id="upload-zone"
           className={`upload-zone ${isDragOver ? "upload-zone--drag" : ""} ${uploading ? "upload-zone--uploading" : ""} ${!jobOpening ? "upload-zone--disabled" : ""}`}
           onClick={() => {
             if (jobOpening && !consentGiven) {
-              alert("You must confirm candidate consent before uploading resumes.");
+              alert(t("consentAlert"));
               return;
             }
             if (!uploading && jobOpening) fileInputRef.current?.click();
@@ -121,7 +123,7 @@ export default function Sidebar({
           onDrop={(e) => {
             if (jobOpening && !consentGiven) {
               e.preventDefault();
-              alert("You must confirm candidate consent before uploading resumes.");
+              alert(t("consentAlert"));
               return;
             }
             if (jobOpening) handleDrop(e);
@@ -133,7 +135,7 @@ export default function Sidebar({
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               if (jobOpening && !consentGiven) {
-                alert("You must confirm candidate consent before uploading resumes.");
+                alert(t("consentAlert"));
                 return;
               }
               if (!uploading && jobOpening) fileInputRef.current?.click();
@@ -154,16 +156,16 @@ export default function Sidebar({
           ) : !jobOpening ? (
             <div className="upload-idle">
               <span className="upload-icon" style={{ animation: "none" }}>🔒</span>
-              <p className="upload-text-desktop">Select a job opening</p>
-              <p className="upload-text-touch">Select a job opening</p>
-              <p className="upload-sub">to upload resumes</p>
+              <p className="upload-text-desktop">{t("selectJobOpeningToUpload")}</p>
+              <p className="upload-text-touch">{t("selectJobOpeningToUpload")}</p>
+              <p className="upload-sub">{t("toUploadResumes")}</p>
             </div>
           ) : (
             <div className="upload-idle">
               <span className="upload-icon">⬆</span>
-              <p className="upload-text-desktop">Drop PDFs here</p>
-              <p className="upload-text-touch">Tap to upload PDFs</p>
-              <p className="upload-sub">or click to select</p>
+              <p className="upload-text-desktop">{t("dropPdfsHere")}</p>
+              <p className="upload-text-touch">{t("tapToUploadPdfs")}</p>
+              <p className="upload-sub">{t("orClickToSelect")}</p>
             </div>
           )}
         </div>
@@ -180,12 +182,12 @@ export default function Sidebar({
                   style={{ marginTop: "2px" }}
                   id="consent-checkbox"
                 />
-                <span>I confirm that candidate consent was obtained to process their personal data and files.</span>
+                <span>{t("consentCheckbox")}</span>
               </label>
             </div>
 
             <p className="retention-notice" style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "8px", marginBottom: "16px", lineHeight: "1.4", padding: "8px", background: "rgba(255,255,255,0.02)", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.05)" }}>
-              ℹ️ <strong>Data Retention Policy:</strong> Candidates' data (profiles, CVs, and AI scores) is automatically purged 6 months after upload, in compliance with GDPR guidelines.
+              ℹ️ <strong>{t("retentionNoticeTitle")}</strong> {t("retentionNoticeText")}
             </p>
           </>
         )}
@@ -203,24 +205,24 @@ export default function Sidebar({
 
       <section className="sidebar-section">
         <div className="sidebar-section-header">
-          <h2 className="sidebar-title">Job Openings</h2>
+          <h2 className="sidebar-title">{t("jobOpenings")}</h2>
           <button id="new-opening-btn" className="btn btn-ghost btn-sm"
             onClick={() => setShowNewJobOpeningForm(!showNewJobOpeningForm)}>
-            {showNewJobOpeningForm ? "✕" : "+ New"}
+            {showNewJobOpeningForm ? "✕" : t("newJobBtn")}
           </button>
         </div>
 
         {showNewJobOpeningForm && (
           <form className="new-job-form" onSubmit={handleCreateJob} id="new-job-form">
-            <input id="job-title-input" type="text" placeholder="Job title"
+            <input id="job-title-input" type="text" placeholder={t("jobTitlePlaceholder")}
               value={newJobTitle} onChange={(e) => setNewJobTitle(e.target.value)} required />
-            <textarea id="job-requirements-input" placeholder="Requirements: minimum experience, skills, education…"
+            <textarea id="job-requirements-input" placeholder={t("jobRequirementsPlaceholder")}
               value={newJobRequirements} onChange={(e) => setNewJobRequirements(e.target.value)} rows={4}
               required />
             {jobError && <p className="form-error">{jobError}</p>}
             <button id="create-job-submit" type="submit" className="btn btn-primary btn-full"
               disabled={creatingJob}>
-              {creatingJob ? "Creating…" : "Create opening"}
+              {creatingJob ? t("creatingJob") : t("createOpening")}
             </button>
           </form>
         )}
@@ -228,7 +230,7 @@ export default function Sidebar({
         {jobListError && <p className="upload-error">{jobListError}</p>}
 
         {jobOpenings.length === 0 ? (
-          <p className="sidebar-empty">No job openings created yet.</p>
+          <p className="sidebar-empty">{t("noJobOpenings")}</p>
         ) : (
           <ul className="job-openings-list" id="job-openings-list">
             {jobOpenings.map((v) => (
@@ -238,17 +240,17 @@ export default function Sidebar({
                   <form className="job-edit-form" onSubmit={handleSaveEditJob}>
                     <input type="text" value={editJobTitle}
                       onChange={(e) => setEditJobTitle(e.target.value)}
-                      placeholder="Job title" required />
+                      placeholder={t("jobTitlePlaceholder")} required />
                     <textarea value={editJobRequirements}
                       onChange={(e) => setEditJobRequirements(e.target.value)}
-                      placeholder="Requirements" rows={3} required />
+                      placeholder={t("jobRequirementsPlaceholder")} rows={3} required />
                     {editJobError && <p className="form-error">{editJobError}</p>}
                     <div className="job-edit-actions">
                       <button type="submit" className="btn btn-primary btn-sm" disabled={savingJob}>
-                        {savingJob ? "Saving…" : "Save"}
+                        {savingJob ? t("saving") : t("save")}
                       </button>
                       <button type="button" className="btn btn-ghost btn-sm"
-                        onClick={() => setEditingJobId(null)}>Cancel</button>
+                        onClick={() => setEditingJobId(null)}>{t("cancel")}</button>
                     </div>
                   </form>
                 ) : (
@@ -259,7 +261,7 @@ export default function Sidebar({
                       <span className="job-title-text" style={{ display: "block", fontWeight: 600 }}>{v.titulo}</span>
                       {v.profiles && (
                         <span className="job-creator" style={{ display: "block", fontSize: "0.75rem", opacity: 0.6, marginTop: "2px", textAlign: "left" }}>
-                          by {v.profiles.name}
+                          {t("byCreator")} {v.profiles.name}
                         </span>
                       )}
                     </button>
@@ -285,12 +287,13 @@ export default function Sidebar({
 
       {userRole === "admin" && (
         <section className="sidebar-section admin-section" style={{ marginTop: "auto", paddingTop: "1.5rem", borderTop: "1px solid var(--border)" }}>
-          <h2 className="sidebar-title">Administration</h2>
+          <h2 className="sidebar-title">{t("administration")}</h2>
           <button id="manage-users-btn" className="btn btn-outline btn-full" onClick={onManageUsersClick} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}>
-            👥 Manage Users
+            👥 {t("manageUsers")}
           </button>
         </section>
       )}
     </>
   );
 }
+

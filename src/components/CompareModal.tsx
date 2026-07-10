@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { DocumentRow, CandidateScoreRow, PIPELINE_STAGES, PipelineStage, getStageMeta } from "../lib/supabase";
 import { anonymizeName, anonymizeAvatar } from "../lib/anonymize";
 import ScoreRing from "./ScoreRing";
+import { useLanguage } from "../context/LanguageContext";
 
 interface Props {
   candidateIds: string[];
@@ -22,6 +23,8 @@ export default function CompareModal({
   onClose,
   onStageChange,
 }: Props) {
+  const { t } = useLanguage();
+
   // Find matching document rows
   const selectedCandidates = useMemo(() => {
     return candidates.filter((c) => candidateIds.includes(c.id));
@@ -55,14 +58,38 @@ export default function CompareModal({
     return { common };
   }, [selectedCandidates]);
 
+  function getTranslatedEdu(edu: string): string {
+    switch (edu) {
+      case "High School": return t("edu_high_school");
+      case "Technical": return t("edu_technical");
+      case "Bachelor's": return t("edu_bachelors");
+      case "Master's": return t("edu_masters");
+      case "Doctorate": return t("edu_doctorate");
+      default: return edu;
+    }
+  }
+
+  function getTranslatedStage(value: string): string {
+    switch (value) {
+      case "new": return t("stage_new");
+      case "reviewed": return t("stage_reviewed");
+      case "phone_screen": return t("stage_phone_screen");
+      case "interview": return t("stage_interview");
+      case "offer": return t("stage_offer");
+      case "hired": return t("stage_hired");
+      case "rejected": return t("stage_rejected");
+      default: return value;
+    }
+  }
+
   if (selectedCandidates.length === 0) return null;
 
   return (
     <div className="compare-overlay" onClick={onClose}>
       <div className="compare-modal" onClick={(e) => e.stopPropagation()}>
         <div className="compare-header">
-          <h2>Compare Candidates ({selectedCandidates.length})</h2>
-          <button className="compare-close" onClick={onClose} title="Close">
+          <h2>{t("compareCandidatesTitle")} ({selectedCandidates.length})</h2>
+          <button className="compare-close" onClick={onClose} title={t("closeBtn")}>
             ✕
           </button>
         </div>
@@ -93,7 +120,7 @@ export default function CompareModal({
                     {score?.status === "done" && score.score != null ? (
                       <div className="compare-score-badge" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <ScoreRing score={score.score} size="sm" />
-                        <span className="score-lbl">AI Match</span>
+                        <span className="score-lbl">{t("matchScore")}</span>
                       </div>
                     ) : score?.status === "processing" ? (
                       <ScoreRing score={null} size="sm" status="processing" />
@@ -111,7 +138,7 @@ export default function CompareModal({
                     >
                       {PIPELINE_STAGES.map((s) => (
                         <option key={s.value} value={s.value}>
-                          {s.label}
+                          {getTranslatedStage(s.value)}
                         </option>
                       ))}
                     </select>
@@ -120,18 +147,18 @@ export default function CompareModal({
 
                 {/* Experience & Education */}
                 <div className="compare-section">
-                  <h4 className="compare-section-title">Overview</h4>
+                  <h4 className="compare-section-title">{t("summaryLabel")}</h4>
                   <div className="compare-meta-item">
-                    <strong>Experience:</strong> {c.campos?.yearsExperience != null ? `${c.campos.yearsExperience} years` : "Not specified"}
+                    <strong>{t("experience")}:</strong> {c.campos?.yearsExperience != null ? (c.campos.yearsExperience === 0 ? t("noExperience") : `${c.campos.yearsExperience} ${c.campos.yearsExperience === 1 ? t("yearSuffix") : t("yearsSuffix")}`) : t("notSpecified")}
                   </div>
                   <div className="compare-meta-item">
-                    <strong>Education:</strong> {c.campos?.educationLevel || "Not specified"}
+                    <strong>{t("education")}:</strong> {c.campos?.educationLevel ? getTranslatedEdu(c.campos.educationLevel) : t("notSpecified")}
                   </div>
                 </div>
 
                 {/* Skills Section */}
                 <div className="compare-section">
-                  <h4 className="compare-section-title">Skills</h4>
+                  <h4 className="compare-section-title">{t("skillsLabel")}</h4>
                   {skills.length > 0 ? (
                     <div className="habilidades-tags">
                       {skills.map((h, i) => {
@@ -148,43 +175,43 @@ export default function CompareModal({
                       })}
                     </div>
                   ) : (
-                    <p className="compare-empty-text">No skills extracted</p>
+                    <p className="compare-empty-text">{t("notSpecified")}</p>
                   )}
                 </div>
 
                 {/* AI Analysis */}
                 <div className="compare-section compare-section--ai">
-                  <h4 className="compare-section-title">AI Assessment</h4>
+                  <h4 className="compare-section-title">{t("aiFitAssessmentTitle")}</h4>
                   {score?.status === "done" ? (
                     <>
                       {score.strengths && (
                         <div className="compare-score-item strengths">
-                          <strong>Strengths:</strong>
+                          <strong>{t("strengthsLabel")}:</strong>
                           <p>{score.strengths}</p>
                         </div>
                       )}
                       {score.flags && score.flags.toLowerCase() !== "none" && (
                         <div className="compare-score-item flags">
-                          <strong>gaps / alerts:</strong>
+                          <strong>{t("gapsFlagsLabel")}:</strong>
                           <p>{score.flags}</p>
                         </div>
                       )}
                       {score.reasoning && (
                         <div className="compare-score-item reasoning">
-                          <strong>reasoning:</strong>
+                          <strong>{t("justificationLabel")}:</strong>
                           <p className="detail-text-muted">{score.reasoning}</p>
                         </div>
                       )}
                     </>
                   ) : (
-                    <p className="compare-empty-text">No AI score calculated yet.</p>
+                    <p className="compare-empty-text">{t("noScoreYet")}</p>
                   )}
                 </div>
 
                 {/* Summary */}
                 {c.campos?.summary && (
                   <div className="compare-section">
-                    <h4 className="compare-section-title">Profile Summary</h4>
+                    <h4 className="compare-section-title">{t("summaryLabel")}</h4>
                     <p className="compare-summary-text">{c.campos.summary}</p>
                   </div>
                 )}
@@ -196,3 +223,4 @@ export default function CompareModal({
     </div>
   );
 }
+

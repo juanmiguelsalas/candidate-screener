@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function CookieBanner() {
   const [visible, setVisible] = useState(false);
+  const { t } = useLanguage();
 
   useEffect(() => {
     const accepted = localStorage.getItem("storage_consent_accepted");
@@ -25,15 +27,16 @@ export default function CookieBanner() {
       id="storage-consent-banner"
     >
       <div className="banner-text">
-        🍪 <strong>Storage Notice:</strong> This application uses local storage to persist your settings (such as blind recruitment preference) and authentication sessions. By continuing to use this platform, you agree to this storage usage.
+        🍪 <strong>{t("cookieBannerTitle")}:</strong> {t("cookieBannerText")}
       </div>
       <button
         onClick={handleAccept}
         className="btn btn-primary banner-btn"
         id="accept-cookies-btn"
       >
-        Accept
+        {t("cookieBannerClose")}
       </button>
     </div>
   );
 }
+
