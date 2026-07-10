@@ -35,9 +35,9 @@ export default function SettingsModal({ session, onClose }: Props) {
         } else {
           setHasSavedKey(false);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Failed to load settings:", err);
-        setError(err.message || "Failed to load API key settings.");
+        setError(err instanceof Error ? err.message : "Failed to load API key settings.");
       } finally {
         setLoading(false);
       }
@@ -76,8 +76,8 @@ export default function SettingsModal({ session, onClose }: Props) {
       if (error) throw error;
       setHasSavedKey(true);
       setSuccess("Personal NVIDIA API key saved successfully!");
-    } catch (err: any) {
-      setError(err.message || "Failed to save API key.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to save API key.");
     } finally {
       setSaving(false);
     }
@@ -99,8 +99,8 @@ export default function SettingsModal({ session, onClose }: Props) {
       setApiKey("");
       setHasSavedKey(false);
       setSuccess("Personal NVIDIA API key removed. Reverted to system-wide default key.");
-    } catch (err: any) {
-      setError(err.message || "Failed to remove API key.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to remove API key.");
     } finally {
       setSaving(false);
     }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useId, useState, useMemo } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { useJobOpenings } from "./hooks/useJobOpenings";
 import { useUpload } from "./hooks/useUpload";
@@ -21,14 +21,17 @@ import SettingsModal from "./components/SettingsModal";
 type View = "cards" | "table" | "kanban";
 
 function LogoIcon({ size = 56 }: { size?: number }) {
+  // L-9 fix: use unique ID per instance to prevent duplicate SVG gradient IDs
+  const rawId = useId();
+  const gradId = `logo-grad-${rawId.replace(/:/g, "")}`;
   return (
     <svg width={size} height={size} viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="56" height="56" rx="14" fill="url(#logo-grad)" />
+      <rect width="56" height="56" rx="14" fill={`url(#${gradId})`} />
       <text x="50%" y="54%" dominantBaseline="middle" textAnchor="middle"
         fontFamily="Inter, system-ui, sans-serif" fontWeight="800" fontSize="22" fill="#fff"
         letterSpacing="-0.5">CS</text>
       <defs>
-        <linearGradient id="logo-grad" x1="0" y1="0" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+        <linearGradient id={gradId} x1="0" y1="0" x2="56" y2="56" gradientUnits="userSpaceOnUse">
           <stop stopColor="#818cf8" />
           <stop offset="1" stopColor="#6366f1" />
         </linearGradient>
@@ -102,7 +105,9 @@ export default function App() {
   // Reset semantic search when job opening changes
   useEffect(() => {
     semantic.clearSemanticSearch();
-  }, [jobOpening?.id]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobOpening?.id, semantic.clearSemanticSearch]);
+
 
   const candidatesProp = useMemo(() => {
     if (!semantic.semanticResults) return candidates;
@@ -155,9 +160,11 @@ export default function App() {
   // ── CSV export ──
   const [exportingCsv, setExportingCsv] = useState(false);
 
-  function handleExportCsv() {
+  // M-2 fix: make async so the 'Exporting...' state flush renders before the synchronous CSV generation
+  async function handleExportCsv() {
     try {
       setExportingCsv(true);
+      await new Promise((resolve) => setTimeout(resolve, 50));
       exportCandidatesCsv(candidates.sortedCandidates, candidates.scores, jobOpening?.titulo ?? null, blindScreening);
     } catch (err) {
       console.error("CSV export failed:", err);

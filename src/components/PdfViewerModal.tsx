@@ -3,8 +3,8 @@ import * as pdfjsLib from "pdfjs-dist";
 import { DocumentRow, CandidateScoreRow } from "../lib/supabase";
 import { anonymizeName } from "../lib/anonymize";
 
-// Make sure worker path is set
-pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+// M-4 fix: Worker path is set once in pdfText.ts (which imports before this module).
+// Do NOT set GlobalWorkerOptions.workerSrc here to avoid duplicate / conflicting assignments.
 
 interface Props {
   candidate: DocumentRow;

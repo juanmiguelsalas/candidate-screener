@@ -174,25 +174,35 @@ IMPORTANT RULES:
 ${sanitizedText}
 </cv_text>`;
 
-    const nvidiaRes = await fetch(
-      "https://integrate.api.nvidia.com/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${nvidiaApiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: "system", content: systemMessage },
-            { role: "user", content: prompt },
-          ],
-          temperature: 0.1,
-          max_tokens: 1024,
-        }),
-      }
-    );
+    // ── NVIDIA API call with 30s timeout (L-13 fix) ──────────────────────────
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30_000);
+    let nvidiaRes: Response;
+    try {
+      nvidiaRes = await fetch(
+        "https://integrate.api.nvidia.com/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${nvidiaApiKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: "system", content: systemMessage },
+              { role: "user", content: prompt },
+            ],
+            temperature: 0.1,
+            max_tokens: 1024,
+          }),
+          signal: controller.signal,
+        }
+      );
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
 
     if (!nvidiaRes.ok) {
       const errText = await nvidiaRes.text();

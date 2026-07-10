@@ -153,8 +153,12 @@ export default function CandidateCards({
               <div
                 className="card-photo"
                 onClick={() => setDetailCandidate(c)}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setDetailCandidate(c); } }}
                 style={{ cursor: "pointer" }}
                 title="View details"
+                role="button"
+                tabIndex={0}
+                aria-label={`View resume details for ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
               >
                 {photos[c.id] && !blindScreening ? (
                   <img
@@ -182,7 +186,8 @@ export default function CandidateCards({
                 )}
               </div>
 
-              <div className="card-body" onClick={() => setDetailCandidate(c)} style={{ cursor: "pointer" }}>
+              <div className="card-body" onClick={() => setDetailCandidate(c)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setDetailCandidate(c); } }} style={{ cursor: "pointer" }} role="button" tabIndex={0} aria-label={`Open ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)} details`}>
+
                 <h3>{blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}</h3>
 
                 {/* Stage badge */}

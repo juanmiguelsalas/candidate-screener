@@ -80,9 +80,13 @@ export function useCandidates(
     return () => { cancelled = true; };
   }, [userId, refreshKey, jobOpening?.id]);
 
+  // Stable key derived from candidate IDs — avoids re-fetching when array identity
+  // changes but IDs haven't (H-5 / L-11 fix: don't depend on the array object itself)
+  const candidateIdKey = candidates.map((c) => c.id).join(",");
+
   // Fetch note counts for all candidates
   useEffect(() => {
-    if (candidates.length === 0) return;
+    if (candidates.length === 0) { setNoteCounts({}); return; }
     let cancelled = false;
     const ids = candidates.map((c) => c.id);
     supabase
@@ -98,7 +102,8 @@ export function useCandidates(
         setNoteCounts(counts);
       });
     return () => { cancelled = true; };
-  }, [candidates]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [candidateIdKey]);
 
   useEffect(() => {
     if (!jobOpening) { setScores({}); return; }
@@ -136,23 +141,42 @@ export function useCandidates(
           (!photosRef.current[c.id] || Date.now() - (thumbTsRef.current[c.id] ?? 0) > URL_TTL_MS) &&
           !thumbErrRef.current[c.id]
       );
-      for (const c of pending) {
-        if (cancelled) break;
-        const { data } = await supabase.storage
-          .from("pdfs")
-          .createSignedUrl(c.thumbnail_path!, 3600);
-        if (data?.signedUrl && !cancelled) {
-          photosRef.current = { ...photosRef.current, [c.id]: data.signedUrl };
-          thumbTsRef.current = { ...thumbTsRef.current, [c.id]: Date.now() };
-          setPhotos({ ...photosRef.current });
-        } else if (!cancelled) {
-          thumbErrRef.current = { ...thumbErrRef.current, [c.id]: true };
+      if (pending.length === 0) return;
+
+      // M-1 fix: fetch all signed URLs in parallel instead of sequentially
+      const results = await Promise.all(
+        pending.map(async (c) => {
+          const { data } = await supabase.storage
+            .from("pdfs")
+            .createSignedUrl(c.thumbnail_path!, 3600);
+          return { c, data };
+        })
+      );
+
+      if (cancelled) return;
+
+      const newPhotos = { ...photosRef.current };
+      const newTs = { ...thumbTsRef.current };
+      const newErr = { ...thumbErrRef.current };
+
+      results.forEach(({ c, data }) => {
+        if (data?.signedUrl) {
+          newPhotos[c.id] = data.signedUrl;
+          newTs[c.id] = Date.now();
+        } else {
+          newErr[c.id] = true;
         }
-      }
+      });
+
+      photosRef.current = newPhotos;
+      thumbTsRef.current = newTs;
+      thumbErrRef.current = newErr;
+      setPhotos(newPhotos); // Single state update instead of N separate updates
     }
     loadPhotos();
     return () => { cancelled = true; };
-  }, [candidates]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [candidateIdKey]);
 
   async function toggleSelection(c: DocumentRow) {
     const newVal = !c.selected;
@@ -246,6 +270,8 @@ export function useCandidates(
       )
     )
       return;
+
+    // Optimistic removal from UI
     setCandidates((prev) => prev.filter((d) => d.id !== c.id));
     const nextPhotos = { ...photosRef.current };
     delete nextPhotos[c.id];
@@ -259,7 +285,20 @@ export function useCandidates(
     setPhotos(nextPhotos);
 
     // Delete DB row first — CASCADE handles candidate_scores automatically
-    await supabase.from("documents").delete().eq("id", c.id);
+    const { error: deleteErr } = await supabase.from("documents").delete().eq("id", c.id);
+
+    if (deleteErr) {
+      // H-2 fix: revert optimistic removal if DB delete failed
+      console.error("[remove] Failed to delete document:", deleteErr);
+      setCandidates((prev) =>
+        [...prev, c].sort(
+          (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        )
+      );
+      photosRef.current = { ...photosRef.current, ...nextPhotos, [c.id]: photosRef.current[c.id] };
+      setPhotos({ ...photosRef.current });
+      return;
+    }
 
     // Best-effort storage cleanup (non-fatal if these fail)
     try {
@@ -281,7 +320,10 @@ export function useCandidates(
       pdfUrlTsRef.current = { ...pdfUrlTsRef.current, [storagePath]: Date.now() };
       return data.signedUrl;
     }
-    return storagePath;
+    // H-8 fix: throw descriptive error instead of returning unusable raw path
+    throw new Error(
+      "Failed to generate a signed URL for this PDF. The file may have been deleted from storage."
+    );
   }
 
   const sortedCandidates = useMemo(() => {

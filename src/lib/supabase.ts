@@ -71,6 +71,7 @@ export type JobProfileRow = {
   titulo: string;
   requisitos: string;
   created_at: string;
+  updated_at: string;
   profiles?: {
     name: string;
     email: string;
@@ -89,6 +90,7 @@ export type CandidateScoreRow = {
   status: 'pending' | 'processing' | 'done' | 'error';
   error_message: string | null;
   created_at: string;
+  updated_at: string;
 };
 
 export type CandidateNoteRow = {
@@ -119,15 +121,27 @@ export function mapScoreRow(s: Record<string, unknown>): CandidateScoreRow {
     status: s.status as CandidateScoreRow['status'],
     error_message: s.error_message as string | null,
     created_at: s.created_at as string,
+    updated_at: (s.updated_at as string) ?? (s.created_at as string),
   };
 }
 
 /** Map a raw documents DB row to the frontend DocumentRow type. */
+// L-5 fix: explicit field-by-field construction instead of unsafe spread cast
 export function mapDocumentRow(r: Record<string, unknown>): DocumentRow {
   return {
-    ...(r as DocumentRow),
+    id: r.id as string,
+    user_id: r.user_id as string,
+    file_name: r.file_name as string,
+    storage_path: r.storage_path as string,
+    thumbnail_path: (r.thumbnail_path as string | null) ?? null,
+    status: r.status as DocumentRow['status'],
+    campos: (r.campos as CamposCV | null) ?? null,
     selected: !!r.seleccionado,
     stage: (r.stage as PipelineStage) || 'new',
+    error_message: (r.error_message as string | null) ?? null,
+    job_profile_id: (r.job_profile_id as string | null) ?? null,
+    created_at: r.created_at as string,
+    updated_at: (r.updated_at as string) ?? (r.created_at as string),
   };
 }
 

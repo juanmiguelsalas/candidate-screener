@@ -37,7 +37,10 @@ export function useJobOpenings(session: Session | null) {
       return;
     }
     setJobOpenings((data as JobProfileRow[]) ?? []);
-  }, [session]);
+  // M-3 fix: depend on user ID only, not the full session object (which changes identity on token refresh)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.user.id]);
+
 
   async function handleCreateJob(e: React.FormEvent) {
     e.preventDefault();

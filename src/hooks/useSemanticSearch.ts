@@ -46,10 +46,11 @@ export function useSemanticSearch() {
       });
 
       setSemanticResults(resultMap);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Semantic search failed:", err);
-      setSearchError(err.message || "Failed to perform semantic search.");
+      setSearchError(err instanceof Error ? err.message : "Failed to perform semantic search.");
       setSemanticResults(null);
+
     } finally {
       setIsSearching(false);
     }

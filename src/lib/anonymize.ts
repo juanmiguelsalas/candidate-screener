@@ -7,7 +7,10 @@
  * Example: Candidate-a8f2
  */
 export function anonymizeName(id: string): string {
-  const shortId = id.split("-")[0]?.slice(0, 4) || "anon";
+  // L-4 fix: use last UUID segment (12 hex chars) and take 6 chars
+  // for 16M+ combinations vs. the old 65k from first segment's 4 chars.
+  const parts = id.split("-");
+  const shortId = (parts[parts.length - 1] ?? id).slice(0, 6).toUpperCase() || "ANON";
   return `Candidate-${shortId}`;
 }
 

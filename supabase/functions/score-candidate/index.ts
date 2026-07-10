@@ -95,7 +95,7 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  let docOwnerId: string | null = null;
+  let docOwnerId: string = user.id; // H-7 fix: default to caller; overwritten as soon as doc is fetched
 
   try {
     // ── Fetch data from DB ────────────────────────────────────────────────────
@@ -112,9 +112,8 @@ Deno.serve(async (req: Request) => {
     if (docErr) throw new Error(`Fetching candidate: ${docErr.message}`);
     if (jobErr) throw new Error(`Fetching job profile: ${jobErr.message}`);
 
-    if (doc) {
-      docOwnerId = doc.user_id;
-    }
+    // Capture real owner as soon as we have the doc (H-7 fix)
+    if (doc?.user_id) docOwnerId = doc.user_id;
 
     const isRegisteredUser = profile?.role === "admin" || profile?.role === "recruiter";
 
@@ -201,22 +200,40 @@ Requirements: ${sanitizeText(job.requisitos)}
 ${sanitizeText(JSON.stringify(doc.campos, null, 2))}
 </candidate>`;
 
-    const nvidiaRes = await fetch(
-      "https://integrate.api.nvidia.com/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${nvidiaApiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          messages: [{ role: "user", content: prompt }],
-          temperature: 0.2,
-          max_tokens: 512,
-        }),
-      }
-    );
+    // ── NVIDIA API call with 30s timeout (L-13 fix) ──────────────────────────
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30_000);
+    let nvidiaRes: Response;
+    try {
+      nvidiaRes = await fetch(
+        "https://integrate.api.nvidia.com/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${nvidiaApiKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            messages: [
+            // L-14 fix: use system role for hard instructions to improve LLM compliance
+            {
+              role: "system",
+              content: "You are a professional recruitment assistant that evaluates candidate-job fit objectively. You always output pure JSON only, with no markdown, no code blocks, and no additional text. You always respond in English.",
+            },
+            { role: "user", content: prompt },
+          ],
+
+            temperature: 0.2,
+            max_tokens: 512,
+          }),
+          signal: controller.signal,
+        }
+      );
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
 
     if (!nvidiaRes.ok) {
       const errText = await nvidiaRes.text();

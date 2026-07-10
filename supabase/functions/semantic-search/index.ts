@@ -90,6 +90,15 @@ Deno.serve(async (req: Request) => {
       { global: { headers: { Authorization: authHeader } } }
     );
 
+    // ── Auth check (C-4 fix) ─────────────────────────────────────────────────
+    const { data: { user }, error: authErr } = await supabase.auth.getUser();
+    if (authErr || !user) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const nvidiaApiKey = await getNvidiaApiKey(supabase);
     if (!nvidiaApiKey) {
       throw new Error("Missing NVIDIA API Key (neither user-defined key nor default key is set)");
@@ -136,22 +145,31 @@ Search Query: "${sanitizeText(query)}"
 Candidates:
 ${sanitizeText(JSON.stringify(cleanedCandidates, null, 2))}`;
 
-    const nvidiaRes = await fetch(
-      "https://integrate.api.nvidia.com/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${nvidiaApiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          messages: [{ role: "user", content: prompt }],
-          temperature: 0.1,
-          max_tokens: 1536,
-        }),
-      }
-    );
+    // ── NVIDIA API call with 30s timeout (L-13 fix) ─────────────────────────
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30_000);
+    let nvidiaRes: Response;
+    try {
+      nvidiaRes = await fetch(
+        "https://integrate.api.nvidia.com/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${nvidiaApiKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            messages: [{ role: "user", content: prompt }],
+            temperature: 0.1,
+            max_tokens: 1536,
+          }),
+          signal: controller.signal,
+        }
+      );
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     if (!nvidiaRes.ok) {
       const errText = await nvidiaRes.text();

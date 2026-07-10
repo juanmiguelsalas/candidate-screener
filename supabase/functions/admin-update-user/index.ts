@@ -113,21 +113,26 @@ Deno.serve(async (req: Request) => {
       }
     );
 
-    // Update the user auth details
-    const updateAttributes: any = {};
+    // L-3 fix: use typed interfaces instead of any
+    interface AuthUpdateAttrs {
+      email?: string;
+      email_confirm?: boolean;
+      password?: string;
+      user_metadata?: { full_name?: string; role?: string };
+    }
+    const updateAttributes: AuthUpdateAttrs = {};
     if (email) {
       updateAttributes.email = email;
-      updateAttributes.email_confirm = true; // Auto confirm updated email
+      updateAttributes.email_confirm = true;
     }
     if (password) {
       updateAttributes.password = password;
     }
-    
-    // Set user metadata to keep it in sync
-    const userMetadata: any = {};
+
+    const userMetadata: { full_name?: string; role?: string } = {};
     if (name) userMetadata.full_name = name;
     if (role) userMetadata.role = role;
-    
+
     if (Object.keys(userMetadata).length > 0) {
       updateAttributes.user_metadata = userMetadata;
     }
@@ -142,10 +147,12 @@ Deno.serve(async (req: Request) => {
     }
 
     // Update profiles table as well
-    const profileUpdates: any = {};
+    interface ProfileUpdates { email?: string; name?: string; role?: string; }
+    const profileUpdates: ProfileUpdates = {};
     if (email) profileUpdates.email = email;
     if (name) profileUpdates.name = name;
     if (role) profileUpdates.role = role;
+
 
     if (Object.keys(profileUpdates).length > 0) {
       const { error: profileErr } = await supabaseAdmin

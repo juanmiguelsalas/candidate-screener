@@ -38,7 +38,7 @@ export function useUpload(
   async function handleUpload(files: File[], customExistingFileNames?: string[]) {
     if (!session || !jobOpening) return;
     const finalExisting = customExistingFileNames ?? existingFileNames;
-    if (!session) return;
+    // H-1 fix: removed duplicate unreachable `if (!session) return` that was here
     const pdfs = Array.from(files).filter((f) => f.type === "application/pdf");
     if (pdfs.length === 0) {
       setUploadError("Only PDF files are accepted.");
@@ -135,7 +135,10 @@ export function useUpload(
             error_message: fnErr.message,
             thumbnail_path: null
           }).eq("id", doc.id);
-          await supabase.storage.from("pdfs").remove([storagePath, thumbPath].filter(Boolean));
+          // H-3 fix: only remove thumbnailPath if it was actually uploaded successfully
+          const pathsToClean: string[] = [storagePath];
+          if (thumbnailPath) pathsToClean.push(thumbnailPath);
+          await supabase.storage.from("pdfs").remove(pathsToClean);
           onUploaded?.();
           continue;
         }
@@ -167,14 +170,16 @@ export function useUpload(
   }
 
   function handleFileInput(e: React.ChangeEvent<HTMLInputElement>) {
-    if (e.target.files) handleUpload(Array.from(e.target.files), existingFileNames);
+    // L-8 fix: no need to pass existingFileNames explicitly; handleUpload reads it via closure
+    if (e.target.files) handleUpload(Array.from(e.target.files));
     e.target.value = "";
   }
 
   function handleDrop(e: React.DragEvent) {
     e.preventDefault();
     setIsDragOver(false);
-    if (e.dataTransfer.files) handleUpload(Array.from(e.dataTransfer.files), existingFileNames);
+    // L-8 fix: same as above
+    if (e.dataTransfer.files) handleUpload(Array.from(e.dataTransfer.files));
   }
 
   async function retryUpload(index: number) {
