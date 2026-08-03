@@ -4062,3 +4062,20 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
   background: rgba(239, 68, 68, 0.15) !important;
 }
 
+/* ── Send Email Modal ── */
+.btn-send-email-badge:hover {
+  background: rgba(99, 102, 241, 0.28) !important;
+  border-color: rgba(99, 102, 241, 0.5) !important;
+  transform: translateY(-1px);
+}
+
+.btn-pill-template:hover {
+  background: rgba(99, 102, 241, 0.12) !important;
+  border-color: rgba(99, 102, 241, 0.3) !important;
+}
+
+.btn-pill-template.active:hover {
+  background: rgba(99, 102, 241, 0.3) !important;
+}
+
+

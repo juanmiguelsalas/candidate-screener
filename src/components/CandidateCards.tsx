@@ -365,6 +365,7 @@ export default function CandidateCards({
           score={jobOpening ? scores[detailCandidate.id] ?? null : null}
           photoUrl={photos[detailCandidate.id] ?? null}
           notes={notes[detailCandidate.id] ?? []}
+          jobTitle={jobOpening?.titulo}
           onClose={() => {
             setDetailCandidate(null);
             setDetailInitialShowResume(false);

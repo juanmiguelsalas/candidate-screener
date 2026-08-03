@@ -12,6 +12,7 @@ import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizePassport, anony
 import PdfViewerModal from "./PdfViewerModal";
 import ScoreRing from "./ScoreRing";
 import CandidateMediaGallery from "./CandidateMediaGallery";
+import SendEmailModal from "./SendEmailModal";
 import { useLanguage } from "../context/LanguageContext";
 
 
@@ -20,6 +21,7 @@ interface Props {
   score: CandidateScoreRow | null;
   photoUrl: string | null;
   notes: CandidateNoteRow[];
+  jobTitle?: string;
   onClose: () => void;
   onStageChange: (candidateId: string, stage: PipelineStage) => void;
   onAddNote: (candidateId: string, content: string) => Promise<CandidateNoteRow | null>;
@@ -36,6 +38,7 @@ export default function CandidateDetailModal({
   score,
   photoUrl,
   notes,
+  jobTitle,
   onClose,
   onStageChange,
   onAddNote,
@@ -49,6 +52,7 @@ export default function CandidateDetailModal({
   const { t, language } = useLanguage();
   const [noteText, setNoteText] = useState("");
   const [addingNote, setAddingNote] = useState(false);
+  const [showSendEmailModal, setShowSendEmailModal] = useState(false);
 
   const [isReviewed, setIsReviewed] = useState(false);
   const [useOverride, setUseOverride] = useState(false);
@@ -199,6 +203,28 @@ export default function CandidateDetailModal({
                     {campos?.phone && <span>☎ {blindScreening ? anonymizePhone() : campos.phone}</span>}
                     {campos?.passport && <span>🪪 {blindScreening ? anonymizePassport() : campos.passport}</span>}
                     {!blindScreening && campos?.age != null && <span>{campos.age} {t("yearsSuffix")}</span>}
+                    <button
+                      type="button"
+                      className="btn-send-email-badge"
+                      onClick={() => setShowSendEmailModal(true)}
+                      title={t("sendEmailBtn")}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        padding: "3px 10px",
+                        borderRadius: "6px",
+                        fontSize: "0.8rem",
+                        fontWeight: 600,
+                        background: "rgba(99, 102, 241, 0.15)",
+                        color: "var(--accent-hover, #818cf8)",
+                        border: "1px solid rgba(99, 102, 241, 0.3)",
+                        cursor: "pointer",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      ✉ {t("sendEmailBtn")}
+                    </button>
                   </div>
                   <div className="detail-meta-row">
                     {campos?.yearsExperience != null && (
@@ -438,12 +464,22 @@ export default function CandidateDetailModal({
 
               {/* Footer */}
               <div className="detail-footer">
-                <button
-                  className="btn btn-ghost"
-                  onClick={handleToggleResume}
-                >
-                  {t("viewResumeBtn")} →
-                </button>
+                <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                  <button
+                    className="btn btn-ghost"
+                    onClick={handleToggleResume}
+                  >
+                    {t("viewResumeBtn")} →
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => setShowSendEmailModal(true)}
+                    style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "0.82rem" }}
+                  >
+                    ✉ {t("sendEmailBtn")}
+                  </button>
+                </div>
                 <span
                   className="stage-badge-inline"
                   style={{ color: meta.color, borderColor: meta.color }}
@@ -474,6 +510,17 @@ export default function CandidateDetailModal({
           )}
         </div>
       </div>
+
+      {showSendEmailModal && (
+        <SendEmailModal
+          candidateName={blindScreening ? anonymizeName(candidate.id) : (campos?.fullName || candidate.file_name)}
+          candidateEmail={blindScreening ? undefined : (campos?.email || undefined)}
+          candidateId={candidate.id}
+          jobTitle={jobTitle}
+          onClose={() => setShowSendEmailModal(false)}
+          onAddNote={onAddNote}
+        />
+      )}
     </div>
   );
 }
