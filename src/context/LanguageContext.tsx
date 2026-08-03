@@ -310,6 +310,19 @@ export const translations = {
     deselectAllCandidatesLabel: "Deselect all candidates",
     sharedSkillTitle: "Shared skill among all selected",
     uniqueSkillTitle: "Unique to this candidate",
+
+    // Media Gallery
+    mediaGalleryTitle: "Photos & Videos",
+    tabAll: "All",
+    tabPhotos: "Photos",
+    tabVideos: "Videos",
+    dropMediaHere: "Drag & drop photos or videos here, or click to browse",
+    mediaFormatsHint: "Supports JPG, PNG, WEBP (Max 10MB) & MP4, WEBM (Max 50MB)",
+    uploadingMedia: "Uploading media files...",
+    loadingMedia: "Loading media...",
+    noMediaUploaded: "No photos or videos uploaded for this profile yet.",
+    setAsProfilePhoto: "Set as Main Profile Photo",
+    confirmDeleteMedia: "Are you sure you want to delete this media file?",
   },
   it: {
     language: "Italiano",
@@ -618,6 +631,19 @@ export const translations = {
     deselectAllCandidatesLabel: "Deseleziona tutti i candidati",
     sharedSkillTitle: "Competenza condivisa tra tutti i selezionati",
     uniqueSkillTitle: "Esclusiva di questo candidato",
+
+    // Media Gallery
+    mediaGalleryTitle: "Foto & Video",
+    tabAll: "Tutti",
+    tabPhotos: "Foto",
+    tabVideos: "Video",
+    dropMediaHere: "Trascina qui foto o video, oppure clicca per cercare",
+    mediaFormatsHint: "Supporta JPG, PNG, WEBP (Max 10MB) e MP4, WEBM (Max 50MB)",
+    uploadingMedia: "Caricamento file multimediali...",
+    loadingMedia: "Caricamento multimedia...",
+    noMediaUploaded: "Nessuna foto o video caricato per questo profilo.",
+    setAsProfilePhoto: "Imposta come Foto Profilo Principale",
+    confirmDeleteMedia: "Sei sicuro di voler eliminare questo file multimediale?",
   },
 };
 

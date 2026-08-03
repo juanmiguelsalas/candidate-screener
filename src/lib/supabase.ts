@@ -151,3 +151,33 @@ export function mapDocumentRow(r: Record<string, unknown>): DocumentRow {
   };
 }
 
+export type CandidateMediaRow = {
+  id: string;
+  candidate_id: string;
+  user_id: string;
+  file_name: string;
+  storage_path: string;
+  media_type: 'photo' | 'video';
+  mime_type: string;
+  file_size: number;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Map a raw candidate_media DB row to CandidateMediaRow type. */
+export function mapCandidateMediaRow(m: Record<string, unknown>): CandidateMediaRow {
+  return {
+    id: m.id as string,
+    candidate_id: m.candidate_id as string,
+    user_id: m.user_id as string,
+    file_name: m.file_name as string,
+    storage_path: m.storage_path as string,
+    media_type: (m.media_type as 'photo' | 'video') || 'photo',
+    mime_type: (m.mime_type as string) || 'image/jpeg',
+    file_size: (m.file_size as number) || 0,
+    created_at: m.created_at as string,
+    updated_at: (m.updated_at as string) ?? (m.created_at as string),
+  };
+}
+
+

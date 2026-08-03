@@ -11,7 +11,9 @@ import {
 import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizePassport, anonymizeAvatar } from "../lib/anonymize";
 import PdfViewerModal from "./PdfViewerModal";
 import ScoreRing from "./ScoreRing";
+import CandidateMediaGallery from "./CandidateMediaGallery";
 import { useLanguage } from "../context/LanguageContext";
+
 
 interface Props {
   candidate: DocumentRow;
@@ -265,6 +267,15 @@ export default function CandidateDetailModal({
                   <p className="detail-text">{campos.summary}</p>
                 </div>
               )}
+
+              {/* Photos and Videos Media Gallery */}
+              <div className="detail-section">
+                <CandidateMediaGallery
+                  candidateId={candidate.id}
+                  userId={candidate.user_id}
+                  blindScreening={blindScreening}
+                />
+              </div>
 
               {/* Score breakdown */}
               {score?.status === "done" && score.score != null && (
