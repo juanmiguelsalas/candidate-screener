@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useLanguage } from "../context/LanguageContext";
 
 interface Props {
@@ -30,7 +30,7 @@ export default function SendEmailModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Generate template default content based on language and template key
-  const applyTemplate = (tpl: TemplateKey, emailToUse: string = recipientEmail) => {
+  const applyTemplate = (tpl: TemplateKey) => {
     const isIt = language === "it";
     const name = candidateName || (isIt ? "Candidato" : "Candidate");
     const position = jobTitle ? ` (${jobTitle})` : "";
