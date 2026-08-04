@@ -4,6 +4,9 @@
 -- ── 1. Update RLS policies for user_settings ──
 -- Users can still insert/update/delete their own settings, but SELECT is restricted.
 DROP POLICY IF EXISTS "Users can manage their own settings" ON public.user_settings;
+DROP POLICY IF EXISTS "Users can insert own settings" ON public.user_settings;
+DROP POLICY IF EXISTS "Users can update own settings" ON public.user_settings;
+DROP POLICY IF EXISTS "Users can delete own settings" ON public.user_settings;
 
 CREATE POLICY "Users can insert own settings" ON public.user_settings
   FOR INSERT WITH CHECK (auth.uid() = user_id);
