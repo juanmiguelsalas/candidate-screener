@@ -54,6 +54,10 @@ interface Props {
   userRole: "admin" | "recruiter" | null;
   currentUserId: string;
   onManageUsersClick: () => void;
+
+  includeTravelData?: boolean;
+  setIncludeTravelData?: (v: boolean) => void;
+  onOpenLegalModal?: (tab?: "privacy" | "terms" | "impressum" | "ai") => void;
 }
 
 export default function Sidebar({
@@ -101,6 +105,9 @@ export default function Sidebar({
   userRole,
   currentUserId,
   onManageUsersClick,
+  includeTravelData,
+  setIncludeTravelData,
+  onOpenLegalModal,
 }: Props) {
   const [consentGiven, setConsentGiven] = useState(false);
   const [consentError, setConsentError] = useState(false);
@@ -192,6 +199,19 @@ export default function Sidebar({
                   id="consent-checkbox"
                 />
                 <span>{t("consentCheckbox")}</span>
+              </label>
+            </div>
+
+            <div className="travel-checkbox-wrapper" style={{ marginBottom: "10px" }} title={t("travelDataNotice")}>
+              <label style={{ display: "flex", gap: "8px", fontSize: "0.8rem", cursor: "pointer", color: "var(--text-muted)", alignItems: "flex-start" }}>
+                <input
+                  type="checkbox"
+                  checked={includeTravelData ?? false}
+                  onChange={(e) => setIncludeTravelData?.(e.target.checked)}
+                  style={{ marginTop: "2px" }}
+                  id="travel-data-checkbox"
+                />
+                <span>{t("travelDataCheckbox")}</span>
               </label>
             </div>
 
@@ -302,6 +322,17 @@ export default function Sidebar({
           </button>
         </section>
       )}
+
+      <section className="sidebar-section legal-section" style={{ marginTop: userRole === "admin" ? "0.5rem" : "auto", paddingTop: "0.8rem", borderTop: "1px solid var(--border)" }}>
+        <button
+          className="btn btn-ghost btn-sm btn-full"
+          onClick={() => onOpenLegalModal?.("privacy")}
+          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.4rem", fontSize: "0.78rem", color: "var(--text-muted)" }}
+          id="open-legal-center-btn"
+        >
+          ⚖️ {t("legalFooterLink")}
+        </button>
+      </section>
     </>
   );
 }

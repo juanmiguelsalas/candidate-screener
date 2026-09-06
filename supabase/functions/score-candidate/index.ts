@@ -328,6 +328,8 @@ let result: { score?: number; strengths?: string; flags?: string; reasoning?: st
         user_id: user.id,
         candidate_id,
         job_profile_id,
+        operation_type: "scoring",
+        status: "success",
         model_name: model,
         prompt_version: "1.0",
         parameters: { temperature: 0.2, max_tokens: 512, force_rescore: force },
@@ -343,18 +345,32 @@ let result: { score?: number; strengths?: string; flags?: string; reasoning?: st
     const message = err instanceof Error ? err.message : "Unknown error";
     console.error("score-candidate error:", message);
 
+    // Record failure in AI Act audit log
+    try {
+      await supabase.from("ai_model_logs").insert({
+        user_id: user?.id ?? null,
+        candidate_id: candidate_id || null,
+        job_profile_id: job_profile_id || null,
+        operation_type: "scoring",
+        status: "error",
+        model_name: "unknown",
+        prompt_version: "1.0",
+        parameters: { error: message },
+      });
+    } catch (_) {}
+
     // Best-effort: mark the score record as errored so it doesn't stay "processing".
     await supabase.from("candidate_scores").upsert(
       {
         user_id: docOwnerId ?? user.id,
         candidate_id,
         job_profile_id,
-    status: "error",
-    error_message: message,
-    puntaje: null,
-    fortalezas: null,
-    alertas: null,
-    justificacion: null,
+        status: "error",
+        error_message: message,
+        puntaje: null,
+        fortalezas: null,
+        alertas: null,
+        justificacion: null,
       },
       { onConflict: "candidate_id,job_profile_id" }
     );

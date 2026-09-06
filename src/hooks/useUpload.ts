@@ -35,6 +35,7 @@ export function useUpload(
 
   const [failedUploads, setFailedUploads] = useState<FailedUpload[]>([]);
   const [skippedDuplicates, setSkippedDuplicates] = useState<string[]>([]);
+  const [includeTravelData, setIncludeTravelData] = useState(false);
   
   const { t, language } = useLanguage();
 
@@ -130,7 +131,7 @@ export function useUpload(
 
         progress(t("analyzingResume"));
         const { error: fnErr } = await supabase.functions.invoke("classify-document", {
-          body: { document_id: doc.id, text, lang: language },
+          body: { document_id: doc.id, text, lang: language, includeTravelData },
         });
         if (fnErr) {
           await supabase.from("documents").update({
@@ -229,6 +230,8 @@ export function useUpload(
     fileInputRef,
     failedUploads,
     skippedDuplicates,
+    includeTravelData,
+    setIncludeTravelData,
     handleUpload,
     handleFileInput,
     handleDrop,

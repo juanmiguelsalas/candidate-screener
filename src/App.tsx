@@ -19,6 +19,7 @@ import ConfirmModal from "./components/ConfirmModal";
 import UserManagementModal from "./components/UserManagementModal";
 import SettingsModal from "./components/SettingsModal";
 import CookieBanner from "./components/CookieBanner";
+import LegalModal, { LegalTab } from "./components/LegalModal";
 import { useLanguage } from "./context/LanguageContext";
 
 type View = "cards" | "table" | "kanban";
@@ -55,6 +56,7 @@ export default function App() {
   const { session, authLoading, handleLogout, userRole } = auth;
   const [showUserModal, setShowUserModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState<LegalTab | null>(null);
 
   // ── View & layout ──
   const [view, setView] = useState<View>("cards");
@@ -228,7 +230,21 @@ export default function App() {
 
   // ── Auth screen ──
   if (!session) {
-    return <AuthScreen {...auth} LogoIcon={LogoIcon} />;
+    return (
+      <>
+        <AuthScreen
+          {...auth}
+          LogoIcon={LogoIcon}
+          onOpenLegalModal={(tab) => setLegalModalTab(tab ?? "privacy")}
+        />
+        {legalModalTab && (
+          <LegalModal
+            initialTab={legalModalTab}
+            onClose={() => setLegalModalTab(null)}
+          />
+        )}
+      </>
+    );
   }
 
   // ── Main app layout ──
@@ -293,6 +309,9 @@ export default function App() {
             userRole={userRole}
             currentUserId={session?.user.id ?? ""}
             onManageUsersClick={() => { setShowUserModal(true); closeSidebarOnMobile(); }}
+            includeTravelData={upload.includeTravelData}
+            setIncludeTravelData={upload.setIncludeTravelData}
+            onOpenLegalModal={(tab) => setLegalModalTab(tab ?? "privacy")}
           />
         </aside>
 
@@ -507,7 +526,14 @@ export default function App() {
             />
           )}
 
-          <CookieBanner />
+          <CookieBanner onOpenPrivacy={() => setLegalModalTab("privacy")} />
+
+          {legalModalTab && (
+            <LegalModal
+              initialTab={legalModalTab}
+              onClose={() => setLegalModalTab(null)}
+            />
+          )}
         </main>
       </div>
     </div>

@@ -122,11 +122,40 @@ CVs.
 - Para producción: desplegar el frontend en Vercel/Netlify y activar
   confirmación de correo en Supabase Auth.
 
-## GDPR — Data Retention Scheduling
+## European Distribution & Regulatory Compliance Guide (EU / EEA)
+
+This application has been developed to adhere to European Union digital service regulations:
+- **EU AI Act (Regulation (EU) 2024/1689)** — High-Risk AI System in Employment & Recruitment (Annex III, Point 4(a))
+- **GDPR (Regulation (EU) 2016/679)** — General Data Protection Regulation
+- **Digital Services Act (Regulation (EU) 2022/2065)** & **E-Commerce Directive (2000/31/EC)**
+- **ePrivacy Directive (2002/58/EC)** — Essential storage transparency
+
+### 1. EU AI Act (High-Risk System Requirements)
+1. **Mandatory Human Oversight (Article 14)**: The system provides a "Human Override" panel and status verification badges. Under EU law, deployers/recruiters are legally prohibited from making candidate rejections or employment decisions based solely on the automated score.
+2. **Audit Logging (Article 12)**: All document classification and candidate scoring executions are automatically logged in `public.ai_model_logs` with timestamps, model name, prompt versions, and parameters.
+3. **Conformity Assessment & CE Marking (Articles 43 & 48)**: Before commercial distribution in the EU, the provider must compile technical documentation (Annex IV), establish a Quality Management System (QMS), and affix the CE marking.
+4. **EU High-Risk AI Registration (Article 49)**: Prior to placing on the EU market, the system must be registered in the EU central database for high-risk AI systems.
+
+### 2. GDPR Compliance Checklist
+1. **Data Minimization (Art. 5(1)(c))**: Passport and age extraction is disabled by default. Recruiters can only enable the "Travel & Regulatory Verification" toggle when strictly necessary for visa sponsorship or statutory age limits.
+2. **EU Cloud Hosting (Chapter V)**: Always select an EU data region for Supabase (e.g. Frankfurt `eu-central-1` or Dublin `eu-west-1`) to avoid unauthorized cross-border transfers.
+3. **Third-Party Inference (NVIDIA NIM)**: Ensure your organization executes NVIDIA's Data Processing Addendum (DPA) with European Commission Standard Contractual Clauses (SCCs).
+4. **Customer DPA (Article 28)**: When providing this software to European businesses (Data Controllers), provide an Article 28 Data Processing Agreement governing your role as Data Processor.
+
+### 3. DSA & Legal Center Customization
+The application includes a built-in **Legal & Compliance Center** (`src/components/LegalModal.tsx`) containing:
+- Privacy Policy (GDPR Arts. 13 & 14)
+- B2B Terms of Service
+- Legal Notice / Impressum (DSA Art. 14)
+- AI Transparency & Deployer Guide (EU AI Act Art. 13)
+
+Before launch, customize the company name, registered office, VAT number, and contact email in `src/components/LegalModal.tsx`.
+
+### 4. GDPR — Data Retention Scheduling (6-Month Purge)
 
 The database includes a `purge_old_candidates()` function that deletes candidate data older than 6 months. This function must be **scheduled manually** via a cron job.
 
-### Option A — Supabase pg_cron (recommended for paid plans)
+#### Option A — Supabase pg_cron (recommended for paid plans)
 
 Run this SQL in the Supabase SQL editor to schedule the purge at 02:00 UTC on the 1st of every month:
 
@@ -149,7 +178,7 @@ To remove the job:
 SELECT cron.unschedule('gdpr-purge-old-candidates');
 ```
 
-### Option B — External scheduler
+#### Option B — External scheduler
 
 If pg_cron is not available (Supabase free plan), call `purge_old_candidates()` from an external scheduler (e.g., GitHub Actions, a cron endpoint, or a Supabase Edge Function invoked on a schedule):
 

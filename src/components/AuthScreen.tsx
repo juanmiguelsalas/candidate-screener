@@ -12,6 +12,7 @@ interface Props {
   authSubmitting: boolean;
   handleAuth: (e: React.FormEvent) => void;
   LogoIcon: React.ComponentType<{ size?: number }>;
+  onOpenLegalModal?: (tab?: "privacy" | "terms" | "impressum" | "ai") => void;
 }
 
 export default function AuthScreen({
@@ -26,6 +27,7 @@ export default function AuthScreen({
   authSubmitting,
   handleAuth,
   LogoIcon,
+  onOpenLegalModal,
 }: Props) {
   const { t } = useLanguage();
 
@@ -66,6 +68,35 @@ export default function AuthScreen({
             {authMode === 'login' ? t("signUp") : t("signIn")}
           </button>
         </p>
+
+        <div style={{ marginTop: "1.25rem", paddingTop: "0.8rem", borderTop: "1px solid var(--border)", textAlign: "center", fontSize: "0.75rem", color: "var(--text-muted)" }}>
+          <button
+            type="button"
+            className="link-btn"
+            style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}
+            onClick={() => onOpenLegalModal?.("privacy")}
+          >
+            {t("tabPrivacy")}
+          </button>
+          {" • "}
+          <button
+            type="button"
+            className="link-btn"
+            style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}
+            onClick={() => onOpenLegalModal?.("terms")}
+          >
+            {t("tabTerms")}
+          </button>
+          {" • "}
+          <button
+            type="button"
+            className="link-btn"
+            style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}
+            onClick={() => onOpenLegalModal?.("impressum")}
+          >
+            {t("tabImpressum")}
+          </button>
+        </div>
       </div>
     </div>
   );
