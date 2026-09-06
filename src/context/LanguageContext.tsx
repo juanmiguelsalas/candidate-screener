@@ -288,6 +288,10 @@ export const translations = {
     failedSaveUser: "Failed to save user",
     passwordAtLeast6: "At least 6 characters",
     namePlaceholder: "e.g. John Doe",
+    userFieldsRequired: "Name and email are required fields.",
+    userPasswordRequired: "Password is required for new users.",
+    hideKey: "Hide key",
+    showKey: "Show key",
 
     // App-level & general
     appTagline: "AI-Powered Recruitment",
@@ -630,6 +634,10 @@ export const translations = {
     failedSaveUser: "Impossibile salvare l'utente",
     passwordAtLeast6: "Almeno 6 caratteri",
     namePlaceholder: "es. Mario Rossi",
+    userFieldsRequired: "Nome ed email sono campi obbligatori.",
+    userPasswordRequired: "La password è obbligatoria per i nuovi utenti.",
+    hideKey: "Nascondi chiave",
+    showKey: "Mostra chiave",
 
     // App-level & general
     appTagline: "Selezione del Personale con IA",
@@ -714,7 +722,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     let val = dict[key] || translations["en"][key] || String(key);
     if (variables) {
       Object.entries(variables).forEach(([k, v]) => {
-        val = val.replace(`{{${k}}}`, String(v));
+        val = val.split(`{{${k}}}`).join(String(v));
       });
     }
     return val;

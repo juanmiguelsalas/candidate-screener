@@ -75,11 +75,11 @@ export default function UserManagementModal({ onClose }: Props) {
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim()) {
-      setCreateError(t("fieldsRequired"));
+      setCreateError(t("userFieldsRequired"));
       return;
     }
     if (!editingUser && !password.trim()) {
-      setCreateError(t("fieldsRequired"));
+      setCreateError(t("userPasswordRequired"));
       return;
     }
     if (password.trim() && password.length < 6) {

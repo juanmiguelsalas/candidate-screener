@@ -19,6 +19,19 @@ export default function KanbanColumn({ stage, candidates, scores, jobOpening, on
     data: { stage: stage.value },
   });
 
+  function getTranslatedStage(value: string): string {
+    switch (value) {
+      case "new": return t("stage_new");
+      case "reviewed": return t("stage_reviewed");
+      case "phone_screen": return t("stage_phone_screen");
+      case "interview": return t("stage_interview");
+      case "offer": return t("stage_offer");
+      case "hired": return t("stage_hired");
+      case "rejected": return t("stage_rejected");
+      default: return value;
+    }
+  }
+
   return (
     <div
       ref={setNodeRef}
@@ -30,7 +43,7 @@ export default function KanbanColumn({ stage, candidates, scores, jobOpening, on
           className="kanban-column-indicator"
           style={{ background: stage.color }}
         />
-        <span className="kanban-column-title">{stage.label}</span>
+        <span className="kanban-column-title">{getTranslatedStage(stage.value)}</span>
         <span className="kanban-column-count">{candidates.length}</span>
       </div>
 

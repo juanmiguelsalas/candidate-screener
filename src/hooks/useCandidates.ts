@@ -149,12 +149,22 @@ export function useCandidates(
       );
       if (pending.length === 0) return;
 
-      // M-1 fix: fetch all signed URLs in parallel instead of sequentially
+      // Fetch signed URLs, checking pdfs bucket first with candidate-media fallback
       const results = await Promise.all(
         pending.map(async (c) => {
-          const { data } = await supabase.storage
+          const path = c.thumbnail_path!;
+          let { data } = await supabase.storage
             .from("pdfs")
-            .createSignedUrl(c.thumbnail_path!, 3600);
+            .createSignedUrl(path, 3600);
+
+          if (!data?.signedUrl) {
+            const fallback = await supabase.storage
+              .from("candidate-media")
+              .createSignedUrl(path, 3600);
+            if (fallback.data?.signedUrl) {
+              data = fallback.data;
+            }
+          }
           return { c, data };
         })
       );
@@ -476,6 +486,8 @@ export function useCandidates(
   async function updateHumanOverride(candidateId: string, isReviewed: boolean, scoreVal: number | null, notesText: string | null) {
     if (!jobOpening) return;
     
+    const previousScore = scores[candidateId];
+
     // Optimistic UI updates
     setScores((prev) => {
       const existing = prev[candidateId];
@@ -503,6 +515,12 @@ export function useCandidates(
 
     if (error) {
       console.error("[updateHumanOverride] Failed to update override in DB:", error);
+      if (previousScore) {
+        setScores((prev) => ({
+          ...prev,
+          [candidateId]: previousScore,
+        }));
+      }
     }
   }
 

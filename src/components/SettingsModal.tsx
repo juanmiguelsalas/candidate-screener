@@ -29,10 +29,11 @@ export default function SettingsModal({ session, onClose }: Props) {
 
         if (error) throw error;
         if (data) {
-          setApiKey(data);
           setHasSavedKey(true);
+          setApiKey("");
         } else {
           setHasSavedKey(false);
+          setApiKey("");
         }
       } catch (err: unknown) {
         console.error("Failed to load settings:", err);
@@ -50,7 +51,20 @@ export default function SettingsModal({ session, onClose }: Props) {
 
     const trimmedKey = apiKey.trim();
     if (!trimmedKey) {
+      if (hasSavedKey) {
+        setSuccess(t("apiKeySaveSuccess"));
+        return;
+      }
       setError(t("apiKeyEmptyError"));
+      return;
+    }
+
+    if (trimmedKey.includes("•")) {
+      if (hasSavedKey) {
+        setSuccess(t("apiKeySaveSuccess"));
+        return;
+      }
+      setError(t("apiKeyPrefixError"));
       return;
     }
 
@@ -74,6 +88,7 @@ export default function SettingsModal({ session, onClose }: Props) {
 
       if (error) throw error;
       setHasSavedKey(true);
+      setApiKey("");
       setSuccess(t("apiKeySaveSuccess"));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to save API key.");
@@ -155,7 +170,7 @@ export default function SettingsModal({ session, onClose }: Props) {
                       type={showKey ? "text" : "password"}
                       value={apiKey}
                       onChange={(e) => setApiKey(e.target.value)}
-                      placeholder="nvapi-xxxxxxxxxxxxxxxxxxxxxxxx"
+                      placeholder={hasSavedKey ? "nvapi-•••••••• (Active — enter new key to replace)" : "nvapi-xxxxxxxxxxxxxxxxxxxxxxxx"}
                       style={{
                         background: "rgba(13,19,38,0.8)",
                         border: "1px solid rgba(255,255,255,0.08)",
@@ -166,7 +181,7 @@ export default function SettingsModal({ session, onClose }: Props) {
                         fontSize: "14px",
                         width: "100%",
                       }}
-                      required
+                      required={!hasSavedKey}
                     />
                     <button
                       type="button"
@@ -181,7 +196,8 @@ export default function SettingsModal({ session, onClose }: Props) {
                         fontSize: "1.1rem",
                         padding: 0,
                       }}
-                      title={showKey ? "Hide key" : "Show key"}
+                      title={showKey ? t("hideKey") : t("showKey")}
+                      aria-label={showKey ? t("hideKey") : t("showKey")}
                     >
                       {showKey ? "👁️" : "🙈"}
                     </button>

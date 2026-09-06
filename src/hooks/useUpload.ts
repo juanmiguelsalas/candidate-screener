@@ -136,12 +136,7 @@ export function useUpload(
           await supabase.from("documents").update({
             status: "error",
             error_message: fnErr.message,
-            thumbnail_path: null
           }).eq("id", doc.id);
-          // H-3 fix: only remove thumbnailPath if it was actually uploaded successfully
-          const pathsToClean: string[] = [storagePath];
-          if (thumbnailPath) pathsToClean.push(thumbnailPath);
-          await supabase.storage.from("pdfs").remove(pathsToClean);
           onUploaded?.();
           continue;
         }
