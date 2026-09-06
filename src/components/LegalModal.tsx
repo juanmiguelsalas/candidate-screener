@@ -8,9 +8,21 @@ interface Props {
   onClose: () => void;
 }
 
+export type LegalLayoutMode = "drawer" | "center";
+
 export default function LegalModal({ initialTab = "privacy", onClose }: Props) {
   const [activeTab, setActiveTab] = useState<LegalTab>(initialTab);
+  const [layoutMode, setLayoutMode] = useState<LegalLayoutMode>(() => {
+    const saved = localStorage.getItem("legal_modal_layout");
+    return saved === "center" || saved === "drawer" ? saved : "drawer";
+  });
   const { t, language } = useLanguage();
+
+  const toggleLayoutMode = () => {
+    const next: LegalLayoutMode = layoutMode === "drawer" ? "center" : "drawer";
+    setLayoutMode(next);
+    localStorage.setItem("legal_modal_layout", next);
+  };
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -21,40 +33,64 @@ export default function LegalModal({ initialTab = "privacy", onClose }: Props) {
   }, [onClose]);
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="legal-modal-title">
+    <div
+      className={`legal-overlay legal-overlay--${layoutMode}`}
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="legal-modal-title"
+    >
       <div
-        className="modal-content"
+        className={`legal-panel legal-panel--${layoutMode}`}
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: "840px", width: "95%", maxHeight: "90vh", display: "flex", flexDirection: "column" }}
       >
-        <div className="compare-header" style={{ paddingBottom: "0.8rem", borderBottom: "1px solid var(--border)" }}>
+        <div className="legal-header">
           <div>
-            <h2 id="legal-modal-title" style={{ margin: 0, fontSize: "1.25rem", display: "flex", alignItems: "center", gap: "8px" }}>
+            <h2 id="legal-modal-title">
               ⚖️ {t("legalCenterTitle")}
             </h2>
-            <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: "2px", display: "block" }}>
+            <span className="legal-subtitle">
               {language === "it"
                 ? "Conformità normativa europea: GDPR, EU AI Act, DSA & ePrivacy"
                 : "European Regulatory Compliance: GDPR, EU AI Act, DSA & ePrivacy"}
             </span>
           </div>
-          <button className="compare-close" onClick={onClose} aria-label={t("closeBtn")}>
-            ✕
-          </button>
+
+          <div className="legal-header-actions">
+            <button
+              type="button"
+              className="legal-mode-toggle"
+              onClick={toggleLayoutMode}
+              title={layoutMode === "drawer" ? t("legalViewCenter") : t("legalViewSide")}
+              aria-label={layoutMode === "drawer" ? t("legalViewCenter") : t("legalViewSide")}
+            >
+              {layoutMode === "drawer" ? (
+                <>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="3" y1="9" x2="21" y2="9"/>
+                    <line x1="9" y1="21" x2="9" y2="9"/>
+                  </svg>
+                  <span>{t("legalCenterBadge")}</span>
+                </>
+              ) : (
+                <>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="15" y1="3" x2="15" y2="21"/>
+                  </svg>
+                  <span>{t("legalSideBadge")}</span>
+                </>
+              )}
+            </button>
+            <button className="legal-close-btn" onClick={onClose} aria-label={t("closeBtn")} title={t("closeBtn")}>
+              ✕
+            </button>
+          </div>
         </div>
 
         {/* Tab Navigation */}
-        <div
-          role="tablist"
-          style={{
-            display: "flex",
-            gap: "6px",
-            borderBottom: "1px solid var(--border)",
-            padding: "8px 0",
-            overflowX: "auto",
-            background: "rgba(255, 255, 255, 0.02)",
-          }}
-        >
+        <div role="tablist" className="legal-tablist">
           <button
             role="tab"
             aria-selected={activeTab === "privacy"}
@@ -90,15 +126,7 @@ export default function LegalModal({ initialTab = "privacy", onClose }: Props) {
         </div>
 
         {/* Modal Scrollable Content */}
-        <div
-          style={{
-            overflowY: "auto",
-            padding: "1.25rem 0.5rem",
-            fontSize: "0.88rem",
-            lineHeight: 1.6,
-            color: "var(--text-main)",
-          }}
-        >
+        <div className="legal-content">
           {activeTab === "privacy" && (
             <section tabIndex={0} aria-label="Privacy Policy">
               {language === "it" ? (
@@ -403,10 +431,26 @@ export default function LegalModal({ initialTab = "privacy", onClose }: Props) {
         </div>
 
         {/* Modal Footer */}
-        <div style={{ paddingTop: "0.8rem", borderTop: "1px solid var(--border)", display: "flex", justifyContent: "flex-end" }}>
-          <button className="btn btn-primary" onClick={onClose}>
-            {t("closeBtn")}
-          </button>
+        <div className="legal-footer">
+          <div className="legal-footer-info">
+            <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", display: "inline-flex", alignItems: "center", gap: "6px" }}>
+              <span>🇪🇺</span>
+              <span>{language === "it" ? "Regolamento UE 2016/679 & EU AI Act" : "EU Reg. 2016/679 & EU AI Act"}</span>
+            </span>
+          </div>
+          <div className="legal-footer-actions">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={toggleLayoutMode}
+              title={layoutMode === "drawer" ? t("legalViewCenter") : t("legalViewSide")}
+            >
+              {layoutMode === "drawer" ? `⊞ ${t("legalViewCenter")}` : `◨ ${t("legalViewSide")}`}
+            </button>
+            <button className="btn btn-primary" onClick={onClose}>
+              {t("closeBtn")}
+            </button>
+          </div>
         </div>
       </div>
     </div>
