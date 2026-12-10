@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireSessionUser } from '../../../../lib/server-auth';
-import { callNvidiaJson, getUserNvidiaKey, sanitizeText } from '../../../../lib/nvidia';
+import { sanitizeText } from '../../../../lib/nvidia';
+import { callAiWithFallback, getUserAiSettings } from '../../../../lib/ai-provider';
 
 type CandidateInput = {
   id: string;
@@ -44,10 +45,10 @@ export async function POST(req: Request) {
   }
 
   try {
-    const nvidiaApiKey = await getUserNvidiaKey(user.id);
-    if (!nvidiaApiKey) {
+    const aiSettings = await getUserAiSettings(user.id);
+    if (!aiSettings.nvidiaApiKey && !(aiSettings.amazonEnabled && aiSettings.amazonApiKey)) {
       return NextResponse.json(
-        { error: 'Missing NVIDIA API Key in Settings' },
+        { error: 'Missing AI API Key in Settings' },
         { status: 400 }
       );
     }
@@ -79,8 +80,7 @@ Reply ONLY with JSON in ${responseLanguage}:
 Search Query: "${sanitizeText(query)}"
 Candidates:\n${sanitizeText(JSON.stringify(cleanedCandidates, null, 2))}`;
 
-    const parsed = await callNvidiaJson({
-      apiKey: nvidiaApiKey,
+    const { data: parsed } = await callAiWithFallback(aiSettings, {
       systemMessage,
       prompt,
       temperature: 0.1,

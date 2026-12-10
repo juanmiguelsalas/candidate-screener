@@ -1,39 +1,85 @@
 import React, { useEffect, useState } from "react";
 import { supabase, type Session } from "../lib/supabase";
 import { useLanguage } from "../context/LanguageContext";
+import {
+  AMAZON_NOVA_MODELS,
+  AiProvider,
+  DEFAULT_AMAZON_MODEL,
+  DEFAULT_NVIDIA_MODEL,
+  FREE_NVIDIA_MODELS,
+} from "../lib/ai-models";
 
 interface Props {
   session: Session | null;
   onClose: () => void;
 }
 
+interface UserAiSettingsRpc {
+  ai_provider?: string;
+  nvidia_model?: string;
+  has_nvidia_key?: boolean;
+  amazon_enabled?: boolean;
+  amazon_model?: string;
+  has_amazon_key?: boolean;
+}
+
+const INPUT_STYLE: React.CSSProperties = {
+  background: "rgba(13,19,38,0.8)",
+  border: "1px solid rgba(255,255,255,0.08)",
+  borderRadius: "var(--radius-sm)",
+  color: "var(--text)",
+  padding: "11px 14px",
+  fontSize: "14px",
+  width: "100%",
+};
+
 export default function SettingsModal({ session, onClose }: Props) {
   const { t } = useLanguage();
+  const [aiProvider, setAiProvider] = useState<AiProvider>(AiProvider.NVIDIA);
+  const [nvidiaModel, setNvidiaModel] = useState(DEFAULT_NVIDIA_MODEL);
   const [apiKey, setApiKey] = useState("");
   const [hasSavedKey, setHasSavedKey] = useState(false);
+  const [showKey, setShowKey] = useState(false);
+
+  const [amazonEnabled, setAmazonEnabled] = useState(false);
+  const [amazonModel, setAmazonModel] = useState(DEFAULT_AMAZON_MODEL);
+  const [amazonApiKey, setAmazonApiKey] = useState("");
+  const [hasAmazonKey, setHasAmazonKey] = useState(false);
+  const [showAmazonKey, setShowAmazonKey] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [showKey, setShowKey] = useState(false);
 
   useEffect(() => {
     async function loadSettings() {
-      if (!session?.user?.id) return;
+      if (!session?.user?.id) {
+        return;
+      }
+
       try {
         setLoading(true);
         setError(null);
-        const { data, error } = await supabase
-          .rpc("get_masked_nvidia_api_key");
-
-        if (error) throw error;
-        if (data) {
-          setHasSavedKey(true);
-          setApiKey("");
-        } else {
-          setHasSavedKey(false);
-          setApiKey("");
+        const { data, error: rpcErr } = await supabase.rpc("get_user_ai_settings");
+        if (rpcErr) {
+          throw rpcErr;
         }
+
+        const parsed = (data ?? {}) as UserAiSettingsRpc;
+        const enabled = Boolean(parsed.amazon_enabled);
+        setAmazonEnabled(enabled);
+        setAiProvider(
+          parsed.ai_provider === AiProvider.AMAZON && enabled
+            ? AiProvider.AMAZON
+            : AiProvider.NVIDIA
+        );
+        setNvidiaModel(parsed.nvidia_model || DEFAULT_NVIDIA_MODEL);
+        setHasSavedKey(Boolean(parsed.has_nvidia_key));
+        setAmazonModel(parsed.amazon_model || DEFAULT_AMAZON_MODEL);
+        setHasAmazonKey(Boolean(parsed.has_amazon_key));
+        setApiKey("");
+        setAmazonApiKey("");
       } catch (err: unknown) {
         console.error("Failed to load settings:", err);
         setError(err instanceof Error ? err.message : "Failed to load API key settings.");
@@ -41,35 +87,51 @@ export default function SettingsModal({ session, onClose }: Props) {
         setLoading(false);
       }
     }
+
     loadSettings();
   }, [session]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (!session?.user?.id) return;
-
-    const trimmedKey = apiKey.trim();
-    if (!trimmedKey) {
-      if (hasSavedKey) {
-        setSuccess(t("apiKeySaveSuccess"));
-        return;
-      }
-      setError(t("apiKeyEmptyError"));
+    if (!session?.user?.id) {
       return;
     }
 
-    if (trimmedKey.includes("•")) {
-      if (hasSavedKey) {
-        setSuccess(t("apiKeySaveSuccess"));
-        return;
-      }
+    const trimmedNvidia = apiKey.trim();
+    if (trimmedNvidia && trimmedNvidia.includes("•")) {
+      setError(t("apiKeyPrefixError"));
+      return;
+    }
+    if (trimmedNvidia && !trimmedNvidia.startsWith("nvapi-")) {
       setError(t("apiKeyPrefixError"));
       return;
     }
 
-    if (!trimmedKey.startsWith("nvapi-")) {
-      setError(t("apiKeyPrefixError"));
+    const trimmedAmazon = amazonApiKey.trim();
+    if (trimmedAmazon && trimmedAmazon.includes("•")) {
+      setError("Invalid Amazon Nova API key format.");
       return;
+    }
+
+    const effectiveProvider =
+      aiProvider === AiProvider.AMAZON && amazonEnabled
+        ? AiProvider.AMAZON
+        : AiProvider.NVIDIA;
+
+    const payload: Record<string, unknown> = {
+      user_id: session.user.id,
+      ai_provider: effectiveProvider,
+      nvidia_model: nvidiaModel,
+      amazon_enabled: amazonEnabled,
+      amazon_model: amazonModel,
+      updated_at: new Date().toISOString(),
+    };
+
+    if (trimmedNvidia) {
+      payload.nvidia_api_key = trimmedNvidia;
+    }
+    if (trimmedAmazon) {
+      payload.amazon_api_key = trimmedAmazon;
     }
 
     try {
@@ -77,40 +139,55 @@ export default function SettingsModal({ session, onClose }: Props) {
       setError(null);
       setSuccess(null);
 
-      const { error } = await supabase
-        .from("user_settings")
-        .upsert({
-          user_id: session.user.id,
-          nvidia_api_key: trimmedKey,
-          updated_at: new Date().toISOString(),
-        });
+      const { error: upsertErr } = await supabase.from("user_settings").upsert(payload);
+      if (upsertErr) {
+        throw upsertErr;
+      }
 
-      if (error) throw error;
-      setHasSavedKey(true);
-      setApiKey("");
+      if (trimmedNvidia) {
+        setHasSavedKey(true);
+        setApiKey("");
+      }
+      if (trimmedAmazon) {
+        setHasAmazonKey(true);
+        setAmazonApiKey("");
+      }
+      setAiProvider(effectiveProvider);
       setSuccess(t("apiKeySaveSuccess"));
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to save API key.");
+      setError(err instanceof Error ? err.message : "Failed to save settings.");
     } finally {
       setSaving(false);
     }
   }
 
   async function handleRemove() {
-    if (!session?.user?.id) return;
+    if (!session?.user?.id) {
+      return;
+    }
+
     try {
       setSaving(true);
       setError(null);
       setSuccess(null);
 
-      const { error } = await supabase
+      const { error: delErr } = await supabase
         .from("user_settings")
         .delete()
         .eq("user_id", session.user.id);
 
-      if (error) throw error;
+      if (delErr) {
+        throw delErr;
+      }
+
       setApiKey("");
       setHasSavedKey(false);
+      setAmazonApiKey("");
+      setHasAmazonKey(false);
+      setAmazonEnabled(false);
+      setAiProvider(AiProvider.NVIDIA);
+      setNvidiaModel(DEFAULT_NVIDIA_MODEL);
+      setAmazonModel(DEFAULT_AMAZON_MODEL);
       setSuccess(t("apiKeyRemoveSuccess"));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to remove API key.");
@@ -123,7 +200,7 @@ export default function SettingsModal({ session, onClose }: Props) {
     <div className="compare-overlay" onClick={onClose}>
       <div
         className="compare-modal"
-        style={{ maxWidth: "520px", height: "auto", maxHeight: "90vh" }}
+        style={{ maxWidth: "540px", height: "auto", maxHeight: "90vh" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="compare-header">
@@ -142,7 +219,24 @@ export default function SettingsModal({ session, onClose }: Props) {
                 {t("apiSettingsDesc")}
               </p>
 
-              <div style={{ marginBottom: "20px" }}>
+              {/* Active AI Provider */}
+              <div className="form-group" style={{ marginBottom: "16px" }}>
+                <label htmlFor="ai-provider-select" style={{ fontWeight: 600 }}>{t("aiProviderLabel")}</label>
+                <select
+                  id="ai-provider-select"
+                  value={aiProvider}
+                  onChange={(e) => setAiProvider(e.target.value as AiProvider)}
+                  style={INPUT_STYLE}
+                >
+                  <option value={AiProvider.NVIDIA}>{t("nvidiaProviderOption")}</option>
+                  <option value={AiProvider.AMAZON} disabled={!amazonEnabled}>
+                    {t("amazonProviderOption")}
+                  </option>
+                </select>
+              </div>
+
+              {/* NVIDIA Section */}
+              <div style={{ marginBottom: "20px", padding: "14px", borderRadius: "var(--radius-sm)", border: "1px solid rgba(255,255,255,0.08)" }}>
                 <span
                   style={{
                     display: "inline-flex",
@@ -161,6 +255,20 @@ export default function SettingsModal({ session, onClose }: Props) {
                   {hasSavedKey ? t("personalApiKeyActive") : t("usingSystemDefaultKey")}
                 </span>
 
+                <div className="form-group" style={{ marginBottom: "12px" }}>
+                  <label htmlFor="nvidia-model-select" style={{ fontWeight: 600 }}>{t("nvidiaModelLabel")}</label>
+                  <select
+                    id="nvidia-model-select"
+                    value={nvidiaModel}
+                    onChange={(e) => setNvidiaModel(e.target.value)}
+                    style={INPUT_STYLE}
+                  >
+                    {FREE_NVIDIA_MODELS.map((m) => (
+                      <option key={m.id} value={m.id}>{m.label}</option>
+                    ))}
+                  </select>
+                </div>
+
                 <div className="form-group">
                   <label htmlFor="nvidia-api-key" style={{ fontWeight: 600 }}>{t("nvidiaApiKeyLabel")}</label>
                   <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
@@ -170,17 +278,7 @@ export default function SettingsModal({ session, onClose }: Props) {
                       value={apiKey}
                       onChange={(e) => setApiKey(e.target.value)}
                       placeholder={hasSavedKey ? "nvapi-•••••••• (Active — enter new key to replace)" : "nvapi-xxxxxxxxxxxxxxxxxxxxxxxx"}
-                      style={{
-                        background: "rgba(13,19,38,0.8)",
-                        border: "1px solid rgba(255,255,255,0.08)",
-                        borderRadius: "var(--radius-sm)",
-                        color: "var(--text)",
-                        padding: "11px 14px",
-                        paddingRight: "40px",
-                        fontSize: "14px",
-                        width: "100%",
-                      }}
-                      required={!hasSavedKey}
+                      style={{ ...INPUT_STYLE, paddingRight: "40px" }}
                     />
                     <button
                       type="button"
@@ -202,6 +300,92 @@ export default function SettingsModal({ session, onClose }: Props) {
                     </button>
                   </div>
                 </div>
+              </div>
+
+              {/* Amazon Nova Second Option / Fallback */}
+              <div style={{ marginBottom: "20px", padding: "14px", borderRadius: "var(--radius-sm)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", fontWeight: 600, marginBottom: amazonEnabled ? "12px" : 0 }}>
+                  <input
+                    type="checkbox"
+                    checked={amazonEnabled}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setAmazonEnabled(next);
+                      if (!next && aiProvider === AiProvider.AMAZON) {
+                        setAiProvider(AiProvider.NVIDIA);
+                      }
+                    }}
+                  />
+                  <span>{t("enableAmazonLabel")}</span>
+                </label>
+
+                {amazonEnabled && (
+                  <>
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        padding: "4px 8px",
+                        borderRadius: "4px",
+                        fontSize: "0.75rem",
+                        fontWeight: 600,
+                        background: hasAmazonKey ? "var(--success-bg)" : "rgba(255,255,255,0.05)",
+                        color: hasAmazonKey ? "var(--success)" : "var(--text-muted)",
+                        border: `1px solid ${hasAmazonKey ? "rgba(16,185,129,0.2)" : "rgba(255,255,255,0.1)"}`,
+                        marginBottom: "12px",
+                      }}
+                    >
+                      {hasAmazonKey ? t("amazonKeySavedBadge") : t("amazonKeyNotSavedBadge")}
+                    </span>
+
+                    <div className="form-group" style={{ marginBottom: "12px" }}>
+                      <label htmlFor="amazon-model-select" style={{ fontWeight: 600 }}>{t("amazonModelLabel")}</label>
+                      <select
+                        id="amazon-model-select"
+                        value={amazonModel}
+                        onChange={(e) => setAmazonModel(e.target.value)}
+                        style={INPUT_STYLE}
+                      >
+                        {AMAZON_NOVA_MODELS.map((m) => (
+                          <option key={m.id} value={m.id}>{m.label}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="form-group">
+                      <label htmlFor="amazon-api-key" style={{ fontWeight: 600 }}>{t("amazonApiKeyLabel")}</label>
+                      <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                        <input
+                          id="amazon-api-key"
+                          type={showAmazonKey ? "text" : "password"}
+                          value={amazonApiKey}
+                          onChange={(e) => setAmazonApiKey(e.target.value)}
+                          placeholder={hasAmazonKey ? "•••••••• (Active — enter new key to replace)" : "nova-xxxxxxxxxxxxxxxxxxxxxxxx"}
+                          style={{ ...INPUT_STYLE, paddingRight: "40px" }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowAmazonKey(!showAmazonKey)}
+                          style={{
+                            position: "absolute",
+                            right: "12px",
+                            background: "none",
+                            border: "none",
+                            color: "var(--text-muted)",
+                            cursor: "pointer",
+                            fontSize: "1.1rem",
+                            padding: 0,
+                          }}
+                          title={showAmazonKey ? t("hideKey") : t("showKey")}
+                          aria-label={showAmazonKey ? t("hideKey") : t("showKey")}
+                        >
+                          {showAmazonKey ? "👁️" : "🙈"}
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
 
               {error && (
@@ -233,7 +417,7 @@ export default function SettingsModal({ session, onClose }: Props) {
                 >
                   {saving ? t("saving") : t("saveKeyBtn")}
                 </button>
-                {hasSavedKey && (
+                {(hasSavedKey || hasAmazonKey) && (
                   <button
                     type="button"
                     className="btn btn-ghost"
@@ -260,4 +444,3 @@ export default function SettingsModal({ session, onClose }: Props) {
     </div>
   );
 }
-

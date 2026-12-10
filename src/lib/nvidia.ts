@@ -1,8 +1,11 @@
+import {
+  DEFAULT_NVIDIA_MODEL,
+  NVIDIA_ENDPOINT,
+} from './ai-models';
+import { callOpenAiJson } from './ai-provider';
 import { getServiceBackend } from './server-auth';
 
-export const DEFAULT_NVIDIA_MODEL =
-  process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-bolt-e4b';
-const NVIDIA_TIMEOUT_MS = 30_000;
+export { DEFAULT_NVIDIA_MODEL };
 
 export function sanitizeText(input: string): string {
   return input
@@ -22,6 +25,7 @@ export async function getUserNvidiaKey(userId: string): Promise<string | null> {
   if (error || !data?.nvidia_api_key) {
     return null;
   }
+
   return data.nvidia_api_key;
 }
 
@@ -37,42 +41,14 @@ type NvidiaCallOptions = {
 export async function callNvidiaJson<T = Record<string, unknown>>(
   opts: NvidiaCallOptions
 ): Promise<T> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), NVIDIA_TIMEOUT_MS);
-
-  let res: Response;
-  try {
-    res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${opts.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: opts.model ?? DEFAULT_NVIDIA_MODEL,
-        messages: [
-          { role: 'system', content: opts.systemMessage },
-          { role: 'user', content: opts.prompt },
-        ],
-        temperature: opts.temperature,
-        max_tokens: opts.maxTokens,
-      }),
-      signal: controller.signal,
-    });
-  } finally {
-    clearTimeout(timeoutId);
-  }
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`NVIDIA API error ${res.status}: ${errText}`);
-  }
-
-  const data = await res.json();
-  const raw: string = data.choices?.[0]?.message?.content ?? '{}';
-  const jsonMatch = raw.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) {
-    throw new Error('AI response could not be parsed — no JSON object found');
-  }
-  return JSON.parse(jsonMatch[0]) as T;
+  return callOpenAiJson<T>({
+    endpoint: NVIDIA_ENDPOINT,
+    apiKey: opts.apiKey,
+    model: opts.model ?? DEFAULT_NVIDIA_MODEL,
+    providerLabel: 'NVIDIA',
+    systemMessage: opts.systemMessage,
+    prompt: opts.prompt,
+    temperature: opts.temperature,
+    maxTokens: opts.maxTokens,
+  });
 }

@@ -5,11 +5,13 @@ import {
   requireSessionUser,
 } from '../../../../lib/server-auth';
 import {
-  callNvidiaJson,
   DEFAULT_NVIDIA_MODEL,
-  getUserNvidiaKey,
   sanitizeText,
 } from '../../../../lib/nvidia';
+import {
+  callAiWithFallback,
+  getUserAiSettings,
+} from '../../../../lib/ai-provider';
 
 export async function POST(req: Request) {
   const user = await requireSessionUser();
@@ -46,6 +48,7 @@ export async function POST(req: Request) {
 
   const db = getServiceBackend();
   let docOwnerId = user.id;
+  let activeModelName = DEFAULT_NVIDIA_MODEL;
 
   try {
     const { data: doc, error: docErr } = await db
@@ -92,10 +95,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ score: existingScore.puntaje, cached: true });
     }
 
-    const nvidiaApiKey = await getUserNvidiaKey(user.id);
-    if (!nvidiaApiKey) {
+    const aiSettings = await getUserAiSettings(user.id);
+    activeModelName = aiSettings.nvidiaModel;
+    if (!aiSettings.nvidiaApiKey && !(aiSettings.amazonEnabled && aiSettings.amazonApiKey)) {
       return NextResponse.json(
-        { error: 'Missing NVIDIA API Key in Settings' },
+        { error: 'Missing AI API Key in Settings' },
         { status: 400 }
       );
     }
@@ -133,18 +137,18 @@ Reply ONLY with JSON in ${responseLanguage}:
 <job_profile>\nTitle: ${sanitizeText(job.titulo)}\nRequirements: ${sanitizeText(job.requisitos)}\n</job_profile>
 <candidate>\n${sanitizeText(JSON.stringify(doc.campos, null, 2))}\n</candidate>`;
 
-    const result = await callNvidiaJson<{
+    const { data: result, modelUsed } = await callAiWithFallback<{
       score?: number;
       strengths?: string;
       flags?: string;
       reasoning?: string;
-    }>({
-      apiKey: nvidiaApiKey,
+    }>(aiSettings, {
       systemMessage,
       prompt,
       temperature: 0.2,
       maxTokens: 512,
     });
+    activeModelName = modelUsed;
 
     const score = Math.max(0, Math.min(100, Math.round(result.score ?? 0)));
 
@@ -172,7 +176,7 @@ Reply ONLY with JSON in ${responseLanguage}:
       job_profile_id: jobProfileId,
       operation_type: 'scoring',
       status: 'success',
-      model_name: DEFAULT_NVIDIA_MODEL,
+      model_name: activeModelName,
       prompt_version: '1.0',
       parameters: { temperature: 0.2, max_tokens: 512, force_rescore: force },
     });
@@ -186,7 +190,7 @@ Reply ONLY with JSON in ${responseLanguage}:
       job_profile_id: jobProfileId,
       operation_type: 'scoring',
       status: 'error',
-      model_name: DEFAULT_NVIDIA_MODEL,
+      model_name: activeModelName,
       prompt_version: '1.0',
       parameters: { error: message },
     });

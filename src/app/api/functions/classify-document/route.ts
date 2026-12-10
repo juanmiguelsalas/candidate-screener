@@ -5,11 +5,13 @@ import {
   requireSessionUser,
 } from '../../../../lib/server-auth';
 import {
-  callNvidiaJson,
   DEFAULT_NVIDIA_MODEL,
-  getUserNvidiaKey,
   sanitizeText,
 } from '../../../../lib/nvidia';
+import {
+  callAiWithFallback,
+  getUserAiSettings,
+} from '../../../../lib/ai-provider';
 
 const TEXT_LIMIT = 14_000;
 
@@ -59,11 +61,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
+  let activeModelName = DEFAULT_NVIDIA_MODEL;
+
   try {
-    const nvidiaApiKey = await getUserNvidiaKey(user.id);
-    if (!nvidiaApiKey) {
+    const aiSettings = await getUserAiSettings(user.id);
+    activeModelName = aiSettings.nvidiaModel;
+    if (!aiSettings.nvidiaApiKey && !(aiSettings.amazonEnabled && aiSettings.amazonApiKey)) {
       return NextResponse.json(
-        { error: 'Missing NVIDIA API Key in Settings' },
+        { error: 'Missing AI API Key in Settings' },
         { status: 400 }
       );
     }
@@ -110,13 +115,16 @@ ${travelSchema}
 ${includeTravelData ? '' : 'passport and age MUST be null (GDPR).'}
 <cv_text>\n${sanitizedText}\n</cv_text>`;
 
-    const parsed = await callNvidiaJson<Record<string, unknown>>({
-      apiKey: nvidiaApiKey,
-      systemMessage,
-      prompt,
-      temperature: 0.1,
-      maxTokens: 1024,
-    });
+    const { data: parsed, modelUsed } = await callAiWithFallback<Record<string, unknown>>(
+      aiSettings,
+      {
+        systemMessage,
+        prompt,
+        temperature: 0.1,
+        maxTokens: 1024,
+      }
+    );
+    activeModelName = modelUsed;
 
     const toStr = (v: unknown): string | null => (typeof v === 'string' ? v.trim() : null);
     const toNumOrNull = (v: unknown): number | null => {
@@ -154,7 +162,7 @@ ${includeTravelData ? '' : 'passport and age MUST be null (GDPR).'}
       candidate_id: documentId,
       operation_type: 'classification',
       status: 'success',
-      model_name: DEFAULT_NVIDIA_MODEL,
+      model_name: activeModelName,
       prompt_version: includeTravelData ? '2.0-travel' : '2.0-gdpr-minimized',
       parameters: { includeTravelData, truncated, textLength: text.length },
     });
@@ -171,7 +179,7 @@ ${includeTravelData ? '' : 'passport and age MUST be null (GDPR).'}
       candidate_id: documentId,
       operation_type: 'classification',
       status: 'error',
-      model_name: DEFAULT_NVIDIA_MODEL,
+      model_name: activeModelName,
       prompt_version: '2.0-gdpr',
       parameters: { error: message },
     });
