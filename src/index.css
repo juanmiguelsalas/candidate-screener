@@ -28,7 +28,7 @@
 
   --text:         #f1f5f9;
   --text-muted:   #94a3b8;
-  --text-subtle:  #4b5a72;
+  --text-subtle:  #8494ad;
   --border:       rgba(255,255,255,0.07);
   --border-focus: rgba(99,102,241,0.6);
 
@@ -45,11 +45,11 @@
   background: var(--bg);
 }
 
-html, body, #root {
+html, body {
   height: 100%;
 }
 
-a { color: var(--accent); text-decoration: none; }
+a { color: var(--accent-hover); text-decoration: none; }
 button { cursor: pointer; font-family: inherit; touch-action: manipulation; }
 input, textarea, select { font-family: inherit; touch-action: manipulation; }
 .btn, [role="button"] { touch-action: manipulation; }
@@ -329,7 +329,7 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
 
 .btn-outline {
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-hover);
   border: 1px solid var(--accent);
 }
 .btn-outline:not(:disabled):hover {
@@ -341,14 +341,14 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
 .link-btn {
   background: none;
   border: none;
-  color: var(--accent);
+  color: var(--accent-hover);
   font-size: inherit;
   cursor: pointer;
   text-decoration: underline;
   padding: 0;
   transition: color 0.2s;
 }
-.link-btn:hover { color: var(--accent-hover); }
+.link-btn:hover { color: var(--text); }
 
 /* ============================================================
    App layout
@@ -1147,13 +1147,13 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: var(--accent);
+  color: var(--accent-hover);
   font-weight: 500;
   transition: color 0.2s, gap 0.2s;
   padding: 4px 0;
 }
 .card-ver-pdf:hover {
-  color: var(--accent-hover);
+  color: var(--text);
   gap: 8px;
 }
 
@@ -1872,12 +1872,12 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
   padding: 6px 10px;
   font-size: 13px;
   font-family: inherit;
-  outline: none;
   width: 70px;
-  transition: border-color 0.25s ease;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 .filter-input-sm:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-muted);
 }
 /* Hide number input spinners */
 .filter-input-sm::-webkit-outer-spin-button,

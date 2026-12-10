@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { supabase, type Session } from "../lib/supabase";
+import { type Session } from "../lib/supabase";
 import { useLanguage } from "../context/LanguageContext";
 import {
   AMAZON_NOVA_MODELS,
@@ -61,12 +61,11 @@ export default function SettingsModal({ session, onClose }: Props) {
       try {
         setLoading(true);
         setError(null);
-        const { data, error: rpcErr } = await supabase.rpc("get_user_ai_settings");
-        if (rpcErr) {
-          throw rpcErr;
+        const res = await fetch("/api/settings");
+        const parsed = (await res.json()) as UserAiSettingsRpc & { error?: string };
+        if (!res.ok) {
+          throw new Error(parsed.error || "Failed to load API key settings.");
         }
-
-        const parsed = (data ?? {}) as UserAiSettingsRpc;
         const enabled = Boolean(parsed.amazon_enabled);
         setAmazonEnabled(enabled);
         setAiProvider(
@@ -123,16 +122,21 @@ export default function SettingsModal({ session, onClose }: Props) {
       setError(null);
       setSuccess(null);
 
-      const { error: rpcErr } = await supabase.rpc("save_user_ai_settings", {
-        p_ai_provider: effectiveProvider,
-        p_nvidia_model: nvidiaModel,
-        p_nvidia_api_key: trimmedNvidia || null,
-        p_amazon_enabled: amazonEnabled,
-        p_amazon_model: amazonModel,
-        p_amazon_api_key: trimmedAmazon || null,
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ai_provider: effectiveProvider,
+          nvidia_model: nvidiaModel,
+          nvidia_api_key: trimmedNvidia || null,
+          amazon_enabled: amazonEnabled,
+          amazon_model: amazonModel,
+          amazon_api_key: trimmedAmazon || null,
+        }),
       });
-      if (rpcErr) {
-        throw rpcErr;
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(json.error || "Failed to save settings.");
       }
 
       if (trimmedNvidia) {
@@ -162,10 +166,10 @@ export default function SettingsModal({ session, onClose }: Props) {
       setError(null);
       setSuccess(null);
 
-      const { error: delErr } = await supabase.rpc("reset_user_ai_settings");
-
-      if (delErr) {
-        throw delErr;
+      const res = await fetch("/api/settings", { method: "DELETE" });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(json.error || "Failed to remove API key.");
       }
 
       setApiKey("");
