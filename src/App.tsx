@@ -21,29 +21,13 @@ import SettingsModal from "./components/SettingsModal";
 import CookieBanner from "./components/CookieBanner";
 import LegalModal, { LegalTab } from "./components/LegalModal";
 import LandingPage from "./components/LandingPage";
+import LogoMark from "./components/LogoMark";
 import { useLanguage } from "./context/LanguageContext";
 
 type View = "cards" | "table" | "kanban";
 
 function LogoIcon({ size = 56 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="56" height="56" fill="#ffffff" />
-      <text
-        x="50%"
-        y="53%"
-        dominantBaseline="middle"
-        textAnchor="middle"
-        fontFamily="'Albert Sans', system-ui, sans-serif"
-        fontWeight="600"
-        fontSize="22"
-        fill="#101421"
-        letterSpacing="-0.5"
-      >
-        CS
-      </text>
-    </svg>
-  );
+  return <LogoMark variant="redacted-sheet" size={size} />;
 }
 
 /** Check if we're on a mobile-width viewport */

@@ -93,20 +93,16 @@
 }
 
 .lp-root a.lp-mark-tile {
-  background: var(--lp-field-2);
-  color: var(--lp-field-2-ink);
+  background: var(--lp-surface);
+  color: var(--lp-ink);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 600;
-  font-size: 20px;
-  letter-spacing: -0.04em;
-  transition: background var(--t-hover) ease, color var(--t-hover) ease;
+  transition: background var(--t-hover) ease;
 }
 
 .lp-root a.lp-mark-tile:hover {
-  background: var(--lp-accent);
-  color: var(--lp-accent-ink);
+  background: var(--lp-field-1);
 }
 
 .lp-nav-tile {

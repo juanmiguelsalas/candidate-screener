@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import LogoMark from "./LogoMark";
 import "./LandingPage.css";
 
 interface DemoCandidate {
@@ -221,7 +222,7 @@ export default function LandingPage({ onOpenAuth, onOpenLegalModal }: LandingPag
         {/* Top Row: 60px tile bar */}
         <header className="lp-topbar">
           <a href="#top" className="lp-mark-tile" aria-label="Candidate Screener home">
-            CS
+            <LogoMark variant="redacted-sheet" size={44} />
           </a>
           <nav className="lp-nav-tile" aria-label="Primary">
             <span className="lp-nav-brand">Candidate Screener</span>
@@ -270,7 +271,6 @@ export default function LandingPage({ onOpenAuth, onOpenLegalModal }: LandingPag
           <div className="lp-hero-bottom-right">
             <div className="lp-hero-dark-tile lp-reveal" style={{ ["--reveal-delay" as string]: "60ms" }}>
               <p>Upload PDF resumes, extract structured skills, and rank candidates per job opening.</p>
-              <span className="lp-hero-meta">Client-side PDF text · NVIDIA NIM scoring</span>
             </div>
 
             <div className="lp-hero-accent-tile lp-reveal" style={{ ["--reveal-delay" as string]: "130ms" }}>
@@ -598,8 +598,8 @@ export default function LandingPage({ onOpenAuth, onOpenLegalModal }: LandingPag
 
           <article className="lp-feature-cell is-flipped lp-reveal" style={{ ["--reveal-delay" as string]: "200ms" }}>
             <div className="lp-feature-copy">
-              <h3>CSV export and bilingual UI</h3>
-              <p>Export filtered shortlists to CSV and switch the workspace between English and Italian.</p>
+              <h3>CSV export and multi-language UI</h3>
+              <p>Export filtered shortlists to CSV and run the workspace in multiple languages.</p>
             </div>
             <div className="lp-fragment" data-ui>
               <div className="lp-frag-row">
@@ -607,8 +607,8 @@ export default function LandingPage({ onOpenAuth, onOpenLegalModal }: LandingPag
                 <span className="lp-frag-pill lp-frag-pill--pink">Ready</span>
               </div>
               <div className="lp-frag-row">
-                <span>Workspace language</span>
-                <span>EN / IT</span>
+                <span>Workspace languages</span>
+                <span>EN · IT · ES · +</span>
               </div>
             </div>
           </article>
