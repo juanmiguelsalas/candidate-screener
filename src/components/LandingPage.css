@@ -93,16 +93,22 @@
 }
 
 .lp-root a.lp-mark-tile {
-  background: var(--lp-surface);
-  color: var(--lp-ink);
+  background: var(--lp-bg);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background var(--t-hover) ease;
+  overflow: hidden;
+  transition: opacity var(--t-hover) ease;
+}
+
+.lp-root a.lp-mark-tile svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .lp-root a.lp-mark-tile:hover {
-  background: var(--lp-field-1);
+  opacity: 0.9;
 }
 
 .lp-nav-tile {

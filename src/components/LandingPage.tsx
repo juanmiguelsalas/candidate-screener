@@ -222,7 +222,7 @@ export default function LandingPage({ onOpenAuth, onOpenLegalModal }: LandingPag
         {/* Top Row: 60px tile bar */}
         <header className="lp-topbar">
           <a href="#top" className="lp-mark-tile" aria-label="Candidate Screener home">
-            <LogoMark variant="redacted-sheet" size={44} />
+            <LogoMark variant="notched-cs" size={60} />
           </a>
           <nav className="lp-nav-tile" aria-label="Primary">
             <span className="lp-nav-brand">Candidate Screener</span>

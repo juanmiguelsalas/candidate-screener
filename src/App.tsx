@@ -27,7 +27,7 @@ import { useLanguage } from "./context/LanguageContext";
 type View = "cards" | "table" | "kanban";
 
 function LogoIcon({ size = 56 }: { size?: number }) {
-  return <LogoMark variant="redacted-sheet" size={size} />;
+  return <LogoMark variant="notched-cs" size={size} />;
 }
 
 /** Check if we're on a mobile-width viewport */
