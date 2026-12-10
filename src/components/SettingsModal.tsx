@@ -118,30 +118,21 @@ export default function SettingsModal({ session, onClose }: Props) {
         ? AiProvider.AMAZON
         : AiProvider.NVIDIA;
 
-    const payload: Record<string, unknown> = {
-      user_id: session.user.id,
-      ai_provider: effectiveProvider,
-      nvidia_model: nvidiaModel,
-      amazon_enabled: amazonEnabled,
-      amazon_model: amazonModel,
-      updated_at: new Date().toISOString(),
-    };
-
-    if (trimmedNvidia) {
-      payload.nvidia_api_key = trimmedNvidia;
-    }
-    if (trimmedAmazon) {
-      payload.amazon_api_key = trimmedAmazon;
-    }
-
     try {
       setSaving(true);
       setError(null);
       setSuccess(null);
 
-      const { error: upsertErr } = await supabase.from("user_settings").upsert(payload);
-      if (upsertErr) {
-        throw upsertErr;
+      const { error: rpcErr } = await supabase.rpc("save_user_ai_settings", {
+        p_ai_provider: effectiveProvider,
+        p_nvidia_model: nvidiaModel,
+        p_nvidia_api_key: trimmedNvidia || null,
+        p_amazon_enabled: amazonEnabled,
+        p_amazon_model: amazonModel,
+        p_amazon_api_key: trimmedAmazon || null,
+      });
+      if (rpcErr) {
+        throw rpcErr;
       }
 
       if (trimmedNvidia) {
@@ -171,10 +162,7 @@ export default function SettingsModal({ session, onClose }: Props) {
       setError(null);
       setSuccess(null);
 
-      const { error: delErr } = await supabase
-        .from("user_settings")
-        .delete()
-        .eq("user_id", session.user.id);
+      const { error: delErr } = await supabase.rpc("reset_user_ai_settings");
 
       if (delErr) {
         throw delErr;
