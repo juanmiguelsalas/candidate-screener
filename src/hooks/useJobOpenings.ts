@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
-import { supabase, JobProfileRow } from "../lib/supabase";
+import { supabase, JobProfileRow, type Session } from "../lib/supabase";
 
 export function useJobOpenings(session: Session | null) {
   const [jobOpenings, setJobOpenings] = useState<JobProfileRow[]>([]);

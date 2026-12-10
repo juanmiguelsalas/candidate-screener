@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
-import { supabase, JobProfileRow } from "../lib/supabase";
+import { supabase, JobProfileRow, type Session } from "../lib/supabase";
 import { extractPdfText, generateThumbnail, ObjectError } from "../lib/pdfText";
 import { useLanguage } from "../context/LanguageContext";
 

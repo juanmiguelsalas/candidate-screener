@@ -1,16 +1,68 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from '@aws-amplifygen3/backend-client-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+declare const __AMPLIFY_BACKEND_URL__: string;
+declare const __AMPLIFY_BACKEND_PUBLISHABLE_KEY__: string;
+
+const url =
+  (typeof __AMPLIFY_BACKEND_URL__ !== 'undefined' && __AMPLIFY_BACKEND_URL__) ||
+  (import.meta.env.VITE_AMPLIFY_BACKEND_URL as string | undefined) ||
+  '';
+const key =
+  (typeof __AMPLIFY_BACKEND_PUBLISHABLE_KEY__ !== 'undefined' && __AMPLIFY_BACKEND_PUBLISHABLE_KEY__) ||
+  (import.meta.env.VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY as string | undefined) ||
+  '';
 
 if (!url || !key) {
   throw new Error(
-    '[PDFF] Missing environment variables.\n' +
-    'Copy .env.example to .env and fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.'
+    '[PDFF] Missing Amplify backend configuration (AMPLIFY_BACKEND_URL / AMPLIFY_BACKEND_PUBLISHABLE_KEY).'
   );
 }
 
-export const supabase = createClient(url, key);
+export type Session = {
+  user: {
+    id: string;
+    email?: string | null;
+    name?: string | null;
+  };
+};
+
+export const backend = createClient(url, key);
+
+const STORAGE_UNAVAILABLE_ERR = new Error(
+  'File storage is not configured for Amplify Gen 3 yet (S3 integration required).'
+);
+const FUNCTIONS_UNAVAILABLE_ERR = new Error(
+  'Edge functions are not migrated to AWS yet.'
+);
+
+// Compatibility facade so existing PostgREST `.from()` / `.rpc()` calls work against Amplify Gen 3.
+export const supabase = {
+  from: backend.from.bind(backend),
+  rpc: backend.rpc.bind(backend),
+  auth: backend.auth,
+  storage: {
+    from: (_bucket: string) => ({
+      upload: async (_path: string, _file: unknown, _opts?: unknown) => ({
+        data: null,
+        error: STORAGE_UNAVAILABLE_ERR,
+      }),
+      createSignedUrl: async (_path: string, _expiresIn: number) => ({
+        data: null as { signedUrl: string } | null,
+        error: STORAGE_UNAVAILABLE_ERR,
+      }),
+      remove: async (_paths: string[]) => ({
+        data: null,
+        error: STORAGE_UNAVAILABLE_ERR,
+      }),
+    }),
+  },
+  functions: {
+    invoke: async (_fnName: string, _opts?: unknown) => ({
+      data: null as any,
+      error: FUNCTIONS_UNAVAILABLE_ERR,
+    }),
+  },
+};
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 

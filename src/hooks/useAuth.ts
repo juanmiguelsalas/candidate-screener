@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
-import { supabase } from "../lib/supabase";
+import { useCallback, useEffect, useState } from "react";
+import { backend, supabase, type Session } from "../lib/supabase";
 
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
@@ -13,66 +12,91 @@ export function useAuth() {
 
   const [userRole, setUserRole] = useState<"admin" | "recruiter" | null>(null);
 
+  const loadRole = useCallback(async (user: Session["user"]): Promise<"admin" | "recruiter" | null> => {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (profile?.role === "admin" || profile?.role === "recruiter") {
+      return profile.role;
+    }
+
+    // Create default recruiter profile on first login when no auth trigger exists
+    const email = user.email ?? "";
+    const name = user.name || email.split("@")[0] || "user";
+    const { error: insertErr } = await supabase
+      .from("profiles")
+      .insert({ id: user.id, email, name, role: "recruiter" });
+
+    if (insertErr) {
+      return null;
+    }
+    return "recruiter";
+  }, []);
+
+  const syncSession = useCallback(async () => {
+    const { data, error } = await backend.auth.getSession();
+    if (error || !data?.session?.user) {
+      setSession(null);
+      setUserRole(null);
+      return null;
+    }
+
+    const activeSession: Session = {
+      user: {
+        id: data.session.user.id,
+        email: data.session.user.email ?? null,
+        name: data.session.user.name ?? null,
+      },
+    };
+    setSession(activeSession);
+    const role = await loadRole(activeSession.user);
+    setUserRole(role);
+    return activeSession;
+  }, [loadRole]);
+
   useEffect(() => {
     let cancelled = false;
-    try {
-      supabase.auth.getSession().then(async ({ data }) => {
+    (async () => {
+      try {
+        const { data, error } = await backend.auth.getSession();
+        if (cancelled) {
+          return;
+        }
+        if (error || !data?.session?.user) {
+          setSession(null);
+          setUserRole(null);
+          return;
+        }
+        const activeSession: Session = {
+          user: {
+            id: data.session.user.id,
+            email: data.session.user.email ?? null,
+            name: data.session.user.name ?? null,
+          },
+        };
+        setSession(activeSession);
+        const role = await loadRole(activeSession.user);
         if (!cancelled) {
-          if (data.session) {
-            // Verify session with the server to catch revoked sessions (e.g. after DB resets)
-            const { data: { user }, error: userErr } = await supabase.auth.getUser();
-            if (userErr || !user) {
-              console.warn("[useAuth] Session invalid on server, signing out", userErr);
-              await supabase.auth.signOut();
-              if (!cancelled) {
-                setSession(null);
-                setUserRole(null);
-                setAuthLoading(false);
-              }
-              return;
-            }
-
-            setSession(data.session);
-            const { data: profile } = await supabase
-              .from("profiles")
-              .select("role")
-              .eq("id", data.session.user.id)
-              .single();
-            if (!cancelled) setUserRole(profile?.role ?? null);
-          } else {
-            setSession(null);
-            setUserRole(null);
-          }
+          setUserRole(role);
+        }
+      } catch (err: unknown) {
+        if (!cancelled) {
+          setAuthError(err instanceof Error ? err.message : "Configuration error");
+        }
+      } finally {
+        if (!cancelled) {
           setAuthLoading(false);
         }
-      });
-      const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-        if (!cancelled) {
-          setSession(session);
-          if (session) {
-            const { data: profile } = await supabase
-              .from("profiles")
-              .select("role")
-              .eq("id", session.user.id)
-              .single();
-            if (!cancelled) setUserRole(profile?.role ?? null);
-          } else {
-            setUserRole(null);
-          }
-        }
-      });
-      return () => {
-        cancelled = true;
-        subscription.unsubscribe();
-      };
-    } catch (err: unknown) {
-      if (!cancelled) {
-        setAuthError(err instanceof Error ? err.message : "Configuration error");
-        setAuthLoading(false);
       }
-      return () => { cancelled = true; };
-    }
-  }, []);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loadRole]);
 
   async function handleAuth(e: React.FormEvent) {
     e.preventDefault();
@@ -80,16 +104,29 @@ export function useAuth() {
     setAuthSubmitting(true);
     try {
       if (authMode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({ email: authEmail, password: authPassword });
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.auth.signUp({
+        const { error } = await backend.auth.signIn.email({
           email: authEmail,
           password: authPassword,
-          options: { emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined },
         });
-        if (error) throw error;
-        setAuthError("Check your email to confirm your account (or disable email confirmation in Supabase Auth → Settings).");
+        if (error) {
+          throw new Error(error.message || "Invalid email or password");
+        }
+        await syncSession();
+      } else {
+        const { data, error } = await backend.auth.signUp.email({
+          email: authEmail,
+          password: authPassword,
+          name: authEmail.split("@")[0] || "user",
+          callbackURL: typeof window !== "undefined" ? window.location.origin : "",
+        });
+        if (error) {
+          throw new Error(error.message || "Sign-up failed");
+        }
+        if (data?.session) {
+          await syncSession();
+        } else {
+          setAuthError("Check your email to confirm your account.");
+        }
       }
     } catch (err: unknown) {
       setAuthError(err instanceof Error ? err.message : "Authentication error");
@@ -99,7 +136,9 @@ export function useAuth() {
   }
 
   async function handleLogout() {
-    await supabase.auth.signOut();
+    await backend.auth.signOut();
+    setSession(null);
+    setUserRole(null);
   }
 
   return {

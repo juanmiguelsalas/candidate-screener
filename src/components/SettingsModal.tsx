@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
-import type { Session } from "@supabase/supabase-js";
+import { supabase, type Session } from "../lib/supabase";
 import { useLanguage } from "../context/LanguageContext";
 
 interface Props {
