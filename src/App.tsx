@@ -26,21 +26,22 @@ import { useLanguage } from "./context/LanguageContext";
 type View = "cards" | "table" | "kanban";
 
 function LogoIcon({ size = 56 }: { size?: number }) {
-  // L-9 fix: use unique ID per instance to prevent duplicate SVG gradient IDs
-  const rawId = useId();
-  const gradId = `logo-grad-${rawId.replace(/:/g, "")}`;
   return (
     <svg width={size} height={size} viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="56" height="56" rx="14" fill={`url(#${gradId})`} />
-      <text x="50%" y="54%" dominantBaseline="middle" textAnchor="middle"
-        fontFamily="Inter, system-ui, sans-serif" fontWeight="800" fontSize="22" fill="#fff"
-        letterSpacing="-0.5">CS</text>
-      <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="56" y2="56" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#818cf8" />
-          <stop offset="1" stopColor="#6366f1" />
-        </linearGradient>
-      </defs>
+      <rect width="56" height="56" fill="#ffffff" />
+      <text
+        x="50%"
+        y="53%"
+        dominantBaseline="middle"
+        textAnchor="middle"
+        fontFamily="'Albert Sans', system-ui, sans-serif"
+        fontWeight="600"
+        fontSize="22"
+        fill="#101421"
+        letterSpacing="-0.5"
+      >
+        CS
+      </text>
     </svg>
   );
 }

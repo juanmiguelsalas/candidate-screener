@@ -8,16 +8,18 @@
 }
 
 :root {
-  --bg:           #06091a;
-  --surface:      #0d1326;
-  --card:         #111b32;
-  --card-hover:   #162040;
-  --sidebar:      #0c1122;
+  --bg:           #0d060b;
+  --surface:      #1b0e17;
+  --card:         #1b0e17;
+  --card-hover:   #261421;
+  --sidebar:      #1b0e17;
 
-  --accent:       #6366f1;
-  --accent-hover: #818cf8;
-  --accent-muted: rgba(99,102,241,0.15);
-  --accent-glow:  rgba(99,102,241,0.35);
+  --accent:       #ff488b;
+  --accent-hover: #ff6aa1;
+  --accent-muted: rgba(255, 72, 139, 0.16);
+  --accent-glow:  transparent;
+  --accent-ink:   #0d060b;
+  --field-1:      #470c35;
 
   --success:      #10b981;
   --success-bg:   rgba(16,185,129,0.15);
@@ -26,21 +28,22 @@
   --danger:       #ef4444;
   --danger-bg:    rgba(239,68,68,0.15);
 
-  --text:         #f1f5f9;
-  --text-muted:   #94a3b8;
-  --text-subtle:  #8494ad;
-  --border:       rgba(255,255,255,0.07);
-  --border-focus: rgba(99,102,241,0.6);
+  --text:         #ffffff;
+  --text-muted:   #9a8f97;
+  --text-subtle:  #9a8f97;
+  --border:       rgba(255,255,255,0.08);
+  --border-focus: #ff488b;
 
-  --radius-sm:    6px;
-  --radius:       12px;
-  --radius-lg:    18px;
-  --shadow-card:  0 4px 24px rgba(0,0,0,0.4);
-  --shadow-hover: 0 8px 40px rgba(0,0,0,0.5);
+  --radius-sm:    0px;
+  --radius:       0px;
+  --radius-lg:    0px;
+  --shadow-card:  none;
+  --shadow-hover: none;
 
-  font-family: 'Inter', system-ui, sans-serif;
-  font-size: 14px;
+  font-family: 'Albert Sans', system-ui, sans-serif;
+  font-size: 15px;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
   background: var(--bg);
 }
@@ -4666,3 +4669,265 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
 }
 
 
+
+/* ============================================================
+   Dense-Tiles Workspace Theme (Plum-black & Pink · Albert Sans)
+   Matches LandingPage design system across the full app
+   ============================================================ */
+
+/* Auth screen & card */
+.auth-screen {
+  background: var(--bg);
+  background-image: none;
+  animation: none;
+}
+
+.auth-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.auth-logo h1 {
+  background: none;
+  -webkit-background-clip: unset;
+  -webkit-text-fill-color: var(--text);
+  background-clip: unset;
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.form-group input,
+.form-group textarea,
+.new-job-form input,
+.new-job-form textarea,
+.filter-select,
+.search-input,
+.modal-input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--text);
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.new-job-form input:focus,
+.new-job-form textarea:focus {
+  border-color: var(--accent);
+  box-shadow: none;
+  background: var(--bg);
+}
+
+/* Flat square-cornered buttons */
+.btn,
+.btn-primary,
+.btn-ghost,
+.btn-danger,
+.btn-star,
+.view-toggle button {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.btn-primary::after {
+  display: none;
+}
+
+.btn-primary:not(:disabled):hover {
+  background: var(--accent-hover);
+  box-shadow: none;
+  transform: none;
+}
+
+.btn-primary:not(:disabled):active {
+  transform: scale(0.98);
+  box-shadow: none;
+}
+
+.btn-ghost {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-ghost:not(:disabled):hover {
+  background: var(--card-hover);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* App layout & header */
+.app-layout {
+  background: var(--bg);
+  gap: 8px;
+  padding: 8px;
+}
+
+.app-header {
+  background: var(--surface);
+  border-bottom: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-radius: 0;
+  height: 60px;
+  padding: 0 16px;
+}
+
+.header-title {
+  background: none;
+  -webkit-background-clip: unset;
+  -webkit-text-fill-color: var(--text);
+  background-clip: unset;
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.header-avatar {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 0;
+  font-weight: 600;
+}
+
+.header-user-badge {
+  background: var(--bg);
+  border-radius: 0;
+  border: 1px solid var(--border);
+}
+
+/* Sidebar */
+.app-body {
+  gap: 8px;
+}
+
+.app-sidebar {
+  background: var(--sidebar);
+  border-right: none;
+  border-radius: 0;
+}
+
+.upload-zone {
+  background: var(--bg);
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 0;
+}
+
+.upload-zone.drag-over,
+.upload-zone:hover {
+  border-color: var(--accent);
+  background: var(--card-hover);
+}
+
+.job-item {
+  background: var(--bg);
+  border-radius: 0;
+  border: none;
+}
+
+.job-item:hover {
+  background: var(--card-hover);
+}
+
+.job-item.active {
+  background: var(--field-1);
+  border-left: 3px solid var(--accent);
+}
+
+/* Controls & FilterBar */
+.controls-bar,
+.filter-bar,
+.semantic-search-bar {
+  background: var(--surface);
+  border-radius: 0;
+  border: none;
+}
+
+.view-toggle {
+  background: var(--bg);
+  border-radius: 0;
+  padding: 3px;
+}
+
+.view-toggle button.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+/* Candidate Cards, Table, Kanban */
+.candidate-card,
+.kanban-column,
+.kanban-card,
+.table-wrap,
+.empty-state {
+  background: var(--card);
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+}
+
+.candidate-card:hover,
+.kanban-card:hover {
+  background: var(--card-hover);
+  box-shadow: none;
+  transform: none;
+}
+
+.candidate-card.selected {
+  outline: 2px solid var(--accent);
+}
+
+.skill-tag,
+.stage-badge {
+  border-radius: 0;
+}
+
+.candidate-table th {
+  background: var(--bg);
+}
+
+.candidate-table tr:hover td {
+  background: var(--card-hover);
+}
+
+/* Modals & Overlays */
+.modal-overlay {
+  background: rgba(13, 6, 11, 0.85);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.modal-box,
+.confirm-modal-box,
+.legal-modal-content,
+.compare-modal-box,
+.batch-action-bar,
+.cookie-banner {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.modal-header {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.score-ring-value {
+  font-variant-numeric: tabular-nums;
+}
