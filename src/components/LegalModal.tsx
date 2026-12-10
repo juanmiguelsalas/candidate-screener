@@ -13,6 +13,9 @@ export type LegalLayoutMode = "drawer" | "center";
 export default function LegalModal({ initialTab = "privacy", onClose }: Props) {
   const [activeTab, setActiveTab] = useState<LegalTab>(initialTab);
   const [layoutMode, setLayoutMode] = useState<LegalLayoutMode>(() => {
+    if (typeof window === "undefined") {
+      return "drawer";
+    }
     const saved = localStorage.getItem("legal_modal_layout");
     return saved === "center" || saved === "drawer" ? saved : "drawer";
   });

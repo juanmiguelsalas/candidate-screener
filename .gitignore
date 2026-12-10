@@ -17,3 +17,5 @@ Thumbs.db
 
 .secrets/
 /amplify.local.json
+/.amplify/
+.next/

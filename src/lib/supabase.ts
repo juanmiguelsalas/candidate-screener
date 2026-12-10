@@ -1,18 +1,9 @@
 import { createClient } from '@aws-amplifygen3/backend-client-js';
 
-declare const __AMPLIFY_BACKEND_URL__: string;
-declare const __AMPLIFY_BACKEND_PUBLISHABLE_KEY__: string;
+const url = process.env.AMPLIFY_BACKEND_URL || '';
+const key = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY || '';
 
-const url =
-  (typeof __AMPLIFY_BACKEND_URL__ !== 'undefined' && __AMPLIFY_BACKEND_URL__) ||
-  (import.meta.env.VITE_AMPLIFY_BACKEND_URL as string | undefined) ||
-  '';
-const key =
-  (typeof __AMPLIFY_BACKEND_PUBLISHABLE_KEY__ !== 'undefined' && __AMPLIFY_BACKEND_PUBLISHABLE_KEY__) ||
-  (import.meta.env.VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY as string | undefined) ||
-  '';
-
-if (!url || !key) {
+if (typeof window !== 'undefined' && (!url || !key)) {
   throw new Error(
     '[PDFF] Missing Amplify backend configuration (AMPLIFY_BACKEND_URL / AMPLIFY_BACKEND_PUBLISHABLE_KEY).'
   );
@@ -26,41 +17,118 @@ export type Session = {
   };
 };
 
-export const backend = createClient(url, key);
-
-const STORAGE_UNAVAILABLE_ERR = new Error(
-  'File storage is not configured for Amplify Gen 3 yet (S3 integration required).'
+// Use cookie sessionStore so Next.js Route Handlers can read the session via createServerAuth.
+// Fall back to local placeholder during SSR/static prerender when build env vars are absent.
+export const backend = createClient(
+  url || 'http://localhost:3001',
+  key || 'hpk_v1.local',
+  { auth: { sessionStore: 'cookie' } }
 );
-const FUNCTIONS_UNAVAILABLE_ERR = new Error(
-  'Edge functions are not migrated to AWS yet.'
-);
 
-// Compatibility facade so existing PostgREST `.from()` / `.rpc()` calls work against Amplify Gen 3.
+// Compatibility facade so existing PostgREST, Storage, and Functions calls work against Next.js + S3.
 export const supabase = {
   from: backend.from.bind(backend),
   rpc: backend.rpc.bind(backend),
   auth: backend.auth,
   storage: {
-    from: (_bucket: string) => ({
-      upload: async (_path: string, _file: unknown, _opts?: unknown) => ({
-        data: null,
-        error: STORAGE_UNAVAILABLE_ERR,
-      }),
-      createSignedUrl: async (_path: string, _expiresIn: number) => ({
-        data: null as { signedUrl: string } | null,
-        error: STORAGE_UNAVAILABLE_ERR,
-      }),
-      remove: async (_paths: string[]) => ({
-        data: null,
-        error: STORAGE_UNAVAILABLE_ERR,
-      }),
+    from: (bucket: string) => ({
+      upload: async (
+        path: string,
+        file: File | Blob,
+        opts?: { contentType?: string; upsert?: boolean }
+      ) => {
+        try {
+          const contentType = opts?.contentType || file.type || 'application/octet-stream';
+          const presignRes = await fetch('/api/storage/presign-upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ bucket, path, contentType }),
+          });
+          const presignJson = await presignRes.json();
+          if (!presignRes.ok) {
+            return { data: null, error: new Error(presignJson.error || 'Presign failed') };
+          }
+
+          const putRes = await fetch(presignJson.uploadUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': contentType },
+            body: file,
+          });
+          if (!putRes.ok) {
+            return { data: null, error: new Error(`S3 upload failed (${putRes.status})`) };
+          }
+
+          return { data: { path }, error: null };
+        } catch (err: unknown) {
+          return {
+            data: null,
+            error: err instanceof Error ? err : new Error('Upload failed'),
+          };
+        }
+      },
+      createSignedUrl: async (path: string, expiresIn: number) => {
+        try {
+          const res = await fetch('/api/storage/signed-url', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ bucket, path, expiresIn }),
+          });
+          const json = await res.json();
+          if (!res.ok) {
+            return { data: null, error: new Error(json.error || 'Signed URL failed') };
+          }
+          return { data: { signedUrl: json.signedUrl as string }, error: null };
+        } catch (err: unknown) {
+          return {
+            data: null,
+            error: err instanceof Error ? err : new Error('Signed URL failed'),
+          };
+        }
+      },
+      remove: async (paths: string[]) => {
+        try {
+          const res = await fetch('/api/storage/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ bucket, paths }),
+          });
+          const json = await res.json();
+          if (!res.ok) {
+            return { data: null, error: new Error(json.error || 'Delete failed') };
+          }
+          return { data: json, error: null };
+        } catch (err: unknown) {
+          return {
+            data: null,
+            error: err instanceof Error ? err : new Error('Delete failed'),
+          };
+        }
+      },
     }),
   },
   functions: {
-    invoke: async (_fnName: string, _opts?: unknown) => ({
-      data: null as any,
-      error: FUNCTIONS_UNAVAILABLE_ERR,
-    }),
+    invoke: async (fnName: string, opts?: { body?: unknown }) => {
+      try {
+        const res = await fetch(`/api/functions/${fnName}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(opts?.body ?? {}),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return {
+            data: null as any,
+            error: new Error(json.error || `Function ${fnName} failed (${res.status})`),
+          };
+        }
+        return { data: json, error: null };
+      } catch (err: unknown) {
+        return {
+          data: null as any,
+          error: err instanceof Error ? err : new Error(`Function ${fnName} failed`),
+        };
+      }
+    },
   },
 };
 

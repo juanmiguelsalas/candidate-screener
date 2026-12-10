@@ -96,7 +96,7 @@ export function useUpload(
 
         progress(t("generatingThumbnail"));
         const thumb = await generateThumbnail(fileBuffer.slice(0));
-        if (import.meta.env.DEV) console.log('[upload] Thumbnail result:', thumb ? `Blob ${thumb.size} bytes` : 'null');
+        if (process.env.NODE_ENV !== 'production') console.log('[upload] Thumbnail result:', thumb ? `Blob ${thumb.size} bytes` : 'null');
 
         progress(t("uploadingPdf"));
         const { error: upErr } = await supabase.storage.from("pdfs").upload(storagePath, file, {
@@ -111,10 +111,10 @@ export function useUpload(
             console.error('[upload] Thumbnail upload failed:', thumbUpErr.message);
           } else {
             thumbnailPath = thumbPath;
-            if (import.meta.env.DEV) console.log('[upload] Thumbnail uploaded to:', thumbPath);
+            if (process.env.NODE_ENV !== 'production') console.log('[upload] Thumbnail uploaded to:', thumbPath);
           }
         } else {
-          if (import.meta.env.DEV) console.warn('[upload] No thumbnail generated — skipping upload');
+          if (process.env.NODE_ENV !== 'production') console.warn('[upload] No thumbnail generated — skipping upload');
         }
 
         progress(t("creatingRecord"));

@@ -64,6 +64,9 @@ export default function App() {
   const [selectedOnly, setSelectedOnly] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [blindScreening, setBlindScreening] = useState(() => {
+    if (typeof window === "undefined") {
+      return false;
+    }
     return localStorage.getItem("blindScreening") === "true";
   });
 

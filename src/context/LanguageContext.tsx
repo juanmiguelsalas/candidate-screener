@@ -1,3 +1,5 @@
+'use client';
+
 import React, { createContext, useContext, useState } from "react";
 
 export type Language = "en" | "it";
@@ -737,6 +739,9 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
+    if (typeof window === "undefined") {
+      return "it";
+    }
     const saved = localStorage.getItem("app_lang");
     if (saved === "en" || saved === "it") return saved;
     return "it"; // Default to Italian per user request
