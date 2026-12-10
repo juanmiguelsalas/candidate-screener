@@ -1,6 +1,7 @@
 import { getServiceBackend } from './server-auth';
 
-export const DEFAULT_NVIDIA_MODEL = 'meta/llama-3.1-70b-instruct';
+export const DEFAULT_NVIDIA_MODEL =
+  process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-bolt-e4b';
 const NVIDIA_TIMEOUT_MS = 30_000;
 
 export function sanitizeText(input: string): string {

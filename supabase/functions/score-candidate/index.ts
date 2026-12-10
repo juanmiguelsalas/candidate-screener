@@ -186,7 +186,7 @@ Deno.serve(async (req: Request) => {
       throw new Error("Missing NVIDIA API Key (neither user-defined key nor default key is set)");
     }
     const model =
-      Deno.env.get("NVIDIA_MODEL") ?? "meta/llama-3.1-70b-instruct";
+      Deno.env.get("NVIDIA_MODEL") ?? "nvidia/nemotron-3.5-bolt-e4b";
 
     const responseLanguage = lang === "it" ? "Italian" : "English";
     const systemMessage = lang === "it"

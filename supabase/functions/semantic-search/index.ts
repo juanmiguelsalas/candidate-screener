@@ -117,7 +117,7 @@ Deno.serve(async (req: Request) => {
     if (!nvidiaApiKey) {
       throw new Error("Missing NVIDIA API Key (neither user-defined key nor default key is set)");
     }
-    const model = Deno.env.get("NVIDIA_MODEL") ?? "meta/llama-3.1-70b-instruct";
+    const model = Deno.env.get("NVIDIA_MODEL") ?? "nvidia/nemotron-3.5-bolt-e4b";
 
     // Clean candidates data to send only relevant fields for reasoning
     const cleanedCandidates = candidates.map(c => ({
