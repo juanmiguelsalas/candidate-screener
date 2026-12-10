@@ -20,6 +20,7 @@ import UserManagementModal from "./components/UserManagementModal";
 import SettingsModal from "./components/SettingsModal";
 import CookieBanner from "./components/CookieBanner";
 import LegalModal, { LegalTab } from "./components/LegalModal";
+import LandingPage from "./components/LandingPage";
 import { useLanguage } from "./context/LanguageContext";
 
 type View = "cards" | "table" | "kanban";
@@ -57,6 +58,7 @@ export default function App() {
   const [showUserModal, setShowUserModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<LegalTab | null>(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   // ── View & layout ──
   const [view, setView] = useState<View>("cards");
@@ -231,15 +233,49 @@ export default function App() {
     );
   }
 
-  // ── Auth screen ──
+  // ── Landing & Auth screen ──
   if (!session) {
     return (
       <>
-        <AuthScreen
-          {...auth}
-          LogoIcon={LogoIcon}
+        <LandingPage
+          onOpenAuth={(mode) => {
+            if (mode) {
+              auth.setAuthMode(mode);
+            }
+            auth.setAuthError(null);
+            setShowAuthModal(true);
+          }}
           onOpenLegalModal={(tab) => setLegalModalTab(tab ?? "privacy")}
         />
+        {showAuthModal && (
+          <div
+            className="lp-auth-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Sign in"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setShowAuthModal(false);
+              }
+            }}
+          >
+            <div className="lp-auth-dialog">
+              <button
+                type="button"
+                className="lp-auth-close"
+                aria-label="Close sign in dialog"
+                onClick={() => setShowAuthModal(false)}
+              >
+                ×
+              </button>
+              <AuthScreen
+                {...auth}
+                LogoIcon={LogoIcon}
+                onOpenLegalModal={(tab) => setLegalModalTab(tab ?? "privacy")}
+              />
+            </div>
+          </div>
+        )}
         {legalModalTab && (
           <LegalModal
             initialTab={legalModalTab}

@@ -1,0 +1,2609 @@
+{
+ "url": "http://localhost:3005",
+ "at": "2026-12-10T23:26:19.869Z",
+ "allow": [],
+ "viewports": [
+  {
+   "width": 1440,
+   "height": 900,
+   "load": "load",
+   "screens": 8,
+   "filled": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "motion": {
+    "elements": 34,
+    "css": 4,
+    "transitions": 30,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "page": {
+     "height": 6382,
+     "screens": 7.1,
+     "words": 693,
+     "img": 3,
+     "video": 0,
+     "canvas": 0,
+     "svg": 0,
+     "sections": 7,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 8,
+     "uiAbuse": false,
+     "realPictures": 3,
+     "videoCount": 0,
+     "uiPictures": 2,
+     "pictureSamples": [
+      "desk-dossier.jpg",
+      "studio-light.jpg",
+      "studio-light.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Screener",
+     "words": 1,
+     "chars": 8,
+     "lines": 1,
+     "size": 161.3,
+     "vw": 11.2,
+     "font": "Albert Sans",
+     "weight": 500,
+     "tracking": -0.05,
+     "leading": 0.92,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "left",
+     "widthRatio": 0.41,
+     "top": 282,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Screener",
+     "words": 1,
+     "lines": 1,
+     "size": 161.3,
+     "font": "Albert Sans"
+    },
+    "headings": [
+     {
+      "text": "Screener",
+      "words": 1,
+      "chars": 8,
+      "lines": 1,
+      "size": 161.3,
+      "vw": 11.2,
+      "font": "Albert Sans",
+      "weight": 500,
+      "tracking": -0.05,
+      "leading": 0.92,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.41,
+      "top": 282,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Inspect the scoring desk",
+      "words": 4,
+      "chars": 24,
+      "lines": 1,
+      "size": 31.7,
+      "vw": 2.2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.025,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.64,
+      "top": 944,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "From PDF to shortlist",
+      "words": 4,
+      "chars": 21,
+      "lines": 1,
+      "size": 86.4,
+      "vw": 6,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.035,
+      "leading": 0.96,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.99,
+      "top": 1800,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "2 sec",
+      "words": 2,
+      "chars": 5,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.21,
+      "top": 1939,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "8 sec",
+      "words": 2,
+      "chars": 5,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.25,
+      "top": 1939,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "12 sec",
+      "words": 2,
+      "chars": 6,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "right",
+      "widthRatio": 0.27,
+      "top": 1939,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "Your call",
+      "words": 2,
+      "chars": 9,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "right",
+      "widthRatio": 0.24,
+      "top": 1939,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "Built for hiring teams",
+      "words": 4,
+      "chars": 22,
+      "lines": 1,
+      "size": 43.2,
+      "vw": 3,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.99,
+      "top": 2353,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Privacy by design",
+      "words": 3,
+      "chars": 17,
+      "lines": 1,
+      "size": 43.2,
+      "vw": 3,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.02,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.46,
+      "top": 3466,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "No age or gender",
+      "words": 4,
+      "chars": 16,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "right",
+      "widthRatio": 0.21,
+      "top": 3466,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "60s signed URLs",
+      "words": 3,
+      "chars": 15,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "right",
+      "widthRatio": 0.21,
+      "top": 3466,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "6-month retention",
+      "words": 2,
+      "chars": 17,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.21,
+      "top": 3694,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "20-page PDF parser",
+      "words": 3,
+      "chars": 18,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.21,
+      "top": 3694,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "NVIDIA NIM API",
+      "words": 3,
+      "chars": 14,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.1,
+      "upper": true,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "right",
+      "widthRatio": 0.21,
+      "top": 3694,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "Row-level isolation",
+      "words": 2,
+      "chars": 19,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "right",
+      "widthRatio": 0.21,
+      "top": 3694,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "Common questions",
+      "words": 2,
+      "chars": 16,
+      "lines": 1,
+      "size": 97.9,
+      "vw": 6.8,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.04,
+      "leading": 0.94,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.57,
+      "top": 4234,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "What happens to scanned PDFs?",
+      "words": 5,
+      "chars": 29,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.4,
+      "top": 4414,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Does AI decide who gets hired?",
+      "words": 6,
+      "chars": 30,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.4,
+      "top": 4610,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "How long are resumes stored?",
+      "words": 5,
+      "chars": 28,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.4,
+      "top": 4805,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Which AI models can we run?",
+      "words": 6,
+      "chars": 27,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.4,
+      "top": 4973,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Can multiple recruiters share a workspace?",
+      "words": 6,
+      "chars": 42,
+      "lines": 1,
+      "size": 28.8,
+      "vw": 2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.4,
+      "top": 5141,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Start screening resumes",
+      "words": 3,
+      "chars": 23,
+      "lines": 1,
+      "size": 42,
+      "vw": 2.9,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.31,
+      "top": 5394,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "S C R E E N E R",
+      "words": 8,
+      "chars": 15,
+      "lines": 1,
+      "size": 86.4,
+      "vw": 6,
+      "font": "Albert Sans",
+      "weight": 700,
+      "tracking": 0,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.96,
+      "top": 5765,
+      "tag": "div",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 23,
+     "maxLines": 1,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": 3,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Albert Sans",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      20,
+      25,
+      29,
+      32,
+      42,
+      43,
+      86,
+      98,
+      161
+     ],
+     "sizeCount": 15,
+     "notLoaded": [],
+     "body": {
+      "font": "Albert Sans",
+      "size": 18,
+      "leading": 1.55,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 20
+     },
+     "measureChars": 73,
+     "max": {
+      "size": 161.3,
+      "vw": 11.2,
+      "font": "Albert Sans",
+      "text": "Screener"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.01,
+     "centerShare": 0.01,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#06091a",
+     "bodyBgHsl": {
+      "h": 231,
+      "s": 0.63,
+      "l": 0.06
+     },
+     "dark": true,
+     "sectionBgs": [
+      {
+       "color": "#0d060b",
+       "top": 0,
+       "hsl": {
+        "h": 317,
+        "s": 0.37,
+        "l": 0.04
+       }
+      },
+      {
+       "color": "#1b0e17",
+       "top": 1065,
+       "hsl": {
+        "h": 318,
+        "s": 0.32,
+        "l": 0.08
+       }
+      },
+      {
+       "color": "#ff488b",
+       "top": 4034,
+       "hsl": {
+        "h": 338,
+        "s": 1,
+        "l": 0.64
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#ffffff",
+       "share": 0.43
+      },
+      {
+       "color": "#9a8f97",
+       "share": 0.3
+      },
+      {
+       "color": "#101421",
+       "share": 0.12
+      },
+      {
+       "color": "#0d060b",
+       "share": 0.08
+      },
+      {
+       "color": "#4b5563",
+       "share": 0.04
+      }
+     ],
+     "button": {
+      "bg": "#ff488b",
+      "hsl": {
+       "h": 338,
+       "s": 1,
+       "l": 0.64
+      },
+      "fg": "#000000"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 7,
+     "inHero": 2,
+     "radius": 0,
+     "height": 46,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Sign in",
+      "Open workspace"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 3,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 6,
+       "iconTopped": false,
+       "rounded": false,
+       "top": 2446
+      }
+     ]
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.23
+     },
+     {
+      "type": "img",
+      "ratio": 0.21
+     }
+    ],
+    "nav": {
+     "links": 5,
+     "fixed": false,
+     "height": 60,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "albert sans"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "pageH": 6382,
+    "margins": {
+     "left": 24,
+     "right": 32
+    },
+    "sections": [
+     {
+      "sel": "div.lp-board-wrap",
+      "tag": "div",
+      "top": 0,
+      "height": 848,
+      "words": 45,
+      "media": 2,
+      "middle": 0,
+      "heading": {
+       "text": "Screener",
+       "size": 161,
+       "tag": "h1"
+      },
+      "left": 0,
+      "right": 8,
+      "textLeft": 25,
+      "textRight": 32,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#demo.lp-showcase-section",
+      "tag": "section",
+      "top": 848,
+      "height": 888,
+      "words": 131,
+      "media": 0,
+      "middle": 55,
+      "heading": {
+       "text": "Inspect the scoring desk",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 260,
+      "right": 296,
+      "textLeft": 260,
+      "textRight": 308,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#workflow.lp-stages-section",
+      "tag": "section",
+      "top": 1736,
+      "height": 553,
+      "words": 58,
+      "media": 0,
+      "middle": 150,
+      "heading": {
+       "text": "From PDF to shortlist",
+       "size": 86,
+       "tag": "h2"
+      },
+      "left": 12,
+      "right": 126,
+      "textLeft": 12,
+      "textRight": 126,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#views.lp-features-section",
+      "tag": "section",
+      "top": 2289,
+      "height": 1089,
+      "words": 183,
+      "media": 0,
+      "middle": 74,
+      "heading": {
+       "text": "Built for hiring teams",
+       "size": 43,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 34,
+      "textLeft": 24,
+      "textRight": 34,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.lp-proof-section",
+      "tag": "section",
+      "top": 3378,
+      "height": 576,
+      "words": 73,
+      "media": 0,
+      "middle": 72,
+      "heading": {
+       "text": "Privacy by design",
+       "size": 43,
+       "tag": "h2"
+      },
+      "left": 32,
+      "right": 45,
+      "textLeft": 32,
+      "textRight": 45,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#faq.lp-faq-section",
+      "tag": "section",
+      "top": 4034,
+      "height": 1219,
+      "words": 169,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Common questions",
+       "size": 98,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 63,
+      "textLeft": 24,
+      "textRight": 63,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.lp-cta-section",
+      "tag": "section",
+      "top": 5253,
+      "height": 456,
+      "words": 23,
+      "media": 1,
+      "middle": 52,
+      "heading": {
+       "text": "Start screening resumes",
+       "size": 42,
+       "tag": "h2"
+      },
+      "left": 0,
+      "right": 694,
+      "textLeft": 282,
+      "textRight": 694,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "footer.lp-footer",
+      "tag": "footer",
+      "top": 5709,
+      "height": 666,
+      "words": 38,
+      "media": 0,
+      "middle": 163,
+      "heading": {
+       "text": "Workspace",
+       "size": 15,
+       "tag": "h3"
+      },
+      "left": 32,
+      "right": 32,
+      "textLeft": 32,
+      "textRight": 50,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [
+     {
+      "top": 3864,
+      "height": 356
+     },
+     {
+      "top": 5664,
+      "height": 408
+     }
+    ],
+    "h1s": [
+     {
+      "text": "Screener",
+      "size": 161,
+      "top": 282,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 24,
+      "n": 15
+     },
+     {
+      "x": 724,
+      "n": 5
+     },
+     {
+      "x": 509,
+      "n": 4
+     },
+     {
+      "x": 987,
+      "n": 4
+     },
+     {
+      "x": 260,
+      "n": 3
+     },
+     {
+      "x": 282,
+      "n": 2
+     },
+     {
+      "x": 748,
+      "n": 1
+     },
+     {
+      "x": 1106,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 35,
+    "bodySize": 15,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0.07,
+    "voidBox": {
+     "x": 0,
+     "y": 120,
+     "w": 720,
+     "h": 120
+    }
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "load": "load",
+   "screens": 9,
+   "filled": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "motion": {
+    "elements": 34,
+    "css": 4,
+    "transitions": 30,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "page": {
+     "height": 9165,
+     "screens": 9,
+     "words": 689,
+     "img": 3,
+     "video": 0,
+     "canvas": 0,
+     "svg": 0,
+     "sections": 7,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 8,
+     "uiAbuse": false,
+     "realPictures": 3,
+     "videoCount": 0,
+     "uiPictures": 2,
+     "pictureSamples": [
+      "desk-dossier.jpg",
+      "studio-light.jpg",
+      "studio-light.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Screener",
+     "words": 1,
+     "chars": 8,
+     "lines": 1,
+     "size": 96,
+     "vw": 12.5,
+     "font": "Albert Sans",
+     "weight": 500,
+     "tracking": -0.05,
+     "leading": 0.92,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "left",
+     "widthRatio": 0.46,
+     "top": 126,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Screener",
+     "words": 1,
+     "lines": 1,
+     "size": 96,
+     "font": "Albert Sans"
+    },
+    "headings": [
+     {
+      "text": "Screener",
+      "words": 1,
+      "chars": 8,
+      "lines": 1,
+      "size": 96,
+      "vw": 12.5,
+      "font": "Albert Sans",
+      "weight": 500,
+      "tracking": -0.05,
+      "leading": 0.92,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.46,
+      "top": 126,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Inspect the scoring desk",
+      "words": 4,
+      "chars": 24,
+      "lines": 1,
+      "size": 26,
+      "vw": 3.4,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.025,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.95,
+      "top": 1646,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "From PDF to shortlist",
+      "words": 4,
+      "chars": 21,
+      "lines": 1,
+      "size": 48,
+      "vw": 6.3,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.035,
+      "leading": 0.96,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.98,
+      "top": 2779,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Built for hiring teams",
+      "words": 4,
+      "chars": 22,
+      "lines": 1,
+      "size": 32,
+      "vw": 4.2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.98,
+      "top": 3690,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Privacy by design",
+      "words": 3,
+      "chars": 17,
+      "lines": 1,
+      "size": 32,
+      "vw": 4.2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.02,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 6124,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Common questions",
+      "words": 2,
+      "chars": 16,
+      "lines": 1,
+      "size": 52.2,
+      "vw": 6.8,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.04,
+      "leading": 0.94,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.57,
+      "top": 7045,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Start screening resumes",
+      "words": 3,
+      "chars": 23,
+      "lines": 1,
+      "size": 28,
+      "vw": 3.6,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.38,
+      "top": 8028,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "S C R E E N E R",
+      "words": 8,
+      "chars": 15,
+      "lines": 2,
+      "size": 46.1,
+      "vw": 6,
+      "font": "Albert Sans",
+      "weight": 700,
+      "tracking": 0,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 8425,
+      "tag": "div",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 8,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": 4,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Albert Sans",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      20,
+      24,
+      26,
+      28,
+      32,
+      46,
+      48,
+      52,
+      96
+     ],
+     "sizeCount": 15,
+     "notLoaded": [],
+     "body": {
+      "font": "Albert Sans",
+      "size": 17,
+      "leading": 1.55,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 20
+     },
+     "measureChars": 73,
+     "max": {
+      "size": 96,
+      "vw": 12.5,
+      "font": "Albert Sans",
+      "text": "Screener"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.01,
+     "centerShare": 0.01,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#06091a",
+     "bodyBgHsl": {
+      "h": 231,
+      "s": 0.63,
+      "l": 0.06
+     },
+     "dark": true,
+     "sectionBgs": [
+      {
+       "color": "#0d060b",
+       "top": 0,
+       "hsl": {
+        "h": 317,
+        "s": 0.37,
+        "l": 0.04
+       }
+      },
+      {
+       "color": "#1b0e17",
+       "top": 240,
+       "hsl": {
+        "h": 318,
+        "s": 0.32,
+        "l": 0.08
+       }
+      },
+      {
+       "color": "#ffffff",
+       "top": 1761,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#ffffff",
+       "share": 0.43
+      },
+      {
+       "color": "#9a8f97",
+       "share": 0.29
+      },
+      {
+       "color": "#101421",
+       "share": 0.12
+      },
+      {
+       "color": "#0d060b",
+       "share": 0.08
+      },
+      {
+       "color": "#4b5563",
+       "share": 0.04
+      }
+     ],
+     "button": {
+      "bg": "#ff488b",
+      "hsl": {
+       "h": 338,
+       "s": 1,
+       "l": 0.64
+      },
+      "fg": "#000000"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 7,
+     "inHero": 2,
+     "radius": 0,
+     "height": 68,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Sign in",
+      "Open workspace"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 2,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 6,
+       "iconTopped": false,
+       "rounded": false,
+       "top": 6246
+      }
+     ]
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.55
+     }
+    ],
+    "nav": {
+     "links": 1,
+     "fixed": false,
+     "height": 52,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "albert sans"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "pageH": 9165,
+    "margins": {
+     "left": 10,
+     "right": 25
+    },
+    "sections": [
+     {
+      "sel": "div.lp-board-wrap",
+      "tag": "div",
+      "top": 0,
+      "height": 1582,
+      "words": 41,
+      "media": 1,
+      "middle": 24,
+      "heading": {
+       "text": "Screener",
+       "size": 96,
+       "tag": "h1"
+      },
+      "left": 19,
+      "right": 6,
+      "textLeft": 19,
+      "textRight": 22,
+      "fullBleed": true,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#demo.lp-showcase-section",
+      "tag": "section",
+      "top": 1582,
+      "height": 1133,
+      "words": 131,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Inspect the scoring desk",
+       "size": 26,
+       "tag": "h2"
+      },
+      "left": 20,
+      "right": 44,
+      "textLeft": 20,
+      "textRight": 44,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#workflow.lp-stages-section",
+      "tag": "section",
+      "top": 2715,
+      "height": 912,
+      "words": 58,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "From PDF to shortlist",
+       "size": 48,
+       "tag": "h2"
+      },
+      "left": 10,
+      "right": 314,
+      "textLeft": 10,
+      "textRight": 314,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#views.lp-features-section",
+      "tag": "section",
+      "top": 3626,
+      "height": 2410,
+      "words": 183,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Built for hiring teams",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 22,
+      "right": 56,
+      "textLeft": 22,
+      "textRight": 56,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.lp-proof-section",
+      "tag": "section",
+      "top": 6036,
+      "height": 736,
+      "words": 73,
+      "media": 0,
+      "middle": 52,
+      "heading": {
+       "text": "Privacy by design",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 22,
+      "right": 25,
+      "textLeft": 22,
+      "textRight": 25,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#faq.lp-faq-section",
+      "tag": "section",
+      "top": 6852,
+      "height": 1100,
+      "words": 169,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Common questions",
+       "size": 52,
+       "tag": "h2"
+      },
+      "left": 18,
+      "right": 133,
+      "textLeft": 18,
+      "textRight": 133,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.lp-cta-section",
+      "tag": "section",
+      "top": 7952,
+      "height": 436,
+      "words": 23,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "Start screening resumes",
+       "size": 28,
+       "tag": "h2"
+      },
+      "left": 6,
+      "right": 278,
+      "textLeft": 26,
+      "textRight": 278,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "footer.lp-footer",
+      "tag": "footer",
+      "top": 8389,
+      "height": 770,
+      "words": 38,
+      "media": 0,
+      "middle": 167,
+      "heading": {
+       "text": "Workspace",
+       "size": 15,
+       "tag": "h3"
+      },
+      "left": 22,
+      "right": 22,
+      "textLeft": 22,
+      "textRight": 40,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [
+     {
+      "top": 6692,
+      "height": 344
+     }
+    ],
+    "h1s": [
+     {
+      "text": "Screener",
+      "size": 96,
+      "top": 126,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 14,
+      "n": 17
+     },
+     {
+      "x": 26,
+      "n": 17
+     },
+     {
+      "x": 405,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 35,
+    "bodySize": 17,
+    "stage": false,
+    "explains": false,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "load": "load",
+   "screens": 11,
+   "filled": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "motion": {
+    "elements": 34,
+    "css": 4,
+    "transitions": 30,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "page": {
+     "height": 9082,
+     "screens": 10.8,
+     "words": 689,
+     "img": 3,
+     "video": 0,
+     "canvas": 0,
+     "svg": 0,
+     "sections": 7,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 8,
+     "uiAbuse": false,
+     "realPictures": 3,
+     "videoCount": 0,
+     "uiPictures": 2,
+     "pictureSamples": [
+      "desk-dossier.jpg",
+      "studio-light.jpg",
+      "studio-light.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Screener",
+     "words": 1,
+     "chars": 8,
+     "lines": 1,
+     "size": 74.1,
+     "vw": 19,
+     "font": "Albert Sans",
+     "weight": 500,
+     "tracking": -0.05,
+     "leading": 0.92,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "left",
+     "widthRatio": 0.7,
+     "top": 146,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Screener",
+     "words": 1,
+     "lines": 1,
+     "size": 74.1,
+     "font": "Albert Sans"
+    },
+    "headings": [
+     {
+      "text": "Screener",
+      "words": 1,
+      "chars": 8,
+      "lines": 1,
+      "size": 74.1,
+      "vw": 19,
+      "font": "Albert Sans",
+      "weight": 500,
+      "tracking": -0.05,
+      "leading": 0.92,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.7,
+      "top": 146,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Inspect the scoring desk",
+      "words": 4,
+      "chars": 24,
+      "lines": 1,
+      "size": 26,
+      "vw": 6.7,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.025,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 1093,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "From PDF to shortlist",
+      "words": 4,
+      "chars": 21,
+      "lines": 1,
+      "size": 39,
+      "vw": 10,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.035,
+      "leading": 0.96,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.97,
+      "top": 2410,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Built for hiring teams",
+      "words": 4,
+      "chars": 22,
+      "lines": 1,
+      "size": 32,
+      "vw": 8.2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.97,
+      "top": 3313,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Privacy by design",
+      "words": 3,
+      "chars": 17,
+      "lines": 1,
+      "size": 32,
+      "vw": 8.2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.02,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.85,
+      "top": 5746,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Common questions",
+      "words": 2,
+      "chars": 16,
+      "lines": 2,
+      "size": 44,
+      "vw": 11.3,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.04,
+      "leading": 0.94,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 6600,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "What happens to scanned PDFs?",
+      "words": 5,
+      "chars": 29,
+      "lines": 1,
+      "size": 24,
+      "vw": 6.2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 6739,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Does AI decide who gets hired?",
+      "words": 6,
+      "chars": 30,
+      "lines": 1,
+      "size": 24,
+      "vw": 6.2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 6974,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "How long are resumes stored?",
+      "words": 5,
+      "chars": 28,
+      "lines": 1,
+      "size": 24,
+      "vw": 6.2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 7209,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Which AI models can we run?",
+      "words": 6,
+      "chars": 27,
+      "lines": 1,
+      "size": 24,
+      "vw": 6.2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 7418,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Can multiple recruiters share a workspace?",
+      "words": 6,
+      "chars": 42,
+      "lines": 2,
+      "size": 24,
+      "vw": 6.2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.02,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 7627,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Start screening resumes",
+      "words": 3,
+      "chars": 23,
+      "lines": 1,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Albert Sans",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.75,
+      "top": 7908,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "S C R E E N E R",
+      "words": 8,
+      "chars": 15,
+      "lines": 2,
+      "size": 32,
+      "vw": 8.2,
+      "font": "Albert Sans",
+      "weight": 700,
+      "tracking": 0,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.89,
+      "top": 8330,
+      "tag": "div",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 13,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": 5,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Albert Sans",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      20,
+      24,
+      26,
+      28,
+      32,
+      39,
+      44,
+      74
+     ],
+     "sizeCount": 14,
+     "notLoaded": [],
+     "body": {
+      "font": "Albert Sans",
+      "size": 17,
+      "leading": 1.55,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 20
+     },
+     "measureChars": 42,
+     "max": {
+      "size": 74.1,
+      "vw": 19,
+      "font": "Albert Sans",
+      "text": "Screener"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.01,
+     "centerShare": 0.01,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#06091a",
+     "bodyBgHsl": {
+      "h": 231,
+      "s": 0.63,
+      "l": 0.06
+     },
+     "dark": true,
+     "sectionBgs": [
+      {
+       "color": "#0d060b",
+       "top": 0,
+       "hsl": {
+        "h": 317,
+        "s": 0.37,
+        "l": 0.04
+       }
+      },
+      {
+       "color": "#1b0e17",
+       "top": 240,
+       "hsl": {
+        "h": 318,
+        "s": 0.32,
+        "l": 0.08
+       }
+      },
+      {
+       "color": "#ffffff",
+       "top": 1232,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#ffffff",
+       "share": 0.43
+      },
+      {
+       "color": "#9a8f97",
+       "share": 0.29
+      },
+      {
+       "color": "#101421",
+       "share": 0.12
+      },
+      {
+       "color": "#0d060b",
+       "share": 0.08
+      },
+      {
+       "color": "#4b5563",
+       "share": 0.04
+      }
+     ],
+     "button": {
+      "bg": "#ff488b",
+      "hsl": {
+       "h": 338,
+       "s": 1,
+       "l": 0.64
+      },
+      "fg": "#0d060b"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 4,
+     "inHero": 2,
+     "radius": 0,
+     "height": 52,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Sign in",
+      "Open workspace"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 2,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 6,
+       "iconTopped": false,
+       "rounded": false,
+       "top": 5868
+      }
+     ]
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.33
+     },
+     {
+      "type": "img",
+      "ratio": 0.13
+     }
+    ],
+    "nav": {
+     "links": 1,
+     "fixed": false,
+     "height": 52,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "albert sans"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "pageH": 9082,
+    "margins": {
+     "left": 10,
+     "right": 19
+    },
+    "sections": [
+     {
+      "sel": "div.lp-board-wrap",
+      "tag": "div",
+      "top": 0,
+      "height": 1029,
+      "words": 41,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "Screener",
+       "size": 74,
+       "tag": "h1"
+      },
+      "left": 6,
+      "right": 6,
+      "textLeft": 19,
+      "textRight": 22,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#demo.lp-showcase-section",
+      "tag": "section",
+      "top": 1029,
+      "height": 1317,
+      "words": 131,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Inspect the scoring desk",
+       "size": 26,
+       "tag": "h2"
+      },
+      "left": 20,
+      "right": 22,
+      "textLeft": 20,
+      "textRight": 22,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#workflow.lp-stages-section",
+      "tag": "section",
+      "top": 2346,
+      "height": 903,
+      "words": 58,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "From PDF to shortlist",
+       "size": 39,
+       "tag": "h2"
+      },
+      "left": 10,
+      "right": 19,
+      "textLeft": 10,
+      "textRight": 19,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#views.lp-features-section",
+      "tag": "section",
+      "top": 3249,
+      "height": 2410,
+      "words": 183,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Built for hiring teams",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 22,
+      "right": 39,
+      "textLeft": 22,
+      "textRight": 39,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.lp-proof-section",
+      "tag": "section",
+      "top": 5658,
+      "height": 749,
+      "words": 73,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Privacy by design",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 22,
+      "right": 26,
+      "textLeft": 22,
+      "textRight": 26,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#faq.lp-faq-section",
+      "tag": "section",
+      "top": 6487,
+      "height": 1345,
+      "words": 169,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Common questions",
+       "size": 44,
+       "tag": "h2"
+      },
+      "left": 18,
+      "right": 19,
+      "textLeft": 18,
+      "textRight": 19,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.lp-cta-section",
+      "tag": "section",
+      "top": 7832,
+      "height": 462,
+      "words": 23,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "Start screening resumes",
+       "size": 28,
+       "tag": "h2"
+      },
+      "left": 6,
+      "right": 32,
+      "textLeft": 26,
+      "textRight": 32,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "footer.lp-footer",
+      "tag": "footer",
+      "top": 8294,
+      "height": 782,
+      "words": 38,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Workspace",
+       "size": 15,
+       "tag": "h3"
+      },
+      "left": 22,
+      "right": 22,
+      "textLeft": 22,
+      "textRight": 40,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [
+     {
+      "top": 6328,
+      "height": 264
+     },
+     {
+      "top": 8248,
+      "height": 268
+     }
+    ],
+    "h1s": [
+     {
+      "text": "Screener",
+      "size": 74,
+      "top": 146,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [
+     {
+      "text": "From PDF to shortlist",
+      "side": "left",
+      "px": 14
+     }
+    ],
+    "edges": [
+     {
+      "x": 14,
+      "n": 17
+     },
+     {
+      "x": 26,
+      "n": 17
+     },
+     {
+      "x": 216,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 35,
+    "bodySize": 17,
+    "stage": false,
+    "explains": false,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  }
+ ],
+ "findings": [
+  {
+   "level": "WARN",
+   "id": "size-count",
+   "width": 1440,
+   "message": "15 different font sizes (13, 14, 15, 16, 17, 18, 20, 25, 29, 32, 42, 43, 86, 98, 161).",
+   "fix": "A page needs about five: display, heading, lead, body, small.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "no-footage",
+   "width": 1440,
+   "message": "No video anywhere on the page.",
+   "fix": "Look for one honest clip with scripts/assets.mjs --video (the place, the material, the process) and use it as a muted loop with a poster frame. Defend its absence only if no clip fits the subject."
+  },
+  {
+   "level": "WARN",
+   "id": "lopsided",
+   "width": 1440,
+   "message": "A section keeps its content on one side and leaves 694px of the width empty: \"Start screening resumes\".",
+   "fix": "Fill the other side with what the section has (its picture, a second column, the figure), or defend the void in one sentence."
+  },
+  {
+   "level": "WARN",
+   "id": "blank-gap",
+   "width": 1440,
+   "message": "A 408px stretch at 5664px holds nothing.",
+   "fix": "Check that it is a deliberate rest (once per page at most); otherwise close it to the normal section gap."
+  },
+  {
+   "level": "WARN",
+   "id": "name-only-title",
+   "width": 768,
+   "message": "The h1 is a bare name (\"Screener\") and nothing else on the first screen says what this is.",
+   "fix": "Keep the name if it leads, and give the line under it (18px or more) the plain words: what it is, for whom, where or when. In the study of 97 Sites of the Day, first screens that named nothing lost usability and content points.",
+   "alsoAt": [
+    390
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "edge-text",
+   "width": 390,
+   "message": "1 text block(s) sit 12–15px from the phone's edge: \"From PDF to shortlist\" (14px)",
+   "fix": "The page margin is 16–20px on a phone; the header and the corner labels sit on it too."
+  }
+ ],
+ "images": [
+  {
+   "viewport": "desktop",
+   "width": 1440,
+   "fold": "/Users/juanmiguelsalasrodriguez/Documents/Atigravity Projects/PDF/.taste-skill/inspect/desktop-fold.jpg",
+   "pages": [
+    "/Users/juanmiguelsalasrodriguez/Documents/Atigravity Projects/PDF/.taste-skill/inspect/desktop-page-01.jpg",
+    "/Users/juanmiguelsalasrodriguez/Documents/Atigravity Projects/PDF/.taste-skill/inspect/desktop-page-02.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "tablet",
+   "width": 768,
+   "fold": "/Users/juanmiguelsalasrodriguez/Documents/Atigravity Projects/PDF/.taste-skill/inspect/tablet-fold.jpg",
+   "pages": [
+    "/Users/juanmiguelsalasrodriguez/Documents/Atigravity Projects/PDF/.taste-skill/inspect/tablet-page-01.jpg",
+    "/Users/juanmiguelsalasrodriguez/Documents/Atigravity Projects/PDF/.taste-skill/inspect/tablet-page-02.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "mobile",
+   "width": 390,
+   "fold": "/Users/juanmiguelsalasrodriguez/Documents/Atigravity Projects/PDF/.taste-skill/inspect/mobile-fold.jpg",
+   "pages": [
+    "/Users/juanmiguelsalasrodriguez/Documents/Atigravity Projects/PDF/.taste-skill/inspect/mobile-page-01.jpg",
+    "/Users/juanmiguelsalasrodriguez/Documents/Atigravity Projects/PDF/.taste-skill/inspect/mobile-page-02.jpg"
+   ],
+   "film": []
+  }
+ ]
+}
