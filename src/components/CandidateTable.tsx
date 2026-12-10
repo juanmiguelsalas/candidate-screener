@@ -171,8 +171,8 @@ export default function CandidateTable({
                   aria-label={t("selectAllCandidatesLabel")}
                 />
               </th>
-              <th className="col-num">#</th>
               <SortHeader field="name" className="col-name">{t("colCandidate")}</SortHeader>
+              <th className="col-num">#</th>
               <th className="col-contact">{t("contactHeader")}</th>
               <SortHeader field="experience" className="col-exp">{t("colExperience")}</SortHeader>
               <th className="col-edu">{t("colEducation")}</th>
@@ -194,7 +194,7 @@ export default function CandidateTable({
               const isChecked = batch.checkedIds.has(c.id);
 
               return (
-                <tr key={c.id} className={`${c.selected ? "row-selected" : ""} ${isChecked ? "row-selected" : ""}`}>
+                <tr key={c.id} className={`${c.selected ? "row-starred" : ""} ${isChecked ? "row-selected" : ""}`}>
                   <td className="col-check">
                     <input
                       type="checkbox"
@@ -204,7 +204,6 @@ export default function CandidateTable({
                       aria-label={`Select ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
                     />
                   </td>
-                  <td className="col-num">{i + 1}</td>
                   <td className="col-name" onClick={() => setDetailCandidate(c)} style={{ cursor: "pointer" }}>
                     <strong>{blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}</strong>
                     {score?.status === "done" && score.reasoning && (
@@ -217,6 +216,7 @@ export default function CandidateTable({
                       </div>
                     )}
                   </td>
+                  <td className="col-num">{i + 1}</td>
                   <td className="col-contact">
                     {c.campos?.email && <div>{blindScreening ? anonymizeEmail() : c.campos.email}</div>}
                     {c.campos?.phone && (
@@ -263,7 +263,7 @@ export default function CandidateTable({
                   </td>
                   {jobOpening && (
                     <td className="col-puntaje">
-                      <div style={{ display: "flex", justifyContent: "center" }}>
+                      <div className="table-score-cell">
                         {score?.status === "done" && score.score !== null ? (
                           <ScoreRing score={score.score} size="sm" />
                         ) : score?.status === "processing" ? (
@@ -299,25 +299,27 @@ export default function CandidateTable({
                     </button>
                   </td>
                   <td className="col-actions">
-                    <button
-                      className="tabla-btn-ver"
-                      onClick={() => {
-                        setDetailCandidate(c);
-                        setDetailInitialShowResume(true);
-                      }}
-                      title={t("viewResumeBtn")}
-                      aria-label={`View resume of ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
-                    >
-                      {t("viewResumeBtn")}
-                    </button>
-                    <button
-                      className="tabla-btn-del"
-                      onClick={() => requestRemove(c)}
-                      title={t("deleteCandidateTooltip")}
-                      aria-label={`Delete ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
-                    >
-                      ✕
-                    </button>
+                    <div className="table-actions-group">
+                      <button
+                        className="tabla-btn-ver"
+                        onClick={() => {
+                          setDetailCandidate(c);
+                          setDetailInitialShowResume(true);
+                        }}
+                        title={t("viewResumeBtn")}
+                        aria-label={`View resume of ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
+                      >
+                        {t("viewResumeBtn")}
+                      </button>
+                      <button
+                        className="tabla-btn-del"
+                        onClick={() => requestRemove(c)}
+                        title={t("deleteCandidateTooltip")}
+                        aria-label={`Delete ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
+                      >
+                        ✕
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );

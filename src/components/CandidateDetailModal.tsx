@@ -307,16 +307,16 @@ export default function CandidateDetailModal({
               {score?.status === "done" && score.score != null && (
                 <div className="detail-section">
                   <label className="detail-label">{t("aiFitAssessmentTitle")} & {t("humanOverrideLabel")}</label>
-                  <div className="detail-score-header" style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
+                  <div className="detail-score-header detail-score-header--ring">
                     <ScoreRing score={score.human_override_score ?? score.score} size="lg" />
                     <span className="detail-score-label">/100</span>
                     {score.human_override_score != null && (
-                      <span className="badge badge-override" style={{ fontSize: "0.75rem", padding: "4px 8px", borderRadius: "4px", background: "var(--accent-muted)", color: "var(--accent-hover)", border: "1px solid rgba(99,102,241,0.2)", fontWeight: 600 }}>
+                      <span className="badge badge-override">
                         {t("overrideActive", { score: score.score })}
                       </span>
                     )}
                     {score.is_human_reviewed && score.human_override_score == null && (
-                      <span className="badge badge-reviewed" style={{ fontSize: "0.75rem", padding: "4px 8px", borderRadius: "4px", background: "rgba(16,185,129,0.1)", color: "#10b981", border: "1px solid rgba(16,185,129,0.2)", fontWeight: 600 }}>
+                      <span className="badge badge-reviewed">
                         {t("humanReviewed")}
                       </span>
                     )}
@@ -332,13 +332,13 @@ export default function CandidateDetailModal({
                   )}
 
                   {/* Human Oversight Box */}
-                  <div className="human-override-box" style={{ marginTop: "16px", padding: "16px", background: "rgba(255,255,255,0.01)", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.05)" }}>
-                    <h4 style={{ margin: "0 0 12px 0", fontSize: "0.85rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.5px", color: "var(--text-muted)" }}>
+                  <div className="human-override-box">
+                    <h4 className="human-override-title">
                       {t("humanOverrideLabel")}
                     </h4>
-                    
-                    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                      <label style={{ display: "flex", gap: "8px", fontSize: "0.85rem", cursor: "pointer", alignItems: "center" }}>
+
+                    <div className="human-override-fields">
+                      <label className="human-override-checkbox">
                         <input
                           type="checkbox"
                           checked={isReviewed}
@@ -348,7 +348,7 @@ export default function CandidateDetailModal({
                         <span>{t("markReviewedDesc")}</span>
                       </label>
 
-                      <label style={{ display: "flex", gap: "8px", fontSize: "0.85rem", cursor: "pointer", alignItems: "center" }}>
+                      <label className="human-override-checkbox">
                         <input
                           type="checkbox"
                           checked={useOverride}
@@ -359,8 +359,8 @@ export default function CandidateDetailModal({
                       </label>
 
                       {useOverride && (
-                        <div className="form-group" style={{ marginLeft: "22px", marginBottom: "4px" }}>
-                          <label htmlFor="override-score-input" style={{ fontSize: "0.75rem", fontWeight: 600, display: "block", marginBottom: "4px" }}>{t("humanOverrideLabel")} (0-100)</label>
+                        <div className="form-group human-override-score-group">
+                          <label htmlFor="override-score-input">{t("humanOverrideLabel")} (0-100)</label>
                           <input
                             id="override-score-input"
                             type="number"
@@ -369,44 +369,27 @@ export default function CandidateDetailModal({
                             value={overrideScore}
                             onChange={(e) => setOverrideScore(e.target.value)}
                             placeholder="e.g. 85"
-                            style={{
-                              background: "rgba(0,0,0,0.2)",
-                              border: "1px solid rgba(255,255,255,0.1)",
-                              borderRadius: "4px",
-                              color: "var(--text)",
-                              padding: "6px 10px",
-                              width: "120px"
-                            }}
+                            className="human-override-score-input"
                           />
                         </div>
                       )}
 
                       <div className="form-group">
-                        <label htmlFor="override-notes-input" style={{ fontSize: "0.75rem", fontWeight: 600, display: "block", marginBottom: "4px" }}>{t("reviewerNotesLabel")}</label>
+                        <label htmlFor="override-notes-input">{t("reviewerNotesLabel")}</label>
                         <textarea
                           id="override-notes-input"
                           value={overrideNotes}
                           onChange={(e) => setOverrideNotes(e.target.value)}
                           placeholder={t("reviewerNotesPlaceholder")}
                           rows={2}
-                          style={{
-                            background: "rgba(0,0,0,0.2)",
-                            border: "1px solid rgba(255,255,255,0.1)",
-                            borderRadius: "4px",
-                            color: "var(--text)",
-                            padding: "8px 10px",
-                            width: "100%",
-                            resize: "vertical"
-                          }}
                         />
                       </div>
 
                       <button
                         type="button"
-                        className="btn btn-outline btn-sm"
+                        className="btn btn-outline btn-sm human-override-save-btn"
                         onClick={handleSaveOverride}
                         disabled={savingOverride}
-                        style={{ alignSelf: "flex-start", marginTop: "4px" }}
                         id="save-override-btn"
                       >
                         {savingOverride ? t("savingReview") : t("saveHumanReview")}
@@ -464,7 +447,7 @@ export default function CandidateDetailModal({
 
               {/* Footer */}
               <div className="detail-footer">
-                <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                <div className="detail-footer-actions">
                   <button
                     className="btn btn-ghost"
                     onClick={handleToggleResume}
@@ -473,9 +456,8 @@ export default function CandidateDetailModal({
                   </button>
                   <button
                     type="button"
-                    className="btn btn-outline btn-sm"
+                    className="btn btn-outline btn-sm detail-email-btn"
                     onClick={() => setShowSendEmailModal(true)}
-                    style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "0.82rem" }}
                   >
                     ✉ {t("sendEmailBtn")}
                   </button>

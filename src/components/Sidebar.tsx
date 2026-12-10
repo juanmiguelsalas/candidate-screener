@@ -182,40 +182,38 @@ export default function Sidebar({
         </div>
         {uploadError && <p className="upload-error">{uploadError}</p>}
         {consentError && !consentGiven && (
-          <p className="upload-error" style={{ marginTop: "8px" }}>
+          <p className="upload-error upload-error--spaced">
             {t("consentAlert")}
           </p>
         )}
 
         {jobOpening && (
           <>
-            <div className="consent-checkbox-wrapper" style={{ marginTop: "12px", marginBottom: "8px" }}>
-              <label style={{ display: "flex", gap: "8px", fontSize: "0.8rem", cursor: "pointer", color: "var(--text-muted)", alignItems: "flex-start" }}>
+            <div className="consent-checkbox-wrapper">
+              <label className="sidebar-checkbox-label">
                 <input
                   type="checkbox"
                   checked={consentGiven}
                   onChange={(e) => setConsentGiven(e.target.checked)}
-                  style={{ marginTop: "2px" }}
                   id="consent-checkbox"
                 />
                 <span>{t("consentCheckbox")}</span>
               </label>
             </div>
 
-            <div className="travel-checkbox-wrapper" style={{ marginBottom: "10px" }} title={t("travelDataNotice")}>
-              <label style={{ display: "flex", gap: "8px", fontSize: "0.8rem", cursor: "pointer", color: "var(--text-muted)", alignItems: "flex-start" }}>
+            <div className="travel-checkbox-wrapper" title={t("travelDataNotice")}>
+              <label className="sidebar-checkbox-label">
                 <input
                   type="checkbox"
                   checked={includeTravelData ?? false}
                   onChange={(e) => setIncludeTravelData?.(e.target.checked)}
-                  style={{ marginTop: "2px" }}
                   id="travel-data-checkbox"
                 />
                 <span>{t("travelDataCheckbox")}</span>
               </label>
             </div>
 
-            <p className="retention-notice" style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "8px", marginBottom: "16px", lineHeight: "1.4", padding: "8px", background: "rgba(255,255,255,0.02)", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.05)" }}>
+            <p className="retention-notice">
               ℹ️ <strong>{t("retentionNoticeTitle")}</strong> {t("retentionNoticeText")}
             </p>
           </>
@@ -287,9 +285,9 @@ export default function Sidebar({
                     <button className="job-title"
                       onClick={() => { setJobOpening(jobOpening?.id === v.id ? null : v); closeSidebarOnMobile(); }}
                       id={`job-${v.id}`}>
-                      <span className="job-title-text" style={{ display: "block", fontWeight: 600 }}>{v.titulo}</span>
+                      <span className="job-title-text">{v.titulo}</span>
                       {v.profiles && (
-                        <span className="job-creator" style={{ display: "block", fontSize: "0.75rem", opacity: 0.6, marginTop: "2px", textAlign: "left" }}>
+                        <span className="job-creator">
                           {t("byCreator")} {v.profiles.name}
                         </span>
                       )}
@@ -315,19 +313,18 @@ export default function Sidebar({
       </section>
 
       {userRole === "admin" && (
-        <section className="sidebar-section admin-section" style={{ marginTop: "auto", paddingTop: "1.5rem", borderTop: "1px solid var(--border)" }}>
+        <section className="sidebar-section admin-section">
           <h2 className="sidebar-title">{t("administration")}</h2>
-          <button id="manage-users-btn" className="btn btn-outline btn-full" onClick={onManageUsersClick} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}>
+          <button id="manage-users-btn" className="btn btn-outline btn-full admin-manage-btn" onClick={onManageUsersClick}>
             👥 {t("manageUsers")}
           </button>
         </section>
       )}
 
-      <section className="sidebar-section legal-section" style={{ marginTop: userRole === "admin" ? "0.5rem" : "auto", paddingTop: "0.8rem", borderTop: "1px solid var(--border)" }}>
+      <section className={`sidebar-section legal-section ${userRole === "admin" ? "legal-section--with-admin" : ""}`}>
         <button
-          className="btn btn-ghost btn-sm btn-full"
+          className="btn btn-ghost btn-sm btn-full legal-footer-btn"
           onClick={() => onOpenLegalModal?.("privacy")}
-          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.4rem", fontSize: "0.78rem", color: "var(--text-muted)" }}
           id="open-legal-center-btn"
         >
           ⚖️ {t("legalFooterLink")}

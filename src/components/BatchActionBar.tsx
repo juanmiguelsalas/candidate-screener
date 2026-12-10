@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PipelineStage, PIPELINE_STAGES } from "../lib/supabase";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -25,7 +25,29 @@ export default function BatchActionBar({
 }: Props) {
   const [showStageMenu, setShowStageMenu] = useState(false);
   const [showScoreMenu, setShowScoreMenu] = useState(false);
+  const barRef = useRef<HTMLDivElement | null>(null);
   const { t } = useLanguage();
+
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (barRef.current && !barRef.current.contains(e.target as Node)) {
+        setShowStageMenu(false);
+        setShowScoreMenu(false);
+      }
+    }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setShowStageMenu(false);
+        setShowScoreMenu(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
 
   if (count === 0) return null;
 
@@ -43,7 +65,7 @@ export default function BatchActionBar({
   }
 
   return (
-    <div className="batch-bar">
+    <div className="batch-bar" ref={barRef}>
       <span className="batch-bar-count">
         {t("selectedCount", { count })}
       </span>
@@ -52,54 +74,31 @@ export default function BatchActionBar({
 
       <div className="batch-bar-actions">
         {/* Stage change dropdown */}
-        <div style={{ position: "relative" }}>
+        <div className="batch-dropdown-anchor">
           <button
             className="btn btn-ghost btn-sm"
-            onClick={() => setShowStageMenu((v) => !v)}
+            onClick={() => {
+              setShowStageMenu((v) => !v);
+              setShowScoreMenu(false);
+            }}
           >
             {t("stageAction")}
           </button>
           {showStageMenu && (
-            <div
-              style={{
-                position: "absolute",
-                bottom: "100%",
-                left: 0,
-                marginBottom: 6,
-                background: "var(--card)",
-                border: "1px solid var(--border)",
-                borderRadius: "var(--radius-sm)",
-                padding: "4px 0",
-                minWidth: 150,
-                boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
-                zIndex: 100,
-              }}
-            >
+            <div className="batch-dropdown-menu">
               {PIPELINE_STAGES.map((s) => (
                 <button
                   key={s.value}
-                  className="btn btn-ghost btn-sm"
-                  style={{
-                    width: "100%",
-                    justifyContent: "flex-start",
-                    borderRadius: 0,
-                    color: s.color,
-                    padding: "8px 14px",
-                  }}
+                  className="btn btn-ghost btn-sm batch-dropdown-item"
+                  style={{ color: s.color }}
                   onClick={() => {
                     onStageChange(s.value);
                     setShowStageMenu(false);
                   }}
                 >
                   <span
-                    style={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: "50%",
-                      background: s.color,
-                      display: "inline-block",
-                      marginRight: 8,
-                    }}
+                    className="batch-stage-dot"
+                    style={{ background: s.color }}
                   />
                   {getTranslatedStage(s.value)}
                 </button>
@@ -110,38 +109,20 @@ export default function BatchActionBar({
 
         {/* Score dropdown */}
         {onScore && (
-          <div style={{ position: "relative" }}>
+          <div className="batch-dropdown-anchor">
             <button
               className="btn btn-accent btn-sm"
-              onClick={() => setShowScoreMenu((v) => !v)}
+              onClick={() => {
+                setShowScoreMenu((v) => !v);
+                setShowStageMenu(false);
+              }}
             >
               {t("scoreAction")}
             </button>
             {showScoreMenu && (
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: "100%",
-                  left: 0,
-                  marginBottom: 6,
-                  background: "var(--card)",
-                  border: "1px solid var(--border)",
-                  borderRadius: "var(--radius-sm)",
-                  padding: "4px 0",
-                  minWidth: 170,
-                  boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
-                  zIndex: 100,
-                }}
-              >
+              <div className="batch-dropdown-menu batch-dropdown-menu--wide">
                 <button
-                  className="btn btn-ghost btn-sm"
-                  style={{
-                    width: "100%",
-                    justifyContent: "flex-start",
-                    borderRadius: 0,
-                    padding: "8px 14px",
-                    border: "none",
-                  }}
+                  className="btn btn-ghost btn-sm batch-dropdown-item"
                   onClick={() => {
                     onScore(false);
                     setShowScoreMenu(false);
@@ -150,14 +131,7 @@ export default function BatchActionBar({
                   {t("scoreUnscoredOnly")}
                 </button>
                 <button
-                  className="btn btn-ghost btn-sm"
-                  style={{
-                    width: "100%",
-                    justifyContent: "flex-start",
-                    borderRadius: 0,
-                    padding: "8px 14px",
-                    border: "none",
-                  }}
+                  className="btn btn-ghost btn-sm batch-dropdown-item"
                   onClick={() => {
                     onScore(true);
                     setShowScoreMenu(false);
@@ -185,9 +159,8 @@ export default function BatchActionBar({
         </button>
 
         <button
-          className="btn btn-ghost btn-sm"
+          className="btn btn-ghost btn-sm batch-delete-btn"
           onClick={onDelete}
-          style={{ color: "var(--danger)" }}
         >
           {t("deleteAction")}
         </button>

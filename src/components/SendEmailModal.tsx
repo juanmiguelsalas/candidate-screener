@@ -165,58 +165,31 @@ export default function SendEmailModal({
   };
 
   return (
-    <div className="detail-overlay" style={{ zIndex: 1100 }} onClick={onClose}>
+    <div className="send-email-overlay" onClick={onClose}>
       <div
-        className="detail-modal send-email-modal"
+        className="send-email-modal"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: "600px", width: "90%", padding: "24px" }}
       >
         <button className="detail-close" onClick={onClose} title={t("closeBtn")}>
           ✕
         </button>
 
-        <div className="send-email-header" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <div
-            className="send-email-icon"
-            style={{
-              width: "40px",
-              height: "40px",
-              borderRadius: "50%",
-              background: "rgba(99, 102, 241, 0.15)",
-              color: "var(--accent-hover, #818cf8)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "1.2rem",
-              fontWeight: "bold",
-            }}
-          >
+        <div className="send-email-header">
+          <div className="send-email-icon">
             ✉
           </div>
-          <div>
-            <h3 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 700 }}>
-              {t("composeEmailTitle")}
-            </h3>
-            <p style={{ margin: "2px 0 0 0", fontSize: "0.85rem", opacity: 0.7 }}>
+          <div className="send-email-title-wrap">
+            <h3>{t("composeEmailTitle")}</h3>
+            <p>
               {candidateName} {jobTitle ? `• ${jobTitle}` : ""}
             </p>
           </div>
         </div>
 
-        <div className="send-email-body" style={{ marginTop: "16px" }}>
+        <div className="send-email-body">
           {/* Recipient Email */}
-          <div className="form-group" style={{ marginBottom: "14px" }}>
-            <label
-              style={{
-                fontSize: "0.8rem",
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.5px",
-                color: "var(--text-muted)",
-                display: "block",
-                marginBottom: "6px",
-              }}
-            >
+          <div className="form-group">
+            <label className="send-email-label">
               {t("emailRecipient")}
             </label>
             <input
@@ -225,37 +198,15 @@ export default function SendEmailModal({
               onChange={(e) => setRecipientEmail(e.target.value)}
               placeholder={t("enterCandidateEmail")}
               className="email-input-field"
-              style={{
-                width: "100%",
-                padding: "10px 12px",
-                borderRadius: "6px",
-                background: "rgba(0, 0, 0, 0.25)",
-                border: "1px solid rgba(255, 255, 255, 0.12)",
-                color: "var(--text)",
-                fontSize: "0.9rem",
-              }}
             />
           </div>
 
           {/* Template Selection */}
-          <div className="form-group" style={{ marginBottom: "14px" }}>
-            <label
-              style={{
-                fontSize: "0.8rem",
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.5px",
-                color: "var(--text-muted)",
-                display: "block",
-                marginBottom: "6px",
-              }}
-            >
+          <div className="form-group">
+            <label className="send-email-label">
               {t("emailTemplate")}
             </label>
-            <div
-              className="template-pills"
-              style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}
-            >
+            <div className="template-pills">
               {(
                 [
                   ["interview", t("tplInterview")],
@@ -273,27 +224,6 @@ export default function SendEmailModal({
                   className={`btn-pill-template ${
                     selectedTemplate === key ? "active" : ""
                   }`}
-                  style={{
-                    padding: "6px 12px",
-                    borderRadius: "20px",
-                    border: "1px solid",
-                    borderColor:
-                      selectedTemplate === key
-                        ? "var(--accent-color, #6366f1)"
-                        : "rgba(255, 255, 255, 0.15)",
-                    background:
-                      selectedTemplate === key
-                        ? "rgba(99, 102, 241, 0.2)"
-                        : "rgba(255, 255, 255, 0.04)",
-                    color:
-                      selectedTemplate === key
-                        ? "var(--accent-hover, #818cf8)"
-                        : "var(--text-muted)",
-                    fontSize: "0.8rem",
-                    fontWeight: 500,
-                    cursor: "pointer",
-                    transition: "all 0.15s ease",
-                  }}
                 >
                   {label}
                 </button>
@@ -302,18 +232,8 @@ export default function SendEmailModal({
           </div>
 
           {/* Subject */}
-          <div className="form-group" style={{ marginBottom: "14px" }}>
-            <label
-              style={{
-                fontSize: "0.8rem",
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.5px",
-                color: "var(--text-muted)",
-                display: "block",
-                marginBottom: "6px",
-              }}
-            >
+          <div className="form-group">
+            <label className="send-email-label">
               {t("emailSubject")}
             </label>
             <input
@@ -321,31 +241,12 @@ export default function SendEmailModal({
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder={t("emailSubject")}
-              style={{
-                width: "100%",
-                padding: "10px 12px",
-                borderRadius: "6px",
-                background: "rgba(0, 0, 0, 0.25)",
-                border: "1px solid rgba(255, 255, 255, 0.12)",
-                color: "var(--text)",
-                fontSize: "0.9rem",
-              }}
             />
           </div>
 
           {/* Body */}
-          <div className="form-group" style={{ marginBottom: "14px" }}>
-            <label
-              style={{
-                fontSize: "0.8rem",
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.5px",
-                color: "var(--text-muted)",
-                display: "block",
-                marginBottom: "6px",
-              }}
-            >
+          <div className="form-group">
+            <label className="send-email-label">
               {t("emailBody")}
             </label>
             <textarea
@@ -353,33 +254,13 @@ export default function SendEmailModal({
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder={t("emailBody")}
-              style={{
-                width: "100%",
-                padding: "10px 12px",
-                borderRadius: "6px",
-                background: "rgba(0, 0, 0, 0.25)",
-                border: "1px solid rgba(255, 255, 255, 0.12)",
-                color: "var(--text)",
-                fontSize: "0.9rem",
-                resize: "vertical",
-                fontFamily: "inherit",
-              }}
             />
           </div>
 
           {/* Log as note checkbox */}
           {onAddNote && (
-            <div style={{ marginBottom: "16px" }}>
-              <label
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  fontSize: "0.83rem",
-                  cursor: "pointer",
-                  color: "var(--text)",
-                }}
-              >
+            <div className="send-email-log-wrap">
+              <label className="send-email-checkbox-label">
                 <input
                   type="checkbox"
                   checked={logAsNote}
@@ -391,40 +272,18 @@ export default function SendEmailModal({
           )}
 
           {copiedToast && (
-            <div
-              style={{
-                marginBottom: "12px",
-                padding: "8px 12px",
-                borderRadius: "6px",
-                background: "rgba(16, 185, 129, 0.15)",
-                border: "1px solid rgba(16, 185, 129, 0.3)",
-                color: "#10b981",
-                fontSize: "0.85rem",
-                fontWeight: 500,
-              }}
-            >
+            <div className="send-email-toast">
               ✓ {t("emailCopiedToast")}
             </div>
           )}
         </div>
 
         {/* Actions Footer */}
-        <div
-          className="send-email-footer"
-          style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: "10px",
-            marginTop: "20px",
-            borderTop: "1px solid rgba(255, 255, 255, 0.08)",
-            paddingTop: "16px",
-          }}
-        >
+        <div className="send-email-footer">
           <button
             type="button"
             className="btn btn-ghost"
             onClick={onClose}
-            style={{ padding: "8px 16px" }}
           >
             {t("cancel")}
           </button>
@@ -433,7 +292,6 @@ export default function SendEmailModal({
             type="button"
             className="btn btn-outline"
             onClick={handleCopyMessage}
-            style={{ padding: "8px 16px", display: "flex", alignItems: "center", gap: "6px" }}
           >
             📋 {t("copyEmailMessage")}
           </button>
@@ -443,7 +301,6 @@ export default function SendEmailModal({
             className="btn btn-primary"
             onClick={handleOpenMailApp}
             disabled={isSubmitting || !recipientEmail.trim()}
-            style={{ padding: "8px 16px", display: "flex", alignItems: "center", gap: "6px" }}
           >
             ✉ {t("openInEmailClient")}
           </button>
