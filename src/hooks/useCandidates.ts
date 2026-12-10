@@ -297,12 +297,12 @@ export function useCandidates(
    * Called by the ConfirmModal's onConfirm, or directly for batch deletes
    * (which have their own batch-level confirmation modal).
    *
-   * Storage cleanup is handled by the delete_document_storage_files() SECURITY DEFINER
-   * trigger on the documents table, so we do NOT manually call storage.remove() here.
-   * Manual pre-deletion caused silent 403s for cross-user document deletions.
+   * Delegates to /api/documents/delete so the server verifies ownership/admin,
+   * deletes the DB row (with cascades), and cleans up S3 objects.
    */
   async function remove(c: DocumentRow) {
     setPendingRemoveCandidate(null);
+    setCandidatesError(null);
 
     // Capture original photo URL before mutation so we can restore it on failure
     const originalPhotoUrl = photosRef.current[c.id];
@@ -321,13 +321,25 @@ export function useCandidates(
     photosRef.current = nextPhotos;
     setPhotos(nextPhotos);
 
-    // Delete DB row — the delete_document_storage_files() trigger handles
-    // storage cleanup automatically. CASCADE handles candidate_scores.
-    const { error: deleteErr } = await supabase.from("documents").delete().eq("id", c.id);
+    let deleteErrorMsg: string | null = null;
+    try {
+      const res = await fetch("/api/documents/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: c.id }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        deleteErrorMsg = json.error || `Delete failed (${res.status})`;
+      }
+    } catch (err: unknown) {
+      deleteErrorMsg = err instanceof Error ? err.message : "Delete failed";
+    }
 
-    if (deleteErr) {
-      // Revert optimistic removal if DB delete failed
-      console.error("[remove] Failed to delete document:", deleteErr);
+    if (deleteErrorMsg) {
+      // Revert optimistic removal and surface the error if delete failed
+      console.error("[remove] Failed to delete document:", deleteErrorMsg);
+      setCandidatesError(deleteErrorMsg);
       setCandidates((prev) =>
         [...prev, c].sort(
           (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
