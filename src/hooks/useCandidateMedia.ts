@@ -122,7 +122,7 @@ export function useCandidateMedia(candidateId: string | null, userId: string | n
         let bucketUsed = "candidate-media";
 
         if (uploadRes.error) {
-          // Fallback to main pdfs bucket if candidate-media bucket is not created yet in Supabase instance
+          // Fallback to main pdfs bucket if candidate-media bucket is not configured in S3
           uploadRes = await supabase.storage
             .from("pdfs")
             .upload(`media/${storagePath}`, file, { contentType: file.type, upsert: true });

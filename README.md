@@ -53,7 +53,7 @@ Next.js 15 (App Router + React 18)
 
 ### 1. Environment Variables
 
-Configure `.env` (see `.env.example` and `src/lib/s3.ts` / `src/lib/supabase.ts` / `src/lib/ai-provider.ts`):
+Configure `.env` (see `.env.example`, `src/lib/s3.ts`, `src/lib/server-auth.ts`, and `src/lib/ai-provider.ts`):
 
 - `AMPLIFY_BACKEND_URL` & `AMPLIFY_BACKEND_PUBLISHABLE_KEY` — Amplify Gen3 backend endpoint and key
 - `BUCKET_NAME` & `BUCKET_REGION` — S3 bucket for PDF resumes (default region fallback: `eu-north-1`)
