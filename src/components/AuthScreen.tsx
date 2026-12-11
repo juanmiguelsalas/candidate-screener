@@ -1,4 +1,5 @@
 import { useLanguage } from "../context/LanguageContext";
+import LanguageSelector from "./LanguageSelector";
 
 interface Props {
   authMode: "login" | "signup";
@@ -34,6 +35,9 @@ export default function AuthScreen({
   return (
     <div className="auth-screen">
       <div className="auth-card">
+        <div className="auth-lang-bar">
+          <LanguageSelector id="auth-lang-selector" />
+        </div>
         <div className="auth-logo">
           <span className="auth-logo-icon"><LogoIcon size={56} /></span>
           <h1>{t("appName")}</h1>

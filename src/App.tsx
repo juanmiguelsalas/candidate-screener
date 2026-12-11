@@ -25,6 +25,7 @@ import LegalModal, { LegalTab } from "./components/LegalModal";
 import LandingPage from "./components/LandingPage";
 import LogoMark from "./components/LogoMark";
 import { useLanguage } from "./context/LanguageContext";
+import LanguageSelector from "./components/LanguageSelector";
 
 type View = "cards" | "table" | "kanban" | "analytics";
 
@@ -38,7 +39,7 @@ function isMobileViewport() {
 }
 
 export default function App() {
-  const { t, language, setLanguage } = useLanguage();
+  const { t } = useLanguage();
   // ── Auth ──
   const auth = useAuth();
   const { session, authLoading, handleLogout, userRole } = auth;
@@ -317,16 +318,7 @@ export default function App() {
             <span className="header-avatar">{session.user.email?.charAt(0) ?? '?'}</span>
             <span className="header-user">{session.user.email}</span>
           </button>
-          <button 
-            type="button"
-            id="lang-toggle-btn" 
-            className="btn btn-ghost" 
-            onClick={() => setLanguage(language === "en" ? "it" : "en")}
-            title={language === "en" ? "Passa in Italiano" : "Switch to English"}
-            style={{ fontWeight: "600", fontSize: "0.85rem" }}
-          >
-            {language === "en" ? "🇮🇹 IT" : "🇬🇧 EN"}
-          </button>
+          <LanguageSelector id="lang-toggle-btn" />
           {userRole === "admin" && (
             <button type="button" id="manage-users-btn-header" className="btn btn-ghost" onClick={() => setShowUserModal(true)} title={t("adminSectionTitle")}>
               🛡️ <span className="header-btn-text">{t("adminSectionBtn")}</span>

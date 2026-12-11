@@ -5276,3 +5276,87 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
     transform: none;
   }
 }
+
+
+/* ============================================================
+   Language Selector Dropdown
+   ============================================================ */
+.lang-selector {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lang-selector-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.lang-selector-caret {
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
+.lang-selector-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 200;
+  min-width: 170px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.lang-selector-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.lang-selector-option:hover {
+  background: var(--card-hover);
+}
+
+.lang-selector-option.is-active {
+  background: var(--accent-muted);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.lang-selector-label {
+  flex: 1;
+}
+
+.lang-selector-short {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+.lang-selector-check {
+  font-size: 0.8rem;
+}
+
+.auth-lang-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}

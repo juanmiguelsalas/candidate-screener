@@ -1381,3 +1381,18 @@
     transition: none;
   }
 }
+
+
+/* ── Topbar Language Selector ──────────────────────────────────────────── */
+.lp-topbar-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.lp-lang-tile {
+  background: var(--lp-surface);
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+}

@@ -11,6 +11,7 @@ import {
   hasConfiguredAiKey,
 } from '../../../../lib/ai-provider';
 import { AiLogStatus, AiOperationType, logAiOperation } from '../../../../lib/ai-logging';
+import { getLanguageAiName } from '../../../../lib/i18n';
 
 const STAGE_PRIORITY: Record<string, number> = {
   offer: 6,
@@ -218,20 +219,11 @@ export async function POST(req: Request) {
     };
   });
 
-  const isIt = body.lang === 'it';
-  const responseLanguage = isIt ? 'Italian' : 'English';
-  const systemMessage = isIt
-    ? 'Sei un assistente per il talent rediscovery. Restituisci solo JSON puro.'
-    : `You are a talent rediscovery assistant. Output pure JSON only in ${responseLanguage}.`;
+  const responseLanguage = getLanguageAiName(body.lang);
+  const systemMessage = `You are a talent rediscovery assistant. Output pure JSON only in ${responseLanguage}.`;
 
-  const prompt = isIt
-    ? `Valuta la compatibilità (0-5) di questi candidati storici con la nuova posizione. Ignora età, genere e aspetto.
-Rispondi SOLO con JSON: {"results": [{"id": "<id>", "relevance": <0-5>, "reason": "<max 1 riga>"}]}
-Posizione: ${sanitizeText(job.titulo)}
-Requisiti: ${sanitizeText(job.requisitos)}
-Candidati:\n${sanitizeText(JSON.stringify(compactPool, null, 2))}`
-    : `Rate how well these past candidates fit the new job opening (0-5). Ignore age, gender, and appearance.
-Reply ONLY with JSON in ${responseLanguage}: {"results": [{"id": "<id>", "relevance": <0-5>, "reason": "<max 1 line>"}]}
+  const prompt = `Rate how well these past candidates fit the new job opening (0-5). Ignore age, gender, and appearance.
+Reply ONLY with JSON in ${responseLanguage}: {"results": [{"id": "<id>", "relevance": <0-5>, "reason": "<max 1 line in ${responseLanguage}>"}]}
 Job Title: ${sanitizeText(job.titulo)}
 Requirements: ${sanitizeText(job.requisitos)}
 Candidates:\n${sanitizeText(JSON.stringify(compactPool, null, 2))}`;

@@ -11,6 +11,7 @@ import {
   hasConfiguredAiKey,
 } from '../../../../lib/ai-provider';
 import { AiLogStatus, AiOperationType, logAiOperation } from '../../../../lib/ai-logging';
+import { getLanguageAiName } from '../../../../lib/i18n';
 import type { InterviewQuestion } from '../../../../lib/supabase';
 
 const MAX_QUESTIONS = 8;
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
   const candidateId = typeof body.candidate_id === 'string' ? body.candidate_id.trim() : '';
   const jobProfileId = typeof body.job_profile_id === 'string' ? body.job_profile_id.trim() : '';
   const force = body.force === true;
-  const lang = body.lang === 'it' ? 'it' : 'en';
+  const responseLanguage = getLanguageAiName(body.lang);
 
   if (!candidateId || !jobProfileId) {
     return NextResponse.json(
@@ -95,7 +96,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Missing AI API Key in Settings' }, { status: 400 });
   }
 
-  const responseLanguage = lang === 'it' ? 'Italian' : 'English';
   const systemMessage = `You are a senior technical recruiter preparing structured interview questions. Output pure JSON only in ${responseLanguage}.`;
 
   const prompt = `Generate 6 tailored interview questions for this candidate and job opening.

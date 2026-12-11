@@ -1,10 +1,14 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { isSupportedLanguage, type Language } from "../lib/i18n";
+import { es } from "./locales/es";
+import { fr } from "./locales/fr";
+import { de } from "./locales/de";
 
-export type Language = "en" | "it";
+export type { Language };
 
-export const translations = {
+const baseTranslations = {
   en: {
     language: "English",
     appName: "Candidate Screener",
@@ -859,21 +863,30 @@ export const translations = {
   },
 };
 
+export type TranslationKey = keyof typeof baseTranslations["en"];
+
+export const translations: Record<Language, Record<TranslationKey, string>> = {
+  ...baseTranslations,
+  es,
+  fr,
+  de,
+};
+
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: (key: keyof typeof translations["en"], variables?: Record<string, string | number>) => string;
+  t: (key: TranslationKey, variables?: Record<string, string | number>) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("it");
+  const [language, setLanguageState] = useState<Language>("en");
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem("app_lang");
-      if (saved === "en" || saved === "it") {
+      if (isSupportedLanguage(saved)) {
         setLanguageState(saved);
       }
     } catch {
@@ -896,7 +909,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const t = (key: keyof typeof translations["en"], variables?: Record<string, string | number>): string => {
+  const t = (key: TranslationKey, variables?: Record<string, string | number>): string => {
     const dict = translations[language] || translations["en"];
     let val = dict[key] || translations["en"][key] || String(key);
     if (variables) {

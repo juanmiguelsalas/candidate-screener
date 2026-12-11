@@ -7,6 +7,7 @@ import {
   hasConfiguredAiKey,
 } from '../../../../lib/ai-provider';
 import { AiLogStatus, AiOperationType, logAiOperation } from '../../../../lib/ai-logging';
+import { getLanguageAiName } from '../../../../lib/i18n';
 
 type CandidateInput = {
   id: string;
@@ -79,21 +80,12 @@ export async function POST(req: Request) {
         ),
       }));
 
-    const isIt = lang === 'it';
-    const responseLanguage = isIt ? 'Italian' : 'English';
-    const systemMessage = isIt
-      ? 'Sei un assistente professionale per la selezione del personale. Restituisci solo JSON puro.'
-      : `You are a professional recruitment assistant evaluating candidate search relevancy. Output pure JSON only in ${responseLanguage}.`;
+    const responseLanguage = getLanguageAiName(lang);
+    const systemMessage = `You are a professional recruitment assistant evaluating candidate search relevancy. Output pure JSON only in ${responseLanguage}.`;
 
-    const prompt = isIt
-      ? `Valuta la rilevanza di ogni candidato rispetto alla query (0-5). Ignora età, genere e aspetto.
-Rispondi SOLO con JSON:
-{"results": [{"id": "<candidate_id>", "relevance": <0-5>, "reason": "<max 1 riga in italiano>"}]}
-Query: "${sanitizeText(query)}"
-Candidati:\n${sanitizeText(JSON.stringify(cleanedCandidates, null, 2))}`
-      : `Rate how well each candidate matches the search query (0-5). Ignore age, gender, and appearance.
+    const prompt = `Rate how well each candidate matches the search query (0-5). Ignore age, gender, and appearance.
 Reply ONLY with JSON in ${responseLanguage}:
-{"results": [{"id": "<candidate_id>", "relevance": <0-5>, "reason": "<max 1 line>"}]}
+{"results": [{"id": "<candidate_id>", "relevance": <0-5>, "reason": "<max 1 line in ${responseLanguage}>"}]}
 Search Query: "${sanitizeText(query)}"
 Candidates:\n${sanitizeText(JSON.stringify(cleanedCandidates, null, 2))}`;
 

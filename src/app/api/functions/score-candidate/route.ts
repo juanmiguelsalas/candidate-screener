@@ -13,6 +13,7 @@ import {
   getUserAiSettings,
   hasConfiguredAiKey,
 } from '../../../../lib/ai-provider';
+import { getLanguageAiName } from '../../../../lib/i18n';
 
 export async function POST(req: Request) {
   const user = await requireSessionUser();
@@ -146,20 +147,10 @@ export async function POST(req: Request) {
           .join('\n')
       : sanitizeText(job.requisitos);
 
-    const isIt = lang === 'it';
-    const responseLanguage = isIt ? 'Italian' : 'English';
-    const systemMessage = isIt
-      ? 'Sei un assistente professionale per la selezione del personale. Restituisci solo JSON puro, senza markdown.'
-      : `You are a professional recruitment assistant evaluating candidate-job fit objectively. Output pure JSON only in ${responseLanguage}.`;
+    const responseLanguage = getLanguageAiName(lang);
+    const systemMessage = `You are a professional recruitment assistant evaluating candidate-job fit objectively. Output pure JSON only in ${responseLanguage}.`;
 
-    const prompt = isIt
-      ? `Valuta quanto il candidato soddisfa la posizione (0-100). Ignora età, genere e aspetto.
-Per ogni requisito, indica stato ("met" | "partial" | "missing"), priorità ("must_have" | "nice_to_have") e una citazione testuale breve dal CV ("evidence").
-Rispondi SOLO con JSON:
-{"score": <0-100>, "strengths": "<max 2 righe>", "flags": "<lacune o 'Nessuno'>", "reasoning": "<1 riga>", "breakdown": [{"requirement": "<requisito>", "priority": "must_have", "status": "met", "evidence": "<citazione dal CV o 'No evidence found'>"}]}
-<job_profile>\nTitolo: ${sanitizeText(job.titulo)}\nRequisiti:\n${sanitizeText(requirementsBlock)}\n</job_profile>
-<candidate>\n${sanitizeText(JSON.stringify(doc.campos, null, 2))}\n</candidate>`
-      : `Evaluate how well the candidate meets the job requirements (0-100). Ignore age, gender, and appearance.
+    const prompt = `Evaluate how well the candidate meets the job requirements (0-100). Ignore age, gender, and appearance.
 For each requirement, output status ("met" | "partial" | "missing"), priority ("must_have" | "nice_to_have"), and a short verbatim quote from the CV as "evidence".
 Reply ONLY with JSON in ${responseLanguage}:
 {"score": <0-100>, "strengths": "<max 2 lines>", "flags": "<gaps or 'None'>", "reasoning": "<1 line>", "breakdown": [{"requirement": "<requirement>", "priority": "must_have", "status": "met", "evidence": "<verbatim CV quote or 'No evidence found'>"}]}

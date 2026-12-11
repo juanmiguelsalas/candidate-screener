@@ -13,6 +13,7 @@ import {
   getUserAiSettings,
   hasConfiguredAiKey,
 } from '../../../../lib/ai-provider';
+import { getLanguageAiName } from '../../../../lib/i18n';
 
 const TEXT_LIMIT = 14_000;
 
@@ -76,33 +77,15 @@ export async function POST(req: Request) {
 
     const truncated = text.length > TEXT_LIMIT;
     const sanitizedText = sanitizeText(text.slice(0, TEXT_LIMIT));
-    const isIt = lang === 'it';
+    const responseLanguage = getLanguageAiName(lang);
 
-    const systemMessage = isIt
-      ? `Sei un assistente professionale per l'estrazione dei dati dai CV. Restituisci solo JSON non formattato, senza markdown, senza blocchi di codice.`
-      : `You are a professional CV/resume data extraction assistant. Output raw JSON only, no markdown, no code fences, no explanation.`;
+    const systemMessage = `You are a professional CV/resume data extraction assistant. Output raw JSON only, no markdown, no code fences, no explanation. Write the summary in ${responseLanguage}.`;
 
     const travelSchema = includeTravelData
-      ? isIt
-        ? `  "passport": "string o null",\n  "age": number o null,`
-        : `  "passport": "string or null",\n  "age": number or null,`
+      ? `  "passport": "string or null",\n  "age": number or null,`
       : `  "passport": null,\n  "age": null,`;
 
-    const prompt = isIt
-      ? `Estrai dal CV dentro <cv_text> un oggetto JSON con queste chiavi:
-{
-  "fullName": "string",
-  "email": "string o null",
-  "phone": "string o null",
-${travelSchema}
-  "yearsExperience": number,
-  "educationLevel": "High School | Technical | Bachelor's | Master's | Doctorate | null",
-  "skills": ["array di stringhe"],
-  "summary": "string (2-3 frasi in italiano)"
-}
-${includeTravelData ? '' : 'passport e age DEVONO essere null (GDPR).'}
-<cv_text>\n${sanitizedText}\n</cv_text>`
-      : `Extract from the CV inside <cv_text> a JSON object with these keys:
+    const prompt = `Extract from the CV inside <cv_text> a JSON object with these keys:
 {
   "fullName": "string",
   "email": "string or null",
@@ -111,7 +94,7 @@ ${travelSchema}
   "yearsExperience": number,
   "educationLevel": "High School | Technical | Bachelor's | Master's | Doctorate | null",
   "skills": ["array of strings"],
-  "summary": "string (2-3 sentences in English)"
+  "summary": "string (2-3 sentences in ${responseLanguage})"
 }
 ${includeTravelData ? '' : 'passport and age MUST be null (GDPR).'}
 <cv_text>\n${sanitizedText}\n</cv_text>`;

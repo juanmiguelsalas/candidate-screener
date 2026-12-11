@@ -18,6 +18,7 @@ import ScorecardPanel from "./ScorecardPanel";
 import InterviewGuidePanel from "./InterviewGuidePanel";
 import { useCandidateWorkspace } from "../hooks/useCandidateWorkspace";
 import { useLanguage } from "../context/LanguageContext";
+import { getLocaleTag } from "../lib/i18n";
 
 type DetailTab = "notes" | "scorecard" | "interview" | "history";
 
@@ -548,7 +549,7 @@ export default function CandidateDetailModal({
                             <p className="note-content">{note.content}</p>
                             <div className="note-footer">
                               <span className="note-date">
-                                {new Date(note.created_at).toLocaleDateString(language === "it" ? "it-IT" : "en-US", {
+                                {new Date(note.created_at).toLocaleDateString(getLocaleTag(language), {
                                   month: "short",
                                   day: "numeric",
                                   hour: "2-digit",
