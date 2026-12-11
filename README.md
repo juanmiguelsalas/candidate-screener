@@ -9,7 +9,7 @@ Multi-user recruitment workspace for uploading PDF resumes, extracting structure
 ## What the App Can Do
 
 ### Resume Ingestion & PDF Processing
-- **Client-Side PDF Extraction (`pdfjs-dist`)**: Extracts selectable text (up to 20 pages) and renders first-page JPEG thumbnails directly in the browser. Image-only scanned PDFs without a text layer are flagged immediately.
+- **Client-Side PDF Extraction & Security Audit (`pdfjs-dist` + `tesseract.js`)**: Extracts selectable text (up to 20 pages), runs client-side OCR fallback (up to 5 pages) for scanned PDFs, flags hidden tiny/0pt fonts, off-page text, and prompt-injection patterns (`pdfSecurity.ts`), and renders first-page JPEG thumbnails.
 - **Duplicate Detection**: Computes SHA-256 file hashes (`/api/documents/check-duplicate`, `/api/documents/replace-version`) to skip duplicates or replace existing versions.
 - **Private S3 Storage**: Resumes (`pdfs` bucket) and candidate attachments (`candidate-media` bucket) are stored privately on AWS S3 and accessed via short-lived presigned URLs.
 
@@ -18,7 +18,7 @@ Multi-user recruitment workspace for uploading PDF resumes, extracting structure
 - **Job-Specific Candidate Scoring (`/api/functions/score-candidate`)**: Scores candidates 0–100 against a job opening's requirements, returning written justification, strengths, and alerts. Supports scoring un-scored candidates or force re-scoring all.
 - **Semantic Search (`/api/functions/semantic-search`)**: Natural-language search across the candidate pool.
 - **Interview Guide & Scorecards (`/api/functions/generate-questions`)**: Generates tailored interview questions (`InterviewGuidePanel`) and structured evaluation scorecards (`ScorecardPanel`).
-- **Configurable AI Providers**: Supports **NVIDIA NIM** (default: `nvidia/nemotron-3.5-bolt-e4b`, plus `meta/llama-3.3-70b-instruct`, `deepseek-ai/deepseek-r1`, `qwen/qwen2.5-72b-instruct`, `mistralai/mistral-large-2-instruct`) and **Amazon Nova** (`nova-2-lite-v1`, `nova-2-pro-v1`, `nova-micro-v1`, `nova-lite-v1`, `nova-pro-v1`), configurable per user in Settings (`/api/settings`).
+- **Configurable AI Providers & EU Mode**: Supports **NVIDIA NIM** (default: `nvidia/nemotron-3.5-bolt-e4b`, plus `meta/llama-3.3-70b-instruct`, `deepseek-ai/deepseek-r1`, `qwen/qwen2.5-72b-instruct`, `mistralai/mistral-large-2-instruct`), **Amazon Nova** (`nova-2-lite-v1`, `nova-2-pro-v1`, `nova-micro-v1`, `nova-lite-v1`, `nova-pro-v1`), and **Mistral AI (EU)** with opt-in **EU AI Restriction Mode**, configurable per user in Settings (`/api/settings`).
 
 ### Workspace Views & Pipeline Management
 - **Four Views**:
@@ -28,12 +28,15 @@ Multi-user recruitment workspace for uploading PDF resumes, extracting structure
   - **Analytics**: Funnel KPIs (total candidates, shortlisted, hired, rejected, average AI score) and stage distribution.
 - **Blind Screening Mode**: Anonymizes candidate names and identifying details to reduce unconscious bias.
 - **Filtering, Sorting & Comparison**: Filter by score, skills, stage, or shortlist status; sort by date, AI score, name, experience, education, stage, last modified, or notes count; compare candidates side by side (`CompareModal`).
-- **Batch Actions & CSV Export**: Select multiple candidates for batch scoring/actions and export candidate lists to CSV.
+- **Batch Actions & CSV Export**: Select multiple candidates for batch scoring/actions and export candidate lists to CSV (with formula-injection neutralization and Blind Screening redaction).
 - **Candidate Detail & Outreach**: Built-in PDF viewer, media gallery, notes, and email templates (`SendEmailModal`: interview, phone screen, offer, rejection, follow-up, custom) with automatic note logging.
 
 ### Public Application Portal & Team Collaboration
 - **Public Job Apply Pages (`/apply`, `/apply/[slug]`)**: Publish job openings with a custom slug and screening questions so candidates can self-submit PDFs with GDPR consent.
-- **Multi-User & Role Management**: Admin and recruiter roles with user creation/management (`/api/functions/admin-create-user`, `/api/functions/admin-update-user`) and realtime workspace sync.
+- **Profile & Admin Sections**:
+  - **Profile (`ProfileModal` / `/api/profile`)**: Available to both recruiters and admins to view role/account metadata and update their display name.
+  - **Admin Panel (`UserManagementModal`)**: Visible only to `admin` users (hidden from recruiters) for user creation/role management (`/api/functions/admin-*`) and manual 6-month GDPR retention purge (`/api/cron/purge-expired`).
+- **Strict Access Control**: API routes and PostgreSQL RLS enforce `owner || admin` access on candidate documents, signed S3 URLs, CV version replacement, duplicate checks, and interview guides.
 - **Bilingual UI**: Supports English (`en`) and Italian (`it`).
 - **Interactive Landing Page**: Includes a live, interactive demo of the screening workflow (role switcher, blind mode, score threshold, cards/table toggle).
 
@@ -45,8 +48,9 @@ Next.js 15 (App Router + React 18)
   ├── AWS Amplify Gen3      ──▶ Auth, Postgres/PostgREST (`documents`, `job_profiles`, `candidate_scores`, etc.)
   ├── AWS S3                ──▶ Private `pdfs` & `candidate-media` buckets via presigned URLs
   └── Next.js API Routes    ──▶ `classify-document`, `score-candidate`, `semantic-search`,
-                                `generate-questions`, `admin-*`, `public/apply`, `settings`
-                                  └──▶ NVIDIA NIM / Amazon Nova (OpenAI-compatible API)
+                                `generate-questions`, `rediscover-candidates`, `admin-*`,
+                                `profile`, `settings`, `public/apply`, `documents/*`, `cron/*`
+                                  └──▶ NVIDIA NIM / Amazon Nova / Mistral AI (EU)
 ```
 
 ## Setup
@@ -60,6 +64,8 @@ Configure `.env` (see `.env.example`, `src/lib/s3.ts`, `src/lib/server-auth.ts`,
 - `MEDIA_BUCKET_NAME` & `MEDIA_BUCKET_REGION` — S3 bucket for candidate media
 - `NVIDIA_API_KEY` (and optional `NVIDIA_MODEL`) — NVIDIA NIM API key (`nvapi-...`)
 - `NOVA_API_KEY` (and optional `AMAZON_MODEL`) — Amazon Nova API key (optional fallback/provider)
+- `MISTRAL_API_KEY` — Mistral AI (EU) API key (optional)
+- `CRON_SECRET` — Bearer secret for `/api/cron/purge-expired`
 
 ### 2. Database Migrations
 
@@ -76,6 +82,14 @@ Apply the SQL migrations in `migrations/`:
 ```bash
 npm install
 npm run dev
+```
+
+Run checks and tests:
+
+```bash
+npm run typecheck
+npm test
+npm run build
 ```
 
 Open `http://localhost:3000` to view the landing page and sign in to the workspace.
