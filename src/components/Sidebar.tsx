@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Link from "next/link";
 import { JobProfileRow } from "../lib/supabase";
 import { UploadProgress, FailedUpload, PendingDuplicate, DuplicateResolution } from "../hooks/useUpload";
 import UploadIssuesPanel from "./UploadIssuesPanel";
@@ -295,10 +296,21 @@ export default function Sidebar({
       <section className="sidebar-section">
         <div className="sidebar-section-header">
           <h2 className="sidebar-title">{t("jobOpenings")}</h2>
-          <button id="new-opening-btn" className="btn btn-ghost btn-sm"
-            onClick={() => setShowNewJobOpeningForm(!showNewJobOpeningForm)}>
-            {showNewJobOpeningForm ? "✕" : t("newJobBtn")}
-          </button>
+          <div className="sidebar-header-actions">
+            <Link
+              href="/apply"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-ghost btn-sm"
+              title={t("openPublicPortalTitle")}
+            >
+              {t("publicPortalLink")} ↗
+            </Link>
+            <button id="new-opening-btn" className="btn btn-ghost btn-sm"
+              onClick={() => setShowNewJobOpeningForm(!showNewJobOpeningForm)}>
+              {showNewJobOpeningForm ? "✕" : t("newJobBtn")}
+            </button>
+          </div>
         </div>
 
         {showNewJobOpeningForm && (
@@ -435,7 +447,12 @@ export default function Sidebar({
                     <button className="job-title"
                       onClick={() => { setJobOpening(jobOpening?.id === v.id ? null : v); closeSidebarOnMobile(); }}
                       id={`job-${v.id}`}>
-                      <span className="job-title-text">{v.titulo}</span>
+                      <span className="job-title-row">
+                        <span className="job-title-text">{v.titulo}</span>
+                        {v.is_public_apply && (
+                          <span className="job-public-badge">{t("publicBadge")}</span>
+                        )}
+                      </span>
                       {v.profiles && (
                         <span className="job-creator">
                           {t("byCreator")} {v.profiles.name}

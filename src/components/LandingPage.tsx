@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import LogoMark from "./LogoMark";
 import "./LandingPage.css";
 
@@ -231,6 +232,7 @@ export default function LandingPage({ onOpenAuth, onOpenLegalModal }: LandingPag
               <li><a href="#workflow">Workflow</a></li>
               <li><a href="#views">Views</a></li>
               <li><a href="#faq">FAQ</a></li>
+              <li><Link href="/apply">Open Positions</Link></li>
             </ul>
           </nav>
           <button
@@ -732,6 +734,7 @@ export default function LandingPage({ onOpenAuth, onOpenLegalModal }: LandingPag
                 <li><a href="#workflow">Workflow</a></li>
                 <li><a href="#views">Views</a></li>
                 <li><a href="#faq">FAQ</a></li>
+                <li><Link href="/apply">Open Positions</Link></li>
               </ul>
             </div>
 
