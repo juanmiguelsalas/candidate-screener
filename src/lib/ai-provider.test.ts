@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   AMAZON_NOVA_ENDPOINT,
   AiProvider,
+  MISTRAL_ENDPOINT,
   NVIDIA_ENDPOINT,
 } from './ai-models';
 import { callAiWithFallback, type UserAiSettings } from './ai-provider';
@@ -37,6 +38,10 @@ describe('AI provider selection and fallback', () => {
         amazonEnabled: false,
         amazonModel: 'nova-2-lite-v1',
         amazonApiKey: null,
+        mistralEnabled: false,
+        mistralModel: 'mistral-small-latest',
+        mistralApiKey: null,
+        euAiOnly: false,
       };
 
       const res = await callAiWithFallback<{ ok: boolean }>(settings, BASE_OPTS);
@@ -77,6 +82,10 @@ describe('AI provider selection and fallback', () => {
         amazonEnabled: true,
         amazonModel: 'nova-2-lite-v1',
         amazonApiKey: 'nova-test',
+        mistralEnabled: false,
+        mistralModel: 'mistral-small-latest',
+        mistralApiKey: null,
+        euAiOnly: false,
       };
 
       const res = await callAiWithFallback<{ ok: boolean }>(settings, BASE_OPTS);
@@ -111,6 +120,10 @@ describe('AI provider selection and fallback', () => {
         amazonEnabled: true,
         amazonModel: 'nova-2-pro-v1',
         amazonApiKey: 'nova-test',
+        mistralEnabled: false,
+        mistralModel: 'mistral-small-latest',
+        mistralApiKey: null,
+        euAiOnly: false,
       };
 
       const res = await callAiWithFallback<{ ok: boolean }>(settings, BASE_OPTS);
@@ -121,5 +134,61 @@ describe('AI provider selection and fallback', () => {
     } finally {
       globalThis.fetch = originalFetch;
     }
+  });
+
+  it('uses Mistral AI (EU) when selected and enabled', async () => {
+    const originalFetch = globalThis.fetch;
+    let calledUrl = '';
+
+    globalThis.fetch = (async (url: string | URL | Request) => {
+      calledUrl = String(url);
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: '{"ok": true}' } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }) as typeof fetch;
+
+    try {
+      const settings: UserAiSettings = {
+        aiProvider: AiProvider.MISTRAL,
+        nvidiaModel: 'nvidia/nemotron-3.5-bolt-e4b',
+        nvidiaApiKey: 'nvapi-test',
+        amazonEnabled: false,
+        amazonModel: 'nova-2-lite-v1',
+        amazonApiKey: null,
+        mistralEnabled: true,
+        mistralModel: 'mistral-small-latest',
+        mistralApiKey: 'mistral-test',
+        euAiOnly: true,
+      };
+
+      const res = await callAiWithFallback<{ ok: boolean }>(settings, BASE_OPTS);
+      assert.equal(res.data.ok, true);
+      assert.equal(res.providerUsed, AiProvider.MISTRAL);
+      assert.equal(res.modelUsed, 'mistral-small-latest');
+      assert.equal(calledUrl, MISTRAL_ENDPOINT);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it('blocks non-EU providers when euAiOnly is true and Mistral is disabled', async () => {
+    const settings: UserAiSettings = {
+      aiProvider: AiProvider.NVIDIA,
+      nvidiaModel: 'nvidia/nemotron-3.5-bolt-e4b',
+      nvidiaApiKey: 'nvapi-test',
+      amazonEnabled: true,
+      amazonModel: 'nova-2-lite-v1',
+      amazonApiKey: 'nova-test',
+      mistralEnabled: false,
+      mistralModel: 'mistral-small-latest',
+      mistralApiKey: null,
+      euAiOnly: true,
+    };
+
+    await assert.rejects(
+      () => callAiWithFallback(settings, BASE_OPTS),
+      /EU AI Restriction Mode is enabled/
+    );
   });
 });

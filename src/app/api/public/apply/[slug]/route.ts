@@ -4,7 +4,12 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { getServiceBackend } from '../../../../../lib/server-auth';
 import { getBucketTarget } from '../../../../../lib/s3';
 import { sanitizeText } from '../../../../../lib/nvidia';
-import { callAiWithFallback, getUserAiSettings } from '../../../../../lib/ai-provider';
+import {
+  callAiWithFallback,
+  getUserAiSettings,
+  hasConfiguredAiKey,
+} from '../../../../../lib/ai-provider';
+import { AiLogStatus, AiOperationType, logAiOperation } from '../../../../../lib/ai-logging';
 import type { CamposCV, ScreeningAnswer } from '../../../../../lib/supabase';
 
 const MAX_PUBLIC_PDF_BYTES = 20 * 1024 * 1024;
@@ -145,8 +150,8 @@ export async function POST(
     if (rawText.length > 0) {
       try {
         const aiSettings = await getUserAiSettings(job.user_id);
-        if (aiSettings.nvidiaApiKey || (aiSettings.amazonEnabled && aiSettings.amazonApiKey)) {
-          const { data: campos } = await callAiWithFallback<CamposCV>(aiSettings, {
+        if (hasConfiguredAiKey(aiSettings)) {
+          const { data: campos, modelUsed } = await callAiWithFallback<CamposCV>(aiSettings, {
             systemMessage: 'You are a recruitment assistant. Extract structured CV fields as pure JSON only.',
             prompt: `Extract JSON fields: {"fullName":string|null,"email":string|null,"phone":string|null,"yearsExperience":number|null,"educationLevel":string|null,"skills":string[],"summary":string|null}\n\n${rawText.slice(0, 12000)}`,
             temperature: 0.1,
@@ -156,11 +161,31 @@ export async function POST(
             .from('documents')
             .update({ campos, status: 'done' })
             .eq('id', doc.id);
+          await logAiOperation(db, {
+            userId: job.user_id,
+            candidateId: doc.id,
+            jobProfileId: job.id,
+            operationType: AiOperationType.PUBLIC_CLASSIFICATION,
+            status: AiLogStatus.SUCCESS,
+            modelName: modelUsed,
+            promptVersion: '1.0-public-gdpr',
+            parameters: { textLength: rawText.length },
+          });
         } else {
           await db.from('documents').update({ status: 'pending' }).eq('id', doc.id);
         }
-      } catch {
+      } catch (aiErr: unknown) {
         await db.from('documents').update({ status: 'pending' }).eq('id', doc.id);
+        await logAiOperation(db, {
+          userId: job.user_id,
+          candidateId: doc.id,
+          jobProfileId: job.id,
+          operationType: AiOperationType.PUBLIC_CLASSIFICATION,
+          status: AiLogStatus.ERROR,
+          modelName: 'unknown',
+          promptVersion: '1.0-public-gdpr',
+          parameters: { error: aiErr instanceof Error ? aiErr.message : 'Unknown error' },
+        });
       }
     } else {
       await db.from('documents').update({ status: 'pending' }).eq('id', doc.id);

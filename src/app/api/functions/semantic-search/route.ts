@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
-import { requireSessionUser } from '../../../../lib/server-auth';
+import { getServiceBackend, requireSessionUser } from '../../../../lib/server-auth';
 import { sanitizeText } from '../../../../lib/nvidia';
-import { callAiWithFallback, getUserAiSettings } from '../../../../lib/ai-provider';
+import {
+  callAiWithFallback,
+  getUserAiSettings,
+  hasConfiguredAiKey,
+} from '../../../../lib/ai-provider';
+import { AiLogStatus, AiOperationType, logAiOperation } from '../../../../lib/ai-logging';
 
 type CandidateInput = {
   id: string;
@@ -44,9 +49,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ results: [] });
   }
 
+  const db = getServiceBackend();
+  let activeModelName = 'unknown';
+
   try {
     const aiSettings = await getUserAiSettings(user.id);
-    if (!aiSettings.nvidiaApiKey && !(aiSettings.amazonEnabled && aiSettings.amazonApiKey)) {
+    if (!hasConfiguredAiKey(aiSettings)) {
       return NextResponse.json(
         { error: 'Missing AI API Key in Settings' },
         { status: 400 }
@@ -80,16 +88,34 @@ Reply ONLY with JSON in ${responseLanguage}:
 Search Query: "${sanitizeText(query)}"
 Candidates:\n${sanitizeText(JSON.stringify(cleanedCandidates, null, 2))}`;
 
-    const { data: parsed } = await callAiWithFallback(aiSettings, {
+    const { data: parsed, modelUsed } = await callAiWithFallback(aiSettings, {
       systemMessage,
       prompt,
       temperature: 0.1,
       maxTokens: 1536,
     });
+    activeModelName = modelUsed;
+
+    await logAiOperation(db, {
+      userId: user.id,
+      operationType: AiOperationType.SEMANTIC_SEARCH,
+      status: AiLogStatus.SUCCESS,
+      modelName: modelUsed,
+      promptVersion: '1.0',
+      parameters: { candidateCount: cleanedCandidates.length },
+    });
 
     return NextResponse.json(parsed);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Semantic search failed';
+    await logAiOperation(db, {
+      userId: user.id,
+      operationType: AiOperationType.SEMANTIC_SEARCH,
+      status: AiLogStatus.ERROR,
+      modelName: activeModelName,
+      promptVersion: '1.0',
+      parameters: { error: message },
+    });
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

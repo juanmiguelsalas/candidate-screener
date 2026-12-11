@@ -28,6 +28,8 @@ export default function UserManagementModal({ onClose }: Props) {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [createSuccess, setCreateSuccess] = useState<string | null>(null);
+  const [purging, setPurging] = useState(false);
+  const [purgeStatus, setPurgeStatus] = useState<string | null>(null);
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
 
   const fetchUsers = async () => {
@@ -132,6 +134,32 @@ export default function UserManagementModal({ onClose }: Props) {
       setCreateError(err instanceof Error ? err.message : t("failedSaveUser"));
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleRunRetentionPurge = async () => {
+    if (!window.confirm("Delete all candidate records and S3 PDFs older than 6 months?")) {
+      return;
+    }
+    try {
+      setPurging(true);
+      setPurgeStatus(null);
+      const res = await fetch("/api/cron/purge-expired", { method: "POST" });
+      const json = (await res.json()) as {
+        deletedDocs?: number;
+        deletedS3Objects?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(json.error || "Cleanup failed");
+      }
+      setPurgeStatus(
+        `Cleanup complete: removed ${json.deletedDocs ?? 0} expired candidate(s) and ${json.deletedS3Objects ?? 0} S3 file(s).`
+      );
+    } catch (err: unknown) {
+      setPurgeStatus(err instanceof Error ? err.message : "Cleanup failed");
+    } finally {
+      setPurging(false);
     }
   };
 
@@ -265,6 +293,25 @@ export default function UserManagementModal({ onClose }: Props) {
               )}
             </form>
           </div>
+        </div>
+
+        <div style={{ padding: "16px 24px", borderTop: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
+          <div>
+            <strong style={{ fontSize: "0.9rem" }}>GDPR 6-Month Retention Cleanup</strong>
+            <p style={{ margin: "2px 0 0", fontSize: "0.8rem", color: "var(--text-muted)" }}>
+              {purgeStatus || "Deletes candidate records and S3 PDFs older than 6 months."}
+            </p>
+          </div>
+          <button
+            type="button"
+            id="run-retention-purge-btn"
+            className="btn btn-ghost btn-sm"
+            style={{ borderColor: "var(--danger)", color: "var(--danger)" }}
+            onClick={handleRunRetentionPurge}
+            disabled={purging}
+          >
+            {purging ? "Running..." : "Run 6-Month Cleanup Now"}
+          </button>
         </div>
       </div>
     </div>

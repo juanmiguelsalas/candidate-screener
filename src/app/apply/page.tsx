@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import LogoMark from '../../components/LogoMark';
+import CookieBanner from '../../components/CookieBanner';
+import LegalModal, { type LegalTab } from '../../components/LegalModal';
 
 interface PublicJobItem {
   id: string;
@@ -17,6 +19,7 @@ export default function PublicJobsPortalPage() {
   const [jobs, setJobs] = useState<PublicJobItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
   useEffect(() => {
     fetch('/api/public/apply')
@@ -66,7 +69,21 @@ export default function PublicJobsPortalPage() {
             </article>
           ))}
         </div>
+
+        <footer style={{ marginTop: '2.5rem', paddingTop: '1rem', borderTop: '1px solid var(--border)', display: 'flex', gap: '1rem', flexWrap: 'wrap', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLegalTab('privacy')}>
+            Privacy Policy (GDPR)
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLegalTab('ai')}>
+            AI Transparency (EU AI Act)
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLegalTab('impressum')}>
+            Impressum
+          </button>
+        </footer>
       </div>
+      <CookieBanner onOpenPrivacy={() => setLegalTab('privacy')} />
+      {legalTab && <LegalModal initialTab={legalTab} onClose={() => setLegalTab(null)} />}
     </main>
   );
 }

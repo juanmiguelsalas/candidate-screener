@@ -30,7 +30,7 @@
   --t-reveal: 800ms;
   --t-open: 1100ms;
 
-  font-family: 'Albert Sans', system-ui, sans-serif;
+  font-family: var(--font-albert-sans), 'Albert Sans', system-ui, sans-serif;
   font-size: 17px;
   line-height: 1.5;
   color: var(--lp-ink);

@@ -175,9 +175,9 @@ export default function LegalModal({ initialTab = "privacy", onClose }: Props) {
 
                   <h4>5. Sub-responsabili e Trasferimenti Internazionali di Dati</h4>
                   <p>
-                    • I database e lo storage file sono ospitati su infrastrutture cloud <strong>Supabase collocate all'interno dell'Unione Europea</strong> (Regione Francoforte/Irlanda).
+                    • I database e lo storage file sono ospitati su infrastrutture cloud <strong>AWS Amplify Gen3 e AWS S3 collocate all'interno dell'Unione Europea</strong> (Regione <code>eu-north-1</code>, Stoccolma).
                     <br />
-                    • L'analisi semantica e il calcolo del punteggio avvengono tramite API di inferenza NVIDIA NIM nel rispetto delle Clausole Contrattuali Standard (SCC) della Commissione Europea o del Data Privacy Framework UE-USA, con divieto contrattuale di utilizzo dei dati dei candidati per l'addestramento di modelli terzi.
+                    • L'analisi semantica e il calcolo del punteggio avvengono tramite <strong>Mistral AI (UE — Francia)</strong> oppure, su configurazione dell'utente, tramite <strong>NVIDIA NIM / Amazon Nova (extra-UE, USA)</strong> nel rispetto delle Clausole Contrattuali Standard (SCC) o del Data Privacy Framework UE-USA. È possibile attivare la modalità di restrizione IA UE nelle Impostazioni per limitare l'elaborazione ai soli server europei.
                   </p>
 
                   <h4>6. Diritti dell'Interessato</h4>
@@ -228,9 +228,9 @@ export default function LegalModal({ initialTab = "privacy", onClose }: Props) {
 
                   <h4>5. Sub-processors & International Data Transfers</h4>
                   <p>
-                    • Database and storage are hosted on <strong>Supabase infrastructure in EU regions</strong> (Frankfurt / Dublin).
+                    • Database and private file storage are hosted on <strong>AWS Amplify Gen3 & AWS S3 infrastructure in EU regions</strong> (<code>eu-north-1</code>, Stockholm).
                     <br />
-                    • Inference scoring is executed via NVIDIA NIM under European Commission Standard Contractual Clauses (SCCs) and EU-US Data Privacy Framework safeguards, prohibiting third-party model training on customer resumes.
+                    • Inference and scoring are executed via <strong>Mistral AI (EU — France)</strong> or, when selected by the user, <strong>NVIDIA NIM / Amazon Nova (Non-EU — US)</strong> under European Commission Standard Contractual Clauses (SCCs) and EU-US Data Privacy Framework safeguards. Users can enable EU AI Restriction Mode in Settings to restrict inference exclusively to EU-hosted servers.
                   </p>
 
                   <h4>6. Candidate Rights</h4>

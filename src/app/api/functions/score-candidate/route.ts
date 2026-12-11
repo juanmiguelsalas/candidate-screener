@@ -11,6 +11,7 @@ import {
 import {
   callAiWithFallback,
   getUserAiSettings,
+  hasConfiguredAiKey,
 } from '../../../../lib/ai-provider';
 
 export async function POST(req: Request) {
@@ -97,7 +98,7 @@ export async function POST(req: Request) {
 
     const aiSettings = await getUserAiSettings(user.id);
     activeModelName = aiSettings.nvidiaModel;
-    if (!aiSettings.nvidiaApiKey && !(aiSettings.amazonEnabled && aiSettings.amazonApiKey)) {
+    if (!hasConfiguredAiKey(aiSettings)) {
       return NextResponse.json(
         { error: 'Missing AI API Key in Settings' },
         { status: 400 }

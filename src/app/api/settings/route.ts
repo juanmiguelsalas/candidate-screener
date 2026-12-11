@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import {
   AiProvider,
   DEFAULT_AMAZON_MODEL,
+  DEFAULT_MISTRAL_MODEL,
   DEFAULT_NVIDIA_MODEL,
 } from '../../../lib/ai-models';
 import { getServiceBackend, requireSessionUser } from '../../../lib/server-auth';
@@ -13,6 +14,10 @@ interface SaveSettingsBody {
   amazon_enabled?: boolean;
   amazon_model?: string;
   amazon_api_key?: string | null;
+  mistral_enabled?: boolean;
+  mistral_model?: string;
+  mistral_api_key?: string | null;
+  eu_ai_only?: boolean;
 }
 
 export async function GET() {
@@ -24,7 +29,9 @@ export async function GET() {
   const db = getServiceBackend();
   const { data, error } = await db
     .from('user_settings')
-    .select('ai_provider, nvidia_model, nvidia_api_key, amazon_enabled, amazon_model, amazon_api_key')
+    .select(
+      'ai_provider, nvidia_model, nvidia_api_key, amazon_enabled, amazon_model, amazon_api_key, mistral_enabled, mistral_model, mistral_api_key, eu_ai_only'
+    )
     .eq('user_id', user.id)
     .maybeSingle();
 
@@ -40,6 +47,10 @@ export async function GET() {
       amazon_enabled: false,
       amazon_model: DEFAULT_AMAZON_MODEL,
       has_amazon_key: false,
+      mistral_enabled: false,
+      mistral_model: DEFAULT_MISTRAL_MODEL,
+      has_mistral_key: false,
+      eu_ai_only: false,
     });
   }
 
@@ -50,6 +61,10 @@ export async function GET() {
     amazon_enabled: Boolean(data.amazon_enabled),
     amazon_model: data.amazon_model || DEFAULT_AMAZON_MODEL,
     has_amazon_key: Boolean(data.amazon_api_key),
+    mistral_enabled: Boolean(data.mistral_enabled),
+    mistral_model: data.mistral_model || DEFAULT_MISTRAL_MODEL,
+    has_mistral_key: Boolean(data.mistral_api_key),
+    eu_ai_only: Boolean(data.eu_ai_only),
   });
 }
 
@@ -67,10 +82,17 @@ export async function POST(req: Request) {
   }
 
   const amazonEnabled = Boolean(body.amazon_enabled);
-  const aiProvider =
-    body.ai_provider === AiProvider.AMAZON && amazonEnabled
-      ? AiProvider.AMAZON
-      : AiProvider.NVIDIA;
+  const mistralEnabled = Boolean(body.mistral_enabled);
+  const euAiOnly = Boolean(body.eu_ai_only);
+
+  let aiProvider = AiProvider.NVIDIA;
+  if (body.ai_provider === AiProvider.AMAZON && amazonEnabled && !euAiOnly) {
+    aiProvider = AiProvider.AMAZON;
+  } else if (body.ai_provider === AiProvider.MISTRAL && mistralEnabled) {
+    aiProvider = AiProvider.MISTRAL;
+  } else if (euAiOnly && mistralEnabled) {
+    aiProvider = AiProvider.MISTRAL;
+  }
 
   const payload: Record<string, unknown> = {
     user_id: user.id,
@@ -78,6 +100,9 @@ export async function POST(req: Request) {
     nvidia_model: body.nvidia_model || DEFAULT_NVIDIA_MODEL,
     amazon_enabled: amazonEnabled,
     amazon_model: body.amazon_model || DEFAULT_AMAZON_MODEL,
+    mistral_enabled: mistralEnabled,
+    mistral_model: body.mistral_model || DEFAULT_MISTRAL_MODEL,
+    eu_ai_only: euAiOnly,
     updated_at: new Date().toISOString(),
   };
 
@@ -89,6 +114,11 @@ export async function POST(req: Request) {
   const trimmedAmazon = typeof body.amazon_api_key === 'string' ? body.amazon_api_key.trim() : '';
   if (trimmedAmazon) {
     payload.amazon_api_key = trimmedAmazon;
+  }
+
+  const trimmedMistral = typeof body.mistral_api_key === 'string' ? body.mistral_api_key.trim() : '';
+  if (trimmedMistral) {
+    payload.mistral_api_key = trimmedMistral;
   }
 
   const db = getServiceBackend();

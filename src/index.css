@@ -40,7 +40,7 @@
   --shadow-card:  none;
   --shadow-hover: none;
 
-  font-family: 'Albert Sans', system-ui, sans-serif;
+  font-family: var(--font-albert-sans), 'Albert Sans', system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;

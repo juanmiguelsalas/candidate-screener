@@ -1,9 +1,12 @@
 import {
+  AI_PROVIDER_META,
   AI_TIMEOUT_MS,
   AMAZON_NOVA_ENDPOINT,
   AiProvider,
   DEFAULT_AMAZON_MODEL,
+  DEFAULT_MISTRAL_MODEL,
   DEFAULT_NVIDIA_MODEL,
+  MISTRAL_ENDPOINT,
   NVIDIA_ENDPOINT,
 } from './ai-models';
 import { getServiceBackend } from './server-auth';
@@ -15,6 +18,10 @@ export interface UserAiSettings {
   amazonEnabled: boolean;
   amazonModel: string;
   amazonApiKey: string | null;
+  mistralEnabled: boolean;
+  mistralModel: string;
+  mistralApiKey: string | null;
+  euAiOnly: boolean;
 }
 
 export interface AiJsonOptions {
@@ -83,17 +90,26 @@ export async function callOpenAiJson<T = Record<string, unknown>>(
   return JSON.parse(jsonMatch[0]) as T;
 }
 
+// Check whether at least one usable AI provider key is configured for current settings.
+export function hasConfiguredAiKey(settings: UserAiSettings): boolean {
+  const candidates = getOrderedTargets(settings);
+  return candidates.some((target) => Boolean(target.apiKey));
+}
+
 // Load user AI preferences and keys via service_role, falling back to env defaults.
 export async function getUserAiSettings(userId: string): Promise<UserAiSettings> {
   const db = getServiceBackend();
   const { data, error } = await db
     .from('user_settings')
-    .select('ai_provider, nvidia_model, nvidia_api_key, amazon_enabled, amazon_model, amazon_api_key')
+    .select(
+      'ai_provider, nvidia_model, nvidia_api_key, amazon_enabled, amazon_model, amazon_api_key, mistral_enabled, mistral_model, mistral_api_key, eu_ai_only'
+    )
     .eq('user_id', userId)
     .maybeSingle();
 
   const envNvidiaKey = process.env.NVIDIA_API_KEY || null;
   const envAmazonKey = process.env.NOVA_API_KEY || null;
+  const envMistralKey = process.env.MISTRAL_API_KEY || null;
 
   if (error || !data) {
     return {
@@ -103,14 +119,23 @@ export async function getUserAiSettings(userId: string): Promise<UserAiSettings>
       amazonEnabled: false,
       amazonModel: DEFAULT_AMAZON_MODEL,
       amazonApiKey: envAmazonKey,
+      mistralEnabled: false,
+      mistralModel: DEFAULT_MISTRAL_MODEL,
+      mistralApiKey: envMistralKey,
+      euAiOnly: false,
     };
   }
 
   const amazonEnabled = Boolean(data.amazon_enabled);
-  const rawProvider = data.ai_provider === AiProvider.AMAZON ? AiProvider.AMAZON : AiProvider.NVIDIA;
-  const aiProvider = rawProvider === AiProvider.AMAZON && amazonEnabled
-    ? AiProvider.AMAZON
-    : AiProvider.NVIDIA;
+  const mistralEnabled = Boolean(data.mistral_enabled);
+  const euAiOnly = Boolean(data.eu_ai_only);
+
+  let aiProvider = AiProvider.NVIDIA;
+  if (data.ai_provider === AiProvider.AMAZON && amazonEnabled) {
+    aiProvider = AiProvider.AMAZON;
+  } else if (data.ai_provider === AiProvider.MISTRAL && mistralEnabled) {
+    aiProvider = AiProvider.MISTRAL;
+  }
 
   return {
     aiProvider,
@@ -119,6 +144,10 @@ export async function getUserAiSettings(userId: string): Promise<UserAiSettings>
     amazonEnabled,
     amazonModel: data.amazon_model || DEFAULT_AMAZON_MODEL,
     amazonApiKey: data.amazon_api_key || envAmazonKey,
+    mistralEnabled,
+    mistralModel: data.mistral_model || DEFAULT_MISTRAL_MODEL,
+    mistralApiKey: data.mistral_api_key || envMistralKey,
+    euAiOnly,
   };
 }
 
@@ -130,6 +159,18 @@ function buildProviderTarget(provider: AiProvider, settings: UserAiSettings) {
       apiKey: settings.amazonApiKey,
       model: settings.amazonModel,
       label: 'Amazon Nova',
+      isEuHosted: AI_PROVIDER_META[AiProvider.AMAZON].isEuHosted,
+    };
+  }
+
+  if (provider === AiProvider.MISTRAL) {
+    return {
+      provider: AiProvider.MISTRAL,
+      endpoint: MISTRAL_ENDPOINT,
+      apiKey: settings.mistralApiKey,
+      model: settings.mistralModel,
+      label: 'Mistral AI',
+      isEuHosted: AI_PROVIDER_META[AiProvider.MISTRAL].isEuHosted,
     };
   }
 
@@ -139,63 +180,67 @@ function buildProviderTarget(provider: AiProvider, settings: UserAiSettings) {
     apiKey: settings.nvidiaApiKey,
     model: settings.nvidiaModel,
     label: 'NVIDIA',
+    isEuHosted: AI_PROVIDER_META[AiProvider.NVIDIA].isEuHosted,
   };
 }
 
-// Execute AI JSON completion using the active provider, falling back to the secondary option on failure.
+function getOrderedTargets(settings: UserAiSettings) {
+  const available: ReturnType<typeof buildProviderTarget>[] = [];
+  const pushIfEnabled = (p: AiProvider) => {
+    if (p === AiProvider.AMAZON && !settings.amazonEnabled) {
+      return;
+    }
+    if (p === AiProvider.MISTRAL && !settings.mistralEnabled) {
+      return;
+    }
+    const target = buildProviderTarget(p, settings);
+    if (settings.euAiOnly && !target.isEuHosted) {
+      return;
+    }
+    available.push(target);
+  };
+
+  pushIfEnabled(settings.aiProvider);
+  for (const p of [AiProvider.MISTRAL, AiProvider.NVIDIA, AiProvider.AMAZON]) {
+    if (p !== settings.aiProvider) {
+      pushIfEnabled(p);
+    }
+  }
+  return available;
+}
+
+// Execute AI JSON completion using the active provider, falling back to eligible secondary options.
 export async function callAiWithFallback<T = Record<string, unknown>>(
   settings: UserAiSettings,
   opts: AiJsonOptions
 ): Promise<AiJsonResult<T>> {
-  const primary = buildProviderTarget(settings.aiProvider, settings);
-  const secondaryProvider =
-    settings.aiProvider === AiProvider.NVIDIA ? AiProvider.AMAZON : AiProvider.NVIDIA;
-  const canUseSecondary =
-    secondaryProvider === AiProvider.AMAZON
-      ? settings.amazonEnabled && Boolean(settings.amazonApiKey)
-      : Boolean(settings.nvidiaApiKey);
-
-  if (!primary.apiKey) {
-    if (!canUseSecondary) {
-      throw new Error(`Missing ${primary.label} API Key in Settings`);
-    }
-
-    const secondary = buildProviderTarget(secondaryProvider, settings);
-    const data = await callOpenAiJson<T>({
-      ...opts,
-      endpoint: secondary.endpoint,
-      apiKey: secondary.apiKey as string,
-      model: secondary.model,
-      providerLabel: secondary.label,
-    });
-
-    return { data, modelUsed: secondary.model, providerUsed: secondary.provider };
+  const targets = getOrderedTargets(settings);
+  if (targets.length === 0) {
+    throw new Error(
+      'EU AI Restriction Mode is enabled, but no EU-hosted AI provider (Mistral AI) is enabled.'
+    );
   }
 
-  try {
-    const data = await callOpenAiJson<T>({
-      ...opts,
-      endpoint: primary.endpoint,
-      apiKey: primary.apiKey,
-      model: primary.model,
-      providerLabel: primary.label,
-    });
-
-    return { data, modelUsed: primary.model, providerUsed: primary.provider };
-  } catch (primaryErr) {
-    if (!canUseSecondary) {
-      throw primaryErr;
-    }
-
-    const secondary = buildProviderTarget(secondaryProvider, settings);
-    const data = await callOpenAiJson<T>({
-      ...opts,
-      endpoint: secondary.endpoint,
-      apiKey: secondary.apiKey as string,
-      model: secondary.model,
-      providerLabel: secondary.label,
-    });
-
-    return { data, modelUsed: secondary.model, providerUsed: secondary.provider };
+  const keyedTargets = targets.filter((t) => Boolean(t.apiKey));
+  if (keyedTargets.length === 0) {
+    throw new Error(`Missing ${targets[0].label} API Key in Settings`);
   }
+
+  let lastErr: unknown = null;
+  for (const target of keyedTargets) {
+    try {
+      const data = await callOpenAiJson<T>({
+        ...opts,
+        endpoint: target.endpoint,
+        apiKey: target.apiKey as string,
+        model: target.model,
+        providerLabel: target.label,
+      });
+      return { data, modelUsed: target.model, providerUsed: target.provider };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+
+  throw lastErr instanceof Error ? lastErr : new Error('All configured AI providers failed');
 }

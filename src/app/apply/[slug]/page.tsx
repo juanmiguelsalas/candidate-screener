@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import LogoMark from '../../../components/LogoMark';
+import CookieBanner from '../../../components/CookieBanner';
+import LegalModal, { type LegalTab } from '../../../components/LegalModal';
 import { extractPdfText, generateThumbnail } from '../../../lib/pdfText';
 import { computeSha256Hex } from '../../../lib/duplicates';
 
@@ -29,6 +31,7 @@ export default function PublicApplySlugPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
   useEffect(() => {
     if (!slug) {
@@ -207,16 +210,41 @@ export default function PublicApplySlugPage() {
               />
             </div>
 
-            <label className="sidebar-checkbox-label" style={{ margin: '1rem 0' }}>
-              <input
-                type="checkbox"
-                checked={gdprConsent}
-                onChange={(e) => setGdprConsent(e.target.checked)}
-              />
-              <span>
-                I consent to the processing of my CV and application data for recruitment purposes (GDPR).
-              </span>
-            </label>
+            <div style={{ margin: '1rem 0', padding: '12px', border: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
+              <label className="sidebar-checkbox-label" style={{ margin: 0 }}>
+                <input
+                  type="checkbox"
+                  checked={gdprConsent}
+                  onChange={(e) => setGdprConsent(e.target.checked)}
+                />
+                <span>
+                  I consent to the processing of my CV and application data for recruitment purposes (GDPR Art. 6(1)(a)/(b)), including AI-assisted extraction and advisory scoring under mandatory human review (EU AI Act Art. 14). Data is automatically purged after 6 months.
+                </span>
+              </label>
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '8px', fontSize: '0.8rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setLegalTab('privacy')}
+                  style={{ background: 'none', border: 'none', color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer', padding: 0, font: 'inherit' }}
+                >
+                  Privacy Policy (GDPR Art. 13)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLegalTab('ai')}
+                  style={{ background: 'none', border: 'none', color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer', padding: 0, font: 'inherit' }}
+                >
+                  AI Transparency Notice
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLegalTab('impressum')}
+                  style={{ background: 'none', border: 'none', color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer', padding: 0, font: 'inherit' }}
+                >
+                  Impressum
+                </button>
+              </div>
+            </div>
 
             {error && <p className="upload-error">{error}</p>}
 
@@ -226,6 +254,8 @@ export default function PublicApplySlugPage() {
           </form>
         )}
       </div>
+      <CookieBanner onOpenPrivacy={() => setLegalTab('privacy')} />
+      {legalTab && <LegalModal initialTab={legalTab} onClose={() => setLegalTab(null)} />}
     </main>
   );
 }

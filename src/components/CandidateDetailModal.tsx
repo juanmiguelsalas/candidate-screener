@@ -600,6 +600,14 @@ export default function CandidateDetailModal({
                   >
                     ✉ {t("sendEmailBtn")}
                   </button>
+                  <a
+                    href={`/api/documents/export-dsar?id=${encodeURIComponent(candidate.id)}`}
+                    download={`gdpr-dsar-${candidate.id}.json`}
+                    className="btn btn-ghost btn-sm"
+                    id="export-gdpr-dsar-btn"
+                  >
+                    ⬇ Export GDPR (JSON)
+                  </a>
                 </div>
                 <span
                   className="stage-badge-inline"

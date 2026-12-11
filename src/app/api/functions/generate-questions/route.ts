@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getServiceBackend, requireSessionUser } from '../../../../lib/server-auth';
 import { sanitizeText } from '../../../../lib/nvidia';
-import { callAiWithFallback, getUserAiSettings } from '../../../../lib/ai-provider';
+import {
+  callAiWithFallback,
+  getUserAiSettings,
+  hasConfiguredAiKey,
+} from '../../../../lib/ai-provider';
+import { AiLogStatus, AiOperationType, logAiOperation } from '../../../../lib/ai-logging';
 import type { InterviewQuestion } from '../../../../lib/supabase';
 
 const MAX_QUESTIONS = 8;
@@ -70,7 +75,7 @@ export async function POST(req: Request) {
   }
 
   const aiSettings = await getUserAiSettings(user.id);
-  if (!aiSettings.nvidiaApiKey && !(aiSettings.amazonEnabled && aiSettings.amazonApiKey)) {
+  if (!hasConfiguredAiKey(aiSettings)) {
     return NextResponse.json({ error: 'Missing AI API Key in Settings' }, { status: 400 });
   }
 
@@ -127,9 +132,30 @@ ${sanitizeText(JSON.stringify(doc.campos ?? {}, null, 2))}
       return NextResponse.json({ error: upsertErr.message }, { status: 500 });
     }
 
+    await logAiOperation(db, {
+      userId: user.id,
+      candidateId,
+      jobProfileId,
+      operationType: AiOperationType.INTERVIEW_QUESTIONS,
+      status: AiLogStatus.SUCCESS,
+      modelName: modelUsed,
+      promptVersion: '1.0',
+      parameters: { questionCount: questions.length },
+    });
+
     return NextResponse.json({ guide: saved, cached: false });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to generate interview guide';
+    await logAiOperation(db, {
+      userId: user.id,
+      candidateId,
+      jobProfileId,
+      operationType: AiOperationType.INTERVIEW_QUESTIONS,
+      status: AiLogStatus.ERROR,
+      modelName: 'unknown',
+      promptVersion: '1.0',
+      parameters: { error: msg },
+    });
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
