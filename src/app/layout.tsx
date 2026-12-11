@@ -1,19 +1,19 @@
 import type { Metadata } from 'next';
-import { Albert_Sans, Inter } from 'next/font/google';
+import localFont from 'next/font/local';
 import '../index.css';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { LanguageProvider } from '../context/LanguageContext';
 
-const albertSans = Albert_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const albertSans = localFont({
+  src: './fonts/albert-sans-latin.woff2',
+  weight: '400 700',
   variable: '--font-albert-sans',
   display: 'swap',
 });
 
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800'],
+const inter = localFont({
+  src: './fonts/inter-latin.woff2',
+  weight: '300 800',
   variable: '--font-inter',
   display: 'swap',
 });
