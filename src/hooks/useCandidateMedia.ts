@@ -24,10 +24,15 @@ export function useCandidateMedia(candidateId: string | null, userId: string | n
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const urlsRef = useRef<Record<string, string>>({});
+  const activeCandidateRef = useRef<string | null | undefined>(undefined);
+  activeCandidateRef.current = candidateId;
 
   const fetchMedia = useCallback(async () => {
-    if (!candidateId) {
+    const targetCandidateId = candidateId;
+    if (!targetCandidateId) {
       setMediaItems([]);
+      urlsRef.current = {};
+      setMediaUrls({});
       return;
     }
     setLoading(true);
@@ -36,44 +41,53 @@ export function useCandidateMedia(candidateId: string | null, userId: string | n
       const { data, error } = await supabase
         .from("candidate_media")
         .select("*")
-        .eq("candidate_id", candidateId)
+        .eq("candidate_id", targetCandidateId)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
+      if (activeCandidateRef.current !== targetCandidateId) return;
 
       const items = (data || []).map((row) => mapCandidateMediaRow(row));
       setMediaItems(items);
 
       // Generate signed URLs for items
-      const newUrls: Record<string, string> = { ...urlsRef.current };
+      const newUrls: Record<string, string> = {};
       await Promise.all(
         items.map(async (item) => {
-          if (!newUrls[item.id]) {
-            const { data: urlData } = await supabase.storage
-              .from("candidate-media")
-              .createSignedUrl(item.storage_path, 3600);
+          const existingUrl = urlsRef.current[item.id];
+          if (existingUrl) {
+            newUrls[item.id] = existingUrl;
+            return;
+          }
+          const { data: urlData } = await supabase.storage
+            .from("candidate-media")
+            .createSignedUrl(item.storage_path, 3600);
 
-            if (urlData?.signedUrl) {
-              newUrls[item.id] = urlData.signedUrl;
-            } else {
-              // Fallback to pdfs bucket if stored there
-              const { data: fallbackData } = await supabase.storage
-                .from("pdfs")
-                .createSignedUrl(item.storage_path, 3600);
-              if (fallbackData?.signedUrl) {
-                newUrls[item.id] = fallbackData.signedUrl;
-              }
+          if (urlData?.signedUrl) {
+            newUrls[item.id] = urlData.signedUrl;
+          } else {
+            const { data: fallbackData } = await supabase.storage
+              .from("pdfs")
+              .createSignedUrl(item.storage_path, 3600);
+            if (fallbackData?.signedUrl) {
+              newUrls[item.id] = fallbackData.signedUrl;
             }
           }
         })
       );
 
+      if (activeCandidateRef.current !== targetCandidateId) return;
       urlsRef.current = newUrls;
       setMediaUrls(newUrls);
     } catch (err: unknown) {
+      if (activeCandidateRef.current === targetCandidateId) {
+        setUploadError(err instanceof Error ? err.message : "Failed to load media");
+      }
       console.error("Error fetching candidate media:", err);
     } finally {
-      setLoading(false);
+      if (activeCandidateRef.current === targetCandidateId) {
+        setLoading(false);
+      }
     }
   }, [candidateId]);
 

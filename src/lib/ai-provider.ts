@@ -44,6 +44,43 @@ export interface OpenAiCallOptions extends AiJsonOptions {
   providerLabel: string;
 }
 
+function extractFirstJsonObject(raw: string): string | null {
+  const start = raw.indexOf('{');
+  if (start === -1) {
+    return null;
+  }
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < raw.length; i += 1) {
+    const ch = raw[i];
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (ch === '\\' && inString) {
+      escaped = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      continue;
+    }
+    if (inString) {
+      continue;
+    }
+    if (ch === '{') {
+      depth += 1;
+    } else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        return raw.slice(start, i + 1);
+      }
+    }
+  }
+  return null;
+}
+
 // Shared OpenAI-compatible JSON completion helper used by both NVIDIA NIM and Amazon Nova.
 export async function callOpenAiJson<T = Record<string, unknown>>(
   opts: OpenAiCallOptions
@@ -51,9 +88,8 @@ export async function callOpenAiJson<T = Record<string, unknown>>(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
 
-  let res: Response;
   try {
-    res = await fetch(opts.endpoint, {
+    const res = await fetch(opts.endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -70,24 +106,28 @@ export async function callOpenAiJson<T = Record<string, unknown>>(
       }),
       signal: controller.signal,
     });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      const err = new Error(`${opts.providerLabel} API error ${res.status}: ${errText}`) as Error & {
+        status?: number;
+      };
+      err.status = res.status;
+      throw err;
+    }
+
+    const data = await res.json();
+    const raw = (data.choices?.[0]?.message?.content as string | undefined)?.trim() || '';
+    const jsonText = extractFirstJsonObject(raw);
+
+    if (!jsonText) {
+      throw new Error('AI response could not be parsed — no JSON object found');
+    }
+
+    return JSON.parse(jsonText) as T;
   } finally {
     clearTimeout(timeoutId);
   }
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`${opts.providerLabel} API error ${res.status}: ${errText}`);
-  }
-
-  const data = await res.json();
-  const raw: string = data.choices?.[0]?.message?.content ?? '{}';
-  const jsonMatch = raw.match(/\{[\s\S]*\}/);
-
-  if (!jsonMatch) {
-    throw new Error('AI response could not be parsed — no JSON object found');
-  }
-
-  return JSON.parse(jsonMatch[0]) as T;
 }
 
 // Check whether at least one usable AI provider key is configured for current settings.
@@ -111,7 +151,11 @@ export async function getUserAiSettings(userId: string): Promise<UserAiSettings>
   const envAmazonKey = process.env.NOVA_API_KEY || null;
   const envMistralKey = process.env.MISTRAL_API_KEY || null;
 
-  if (error || !data) {
+  if (error) {
+    throw new Error(`Failed to load AI settings: ${error.message}`);
+  }
+
+  if (!data) {
     return {
       aiProvider: AiProvider.NVIDIA,
       nvidiaModel: DEFAULT_NVIDIA_MODEL,
@@ -239,6 +283,12 @@ export async function callAiWithFallback<T = Record<string, unknown>>(
       return { data, modelUsed: target.model, providerUsed: target.provider };
     } catch (err) {
       lastErr = err;
+      const status = (err as { status?: number })?.status;
+      console.warn(`[ai-provider] ${target.label} failed:`, err instanceof Error ? err.message : err);
+      // Do not fall back on non-retryable client/auth errors (400, 401, 403, 404)
+      if (status && status >= 400 && status < 500 && status !== 429) {
+        break;
+      }
     }
   }
 

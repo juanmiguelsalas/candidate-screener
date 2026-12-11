@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import { getServiceBackend, requireSessionUser } from '../../../../lib/server-auth';
+import {
+  getServiceBackend,
+  getUserProfileRole,
+  requireSessionUser,
+} from '../../../../lib/server-auth';
 import { sanitizeText } from '../../../../lib/nvidia';
 import {
   callAiWithFallback,
@@ -46,22 +50,49 @@ export async function POST(req: Request) {
   }
 
   const db = getServiceBackend();
+  const role = await getUserProfileRole(user.id);
+  const isAdmin = role === 'admin';
+
+  // Strict owner || admin check on target job_profile_id
+  const { data: targetJob, error: targetJobErr } = await db
+    .from('job_profiles')
+    .select('id, user_id, titulo, requisitos')
+    .eq('id', jobProfileId)
+    .maybeSingle();
+
+  if (targetJobErr || !targetJob) {
+    return NextResponse.json({ error: 'Job profile not found' }, { status: 404 });
+  }
+  if (!isAdmin && targetJob.user_id !== user.id) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
   if (body.action === 'import') {
-    const ids = Array.isArray(body.candidate_ids) ? body.candidate_ids : [];
+    const ids = Array.isArray(body.candidate_ids)
+      ? body.candidate_ids.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+      : [];
     if (ids.length === 0) {
       return NextResponse.json({ error: 'candidate_ids is required' }, { status: 400 });
     }
 
-    const { data: sources, error: srcErr } = await db
+    let srcQuery = db
       .from('documents')
       .select(
-        'id, file_name, storage_path, thumbnail_path, campos, file_hash, cv_version, security_flags, ocr_used'
+        'id, user_id, file_name, storage_path, thumbnail_path, campos, file_hash, cv_version, security_flags, ocr_used'
       )
       .in('id', ids);
 
+    if (!isAdmin) {
+      srcQuery = srcQuery.eq('user_id', user.id);
+    }
+
+    const { data: sources, error: srcErr } = await srcQuery;
+
     if (srcErr || !sources) {
       return NextResponse.json({ error: srcErr?.message || 'Failed to load candidates' }, { status: 500 });
+    }
+    if (!isAdmin && sources.length !== ids.length) {
+      return NextResponse.json({ error: 'Forbidden: some candidates are not owned by you' }, { status: 403 });
     }
 
     const rowsToInsert = sources.map((src) => ({
@@ -93,15 +124,7 @@ export async function POST(req: Request) {
   }
 
   // Default action: 'search'
-  const { data: job, error: jobErr } = await db
-    .from('job_profiles')
-    .select('id, titulo, requisitos')
-    .eq('id', jobProfileId)
-    .maybeSingle();
-
-  if (jobErr || !job) {
-    return NextResponse.json({ error: 'Job profile not found' }, { status: 404 });
-  }
+  const job = targetJob;
 
   const aiSettings = await getUserAiSettings(user.id);
   if (!hasConfiguredAiKey(aiSettings)) {
@@ -123,12 +146,18 @@ export async function POST(req: Request) {
       .filter(Boolean)
   );
 
-  const { data: poolDocs, error: poolErr } = await db
+  let poolQuery = db
     .from('documents')
     .select('id, file_name, job_profile_id, stage, file_hash, campos, created_at')
     .eq('status', 'done')
     .neq('job_profile_id', jobProfileId)
     .limit(120);
+
+  if (!isAdmin) {
+    poolQuery = poolQuery.eq('user_id', user.id);
+  }
+
+  const { data: poolDocs, error: poolErr } = await poolQuery;
 
   if (poolErr) {
     return NextResponse.json({ error: poolErr.message }, { status: 500 });
@@ -217,7 +246,8 @@ Candidates:\n${sanitizeText(JSON.stringify(compactPool, null, 2))}`;
       parameters: { poolSize: candidates.length },
     });
 
-    const limit = Math.min(20, Math.max(1, body.limit ?? 10));
+    const rawLimit = Number(body.limit);
+    const limit = Number.isFinite(rawLimit) ? Math.min(20, Math.max(1, Math.floor(rawLimit))) : 10;
     const docById = new Map(candidates.map((c) => [c.id, c]));
     const matches = (parsed.results ?? [])
       .filter((r) => r.relevance >= MIN_RELEVANCE && docById.has(r.id))

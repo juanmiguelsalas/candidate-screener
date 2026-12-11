@@ -9,8 +9,10 @@ export { DEFAULT_NVIDIA_MODEL };
 
 export function sanitizeText(input: string): string {
   return input
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\u200B-\u200D\uFEFF]/g, '')
     .replace(/```/g, "'''")
-    .replace(/<\/?(cv_text|job_profile|candidate)[^>]*>/gi, '')
+    .replace(/<\/?(cv_text|job_profile|candidate|system|assistant|user)[^>]*>/gi, '')
+    .replace(/\[\/?(INST|SYS)\]|<\|im_start\|>|<\|im_end\|>/gi, '')
     .trim();
 }
 
@@ -23,7 +25,7 @@ export async function getUserNvidiaKey(userId: string): Promise<string | null> {
     .maybeSingle();
 
   if (error || !data?.nvidia_api_key) {
-    return null;
+    return process.env.NVIDIA_API_KEY || null;
   }
 
   return data.nvidia_api_key;

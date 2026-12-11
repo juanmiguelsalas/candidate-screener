@@ -8,9 +8,9 @@ const DEPRECATED_MODEL = 'meta/llama-3.1-70b-instruct';
 const EXPECTED_MODEL = 'nvidia/nemotron-3.5-bolt-e4b';
 
 const EDGE_FUNCTION_FILES = [
-  'supabase/functions/classify-document/index.ts',
-  'supabase/functions/score-candidate/index.ts',
-  'supabase/functions/semantic-search/index.ts',
+  'src/app/api/functions/classify-document/route.ts',
+  'src/app/api/functions/score-candidate/route.ts',
+  'src/app/api/functions/semantic-search/route.ts',
 ];
 
 describe('NVIDIA model configuration', () => {

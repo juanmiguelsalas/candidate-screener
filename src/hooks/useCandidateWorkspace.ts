@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   supabase,
   type ScorecardRow,
@@ -25,8 +25,16 @@ export function useCandidateWorkspace(
   const [guideError, setGuideError] = useState<string | null>(null);
   const [savingScorecard, setSavingScorecard] = useState(false);
 
+  const activeKeyRef = useRef<string>("");
+  activeKeyRef.current = `${candidateId ?? ""}:${jobProfileId ?? ""}`;
+
   const loadWorkspace = useCallback(async () => {
+    const requestKey = `${candidateId ?? ""}:${jobProfileId ?? ""}`;
     if (!candidateId) {
+      setStageEvents([]);
+      setCvVersions([]);
+      setScorecards([]);
+      setInterviewGuide(null);
       return;
     }
     setLoadingWorkspace(true);
@@ -59,18 +67,14 @@ export function useCandidateWorkspace(
         : Promise.resolve({ data: null, error: null }),
     ]);
 
-    if (!eventsRes.error) {
-      setStageEvents((eventsRes.data as StageEventRow[]) ?? []);
+    if (activeKeyRef.current !== requestKey) {
+      return;
     }
-    if (!versionsRes.error) {
-      setCvVersions((versionsRes.data as CvVersionRow[]) ?? []);
-    }
-    if (!scorecardsRes.error) {
-      setScorecards((scorecardsRes.data as ScorecardRow[]) ?? []);
-    }
-    if (!guideRes.error) {
-      setInterviewGuide((guideRes.data as InterviewGuideRow | null) ?? null);
-    }
+
+    setStageEvents(eventsRes.error ? [] : ((eventsRes.data as StageEventRow[]) ?? []));
+    setCvVersions(versionsRes.error ? [] : ((versionsRes.data as CvVersionRow[]) ?? []));
+    setScorecards(scorecardsRes.error ? [] : ((scorecardsRes.data as ScorecardRow[]) ?? []));
+    setInterviewGuide(guideRes.error ? null : ((guideRes.data as InterviewGuideRow | null) ?? null));
 
     setLoadingWorkspace(false);
   }, [candidateId, jobProfileId]);
@@ -80,11 +84,15 @@ export function useCandidateWorkspace(
       setResolvedUserId(providedUserId);
       return;
     }
+    let cancelled = false;
     supabase.auth.getSession().then(({ data }) => {
-      if (data?.session?.user?.id) {
+      if (!cancelled && data?.session?.user?.id) {
         setResolvedUserId(data.session.user.id);
       }
     });
+    return () => {
+      cancelled = true;
+    };
   }, [providedUserId]);
 
   useEffect(() => {

@@ -22,6 +22,7 @@ export interface PdfTextItemLike {
 export interface PageBounds {
   width: number;
   height: number;
+  view?: number[];
 }
 
 export interface TextAuditResult {
@@ -64,11 +65,11 @@ export function auditPdfPageItems(
 
     const t = item.transform;
     if (Array.isArray(t) && t.length >= 6) {
-      const fontSize = Math.hypot(t[0], t[1]);
+      const fontSize = Math.max(Math.hypot(t[0], t[1]), Math.hypot(t[2], t[3]));
       const x = t[4];
       const y = t[5];
 
-      if (fontSize > 0 && fontSize < MIN_VISIBLE_FONT_PT) {
+      if (fontSize <= 0 || fontSize < MIN_VISIBLE_FONT_PT) {
         flags.push({
           type: 'tiny_font',
           page,
@@ -78,11 +79,16 @@ export function auditPdfPageItems(
         continue;
       }
 
+      const [minX, minY, maxX, maxY] =
+        Array.isArray(bounds.view) && bounds.view.length === 4
+          ? bounds.view
+          : [0, 0, bounds.width, bounds.height];
+
       const outOfBounds =
-        x < -PAGE_MARGIN_TOLERANCE_PT ||
-        x > bounds.width + PAGE_MARGIN_TOLERANCE_PT ||
-        y < -PAGE_MARGIN_TOLERANCE_PT ||
-        y > bounds.height + PAGE_MARGIN_TOLERANCE_PT;
+        x < minX - PAGE_MARGIN_TOLERANCE_PT ||
+        x > maxX + PAGE_MARGIN_TOLERANCE_PT ||
+        y < minY - PAGE_MARGIN_TOLERANCE_PT ||
+        y > maxY + PAGE_MARGIN_TOLERANCE_PT;
 
       if (outOfBounds) {
         flags.push({
@@ -118,7 +124,7 @@ export function auditPdfPageItems(
       detail: 'Multi-span prompt injection pattern detected',
     });
     const sanitized = INJECTION_PATTERNS.reduce(
-      (acc, pattern) => acc.replace(pattern, '[REDACTED]'),
+      (acc, pattern) => acc.replace(new RegExp(pattern.source, 'gi'), '[REDACTED]'),
       joined
     );
     return { cleanText: sanitized, flags };
@@ -141,7 +147,7 @@ export function auditPlainText(text: string, page = 1): TextAuditResult {
     },
   ];
   const cleanText = INJECTION_PATTERNS.reduce(
-    (acc, pattern) => acc.replace(pattern, '[REDACTED]'),
+    (acc, pattern) => acc.replace(new RegExp(pattern.source, 'gi'), '[REDACTED]'),
     text
   );
   return { cleanText, flags };

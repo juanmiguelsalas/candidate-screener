@@ -67,14 +67,24 @@ export default function PublicApplySlugPage() {
       .finally(() => setLoading(false));
   }, [slug]);
 
+  const MAX_PDF_BYTES = 20 * 1024 * 1024;
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!job || !file) {
       setError('Please select a PDF resume.');
       return;
     }
-    if (file.type !== 'application/pdf') {
+    const isPdf =
+      file.type === 'application/pdf' ||
+      file.type === 'application/x-pdf' ||
+      file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
       setError('Only PDF files are accepted.');
+      return;
+    }
+    if (file.size <= 0 || file.size > MAX_PDF_BYTES) {
+      setError('File size must be under 20 MB.');
       return;
     }
     if (!gdprConsent) {

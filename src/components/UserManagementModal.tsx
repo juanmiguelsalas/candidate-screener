@@ -137,6 +137,14 @@ export default function UserManagementModal({ onClose }: Props) {
     }
   };
 
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [onClose]);
+
   const handleRunRetentionPurge = async () => {
     if (!window.confirm("Delete all candidate records and S3 PDFs older than 6 months?")) {
       return;
@@ -145,14 +153,15 @@ export default function UserManagementModal({ onClose }: Props) {
       setPurging(true);
       setPurgeStatus(null);
       const res = await fetch("/api/cron/purge-expired", { method: "POST" });
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errJson.error || `Cleanup failed (HTTP ${res.status})`);
+      }
       const json = (await res.json()) as {
         deletedDocs?: number;
         deletedS3Objects?: number;
         error?: string;
       };
-      if (!res.ok) {
-        throw new Error(json.error || "Cleanup failed");
-      }
       setPurgeStatus(
         `Cleanup complete: removed ${json.deletedDocs ?? 0} expired candidate(s) and ${json.deletedS3Objects ?? 0} S3 file(s).`
       );
@@ -164,15 +173,15 @@ export default function UserManagementModal({ onClose }: Props) {
   };
 
   return (
-    <div className="compare-overlay" onClick={onClose}>
+    <div className="compare-overlay" role="dialog" aria-modal="true" onClick={onClose}>
       <div
         className="compare-modal"
         style={{ maxWidth: "800px", height: "auto", maxHeight: "90vh" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="compare-header">
-          <h2>{t("manageUsers")} (Admin)</h2>
-          <button className="compare-close" onClick={onClose}>✕</button>
+          <h2>{t("adminSectionTitle")}</h2>
+          <button type="button" className="compare-close" onClick={onClose} aria-label={t("closeBtn")}>✕</button>
         </div>
 
         <div className="user-mgmt-body">

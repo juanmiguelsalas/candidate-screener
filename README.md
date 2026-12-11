@@ -66,6 +66,10 @@ Configure `.env` (see `.env.example`, `src/lib/s3.ts`, `src/lib/server-auth.ts`,
 Apply the SQL migrations in `migrations/`:
 - `migrations/20261210211813_initial_screener_schema.sql`
 - `migrations/20261211011800_features_pack.sql`
+- `migrations/20261211020000_mistral_and_eu_ai_mode.sql`
+- `migrations/20261211021000_ai_provider_columns.sql`
+- `migrations/20261211120000_ats_enhancements.sql`
+- `migrations/20261211130000_security_and_constraints_hardening.sql`
 
 ### 3. Install & Run
 

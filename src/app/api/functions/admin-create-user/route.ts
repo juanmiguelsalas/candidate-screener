@@ -17,18 +17,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Forbidden: admin role required' }, { status: 403 });
   }
 
+  let body: { email?: unknown; password?: unknown; name?: unknown; role?: unknown };
   try {
-    const body = (await req.json()) as {
-      email?: string;
-      password?: string;
-      name?: string;
-      role?: string;
+    body = (await req.json()) as {
+      email?: unknown;
+      password?: unknown;
+      name?: unknown;
+      role?: unknown;
     };
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
 
-    const email = body.email?.trim() ?? '';
-    const password = body.password ?? '';
-    const name = body.name?.trim() ?? '';
-    const role = body.role ?? 'recruiter';
+  try {
+    const email = typeof body.email === 'string' ? body.email.trim() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const role = typeof body.role === 'string' ? body.role : 'recruiter';
 
     if (!email || !password || !name) {
       return NextResponse.json(
@@ -70,6 +75,11 @@ export async function POST(req: Request) {
     );
 
     if (profileErr) {
+      try {
+        await adminAuth.deleteUser({ userId: created.user.id });
+      } catch (rollbackErr) {
+        console.error('[admin-create-user] Rollback deleteUser failed:', rollbackErr);
+      }
       return NextResponse.json({ error: profileErr.message }, { status: 500 });
     }
 

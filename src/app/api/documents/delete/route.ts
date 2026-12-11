@@ -80,10 +80,10 @@ export async function POST(req: Request) {
     }
   }
 
-  const { data: mediaRows } = await db
-    .from('candidate_media')
-    .select('storage_path')
-    .eq('candidate_id', docId);
+  const [{ data: mediaRows }, { data: versionRows }] = await Promise.all([
+    db.from('candidate_media').select('storage_path').eq('candidate_id', docId),
+    db.from('cv_versions').select('storage_path').eq('candidate_id', docId),
+  ]);
 
   // Delete DB row first via service_role so cascades succeed and S3 is never orphaned on DB error.
   const { error: deleteErr } = await db.from('documents').delete().eq('id', docId);
@@ -91,7 +91,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: deleteErr.message }, { status: HTTP_INTERNAL_ERROR });
   }
 
-  const pdfKeys = [doc.storage_path, doc.thumbnail_path].filter(
+  const versionKeys = (versionRows ?? [])
+    .map((r) => (r as { storage_path?: string }).storage_path)
+    .filter((p): p is string => typeof p === 'string' && p.length > 0);
+  const pdfKeys = [doc.storage_path, doc.thumbnail_path, ...versionKeys].filter(
     (p): p is string => typeof p === 'string' && p.length > 0
   );
   const mediaKeys = (mediaRows ?? [])

@@ -190,9 +190,9 @@ export default function CandidateDetailModal({
   }
 
   return (
-    <div className="detail-overlay" onClick={onClose}>
+    <div className="detail-overlay" role="dialog" aria-modal="true" onClick={onClose}>
       <div className={`detail-modal ${showResumeSplit ? "detail-modal--resume-only" : ""}`} onClick={(e) => e.stopPropagation()}>
-        <button className="detail-close" onClick={onClose} title={t("closeBtn")}>
+        <button type="button" className="detail-close" onClick={onClose} title={t("closeBtn")} aria-label={t("closeBtn")}>
           ✕
         </button>
 
@@ -609,9 +609,13 @@ export default function CandidateDetailModal({
                               type="button"
                               className="btn btn-ghost btn-sm"
                               onClick={async () => {
-                                const url = await getSignedUrl(ver.storage_path);
-                                if (url) {
-                                  window.open(url, "_blank", "noopener,noreferrer");
+                                try {
+                                  const url = await getSignedUrl(ver.storage_path);
+                                  if (url) {
+                                    window.open(url, "_blank", "noopener,noreferrer");
+                                  }
+                                } catch (err) {
+                                  console.error("[CandidateDetailModal] Signed URL error:", err);
                                 }
                               }}
                             >

@@ -136,9 +136,14 @@ export function useAuth() {
   }
 
   async function handleLogout() {
-    await backend.auth.signOut();
-    setSession(null);
-    setUserRole(null);
+    try {
+      await backend.auth.signOut();
+    } catch (err) {
+      console.error("[useAuth] signOut error:", err);
+    } finally {
+      setSession(null);
+      setUserRole(null);
+    }
   }
 
   return {

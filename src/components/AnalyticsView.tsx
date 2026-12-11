@@ -20,6 +20,7 @@ export default function AnalyticsView({ candidates, scores, jobOpening }: Props)
   const [events, setEvents] = useState<StageEventRow[]>([]);
 
   useEffect(() => {
+    let active = true;
     const ids = candidates.map((c) => c.id);
     if (ids.length === 0) {
       setEvents([]);
@@ -29,9 +30,17 @@ export default function AnalyticsView({ candidates, scores, jobOpening }: Props)
       .from("candidate_stage_events")
       .select("*")
       .in("candidate_id", ids)
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          console.error("[AnalyticsView] Failed to load stage events:", error.message);
+          return;
+        }
         setEvents((data as StageEventRow[]) ?? []);
       });
+    return () => {
+      active = false;
+    };
   }, [candidates]);
 
   const metrics = useMemo(

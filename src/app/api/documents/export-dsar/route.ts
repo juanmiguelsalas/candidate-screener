@@ -48,6 +48,12 @@ export async function GET(req: Request) {
     db.from('ai_model_logs').select('operation_type, status, model_name, prompt_version, created_at').eq('candidate_id', candidateId),
   ]);
 
+  const queryErr =
+    scoresRes.error || notesRes.error || scorecardsRes.error || eventsRes.error || aiLogsRes.error;
+  if (queryErr) {
+    return NextResponse.json({ error: queryErr.message }, { status: 500 });
+  }
+
   const dossier = {
     exportedAt: new Date().toISOString(),
     gdprBasis: 'Articles 15 & 20 (Right of Access & Data Portability)',

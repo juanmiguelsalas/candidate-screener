@@ -1,13 +1,18 @@
 import { DocumentRow, CandidateScoreRow, getStageMeta } from "./supabase";
 import { anonymizeName, anonymizeEmail, anonymizePhone, anonymizePassport } from "./anonymize";
 
+const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+
 /**
- * Escapes a CSV field value: wraps in quotes if it contains commas,
- * quotes, or newlines, and doubles any existing quotes.
+ * Escapes a CSV field value: neutralizes formula injection prefixes, wraps in
+ * quotes if it contains commas, quotes, or newlines, and doubles existing quotes.
  */
-function csvEscape(value: string | number | null | undefined): string {
+export function csvEscape(value: string | number | null | undefined): string {
   if (value == null) return "";
-  const str = String(value);
+  let str = String(value);
+  if (FORMULA_PREFIX_RE.test(str)) {
+    str = `'${str}`;
+  }
   if (str.includes(",") || str.includes('"') || str.includes("\n") || str.includes("\r")) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -56,16 +61,16 @@ export function exportCandidatesCsv(
       csvEscape(campos?.yearsExperience),
       csvEscape(campos?.educationLevel),
       csvEscape((campos?.skills ?? []).join(", ")),
-      csvEscape(campos?.summary),
+      csvEscape(blindScreening ? "[Redacted]" : campos?.summary),
       csvEscape(stageMeta.label),
     ];
 
     if (jobTitle) {
       base.push(
         csvEscape(score?.score),
-        csvEscape(score?.strengths),
-        csvEscape(score?.flags),
-        csvEscape(score?.reasoning)
+        csvEscape(blindScreening ? "[Redacted]" : score?.strengths),
+        csvEscape(blindScreening ? "[Redacted]" : score?.flags),
+        csvEscape(blindScreening ? "[Redacted]" : score?.reasoning)
       );
     }
 

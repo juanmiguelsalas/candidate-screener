@@ -167,11 +167,15 @@ export default function Sidebar({
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const { t } = useLanguage();
 
-  function handleCopyPublicLink(slug: string) {
+  async function handleCopyPublicLink(slug: string) {
     const url = `${window.location.origin}/apply/${slug}`;
-    navigator.clipboard.writeText(url);
-    setCopiedSlug(slug);
-    setTimeout(() => setCopiedSlug(null), 2000);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedSlug(slug);
+      setTimeout(() => setCopiedSlug(null), 2000);
+    } catch {
+      // Clipboard unavailable
+    }
   }
 
   return (

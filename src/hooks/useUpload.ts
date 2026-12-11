@@ -195,17 +195,27 @@ export function useUpload(
           security_flags: securityFlags,
           ocr_used: ocrUsed,
         }).select().single();
-        if (insErr) throw new Error(`DB insert: ${insErr.message}`);
+        if (insErr) {
+          const orphanKeys = [storagePath, thumbnailPath].filter((p): p is string => Boolean(p));
+          if (orphanKeys.length > 0) {
+            await supabase.storage.from("pdfs").remove(orphanKeys).catch(() => {});
+          }
+          throw new Error(`DB insert: ${insErr.message}`);
+        }
 
         progress(t("analyzingResume"));
         const { error: fnErr } = await supabase.functions.invoke("classify-document", {
-          body: { document_id: doc.id, text, lang: language, includeTravelData },
+          body: { document_id: doc.id, text, lang: language, include_travel_data: includeTravelData },
         });
         if (fnErr) {
-          await supabase.from("documents").update({
+          const { error: updErr } = await supabase.from("documents").update({
             status: "error",
             error_message: fnErr.message,
           }).eq("id", doc.id);
+          if (updErr) {
+            console.error("[useUpload] Failed to mark document error:", updErr.message);
+          }
+          newFailed.push({ file, fileName: file.name, error: fnErr.message, phase: t("errorProcessing") });
           onUploaded?.();
           continue;
         }
@@ -346,19 +356,26 @@ export function useUpload(
       });
 
       if (!replaceRes.ok) {
+        const orphanKeys = [storagePath, thumbnailPath].filter((p): p is string => Boolean(p));
+        if (orphanKeys.length > 0) {
+          await supabase.storage.from("pdfs").remove(orphanKeys).catch(() => {});
+        }
         const errJson = (await replaceRes.json().catch(() => ({}))) as { error?: string };
         throw new Error(errJson.error || "Failed to replace CV version");
       }
 
       const { error: fnErr } = await supabase.functions.invoke("classify-document", {
-        body: { document_id: item.existingId, text: item.text, lang: language, includeTravelData },
+        body: { document_id: item.existingId, text: item.text, lang: language, include_travel_data: includeTravelData },
       });
 
       if (fnErr) {
-        await supabase.from("documents").update({
+        const { error: updErr } = await supabase.from("documents").update({
           status: "error",
           error_message: fnErr.message,
         }).eq("id", item.existingId);
+        if (updErr) {
+          console.error("[useUpload] Failed to mark replacement error:", updErr.message);
+        }
       }
       onUploaded?.();
     } catch (err: unknown) {

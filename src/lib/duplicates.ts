@@ -50,8 +50,9 @@ export function findDuplicateMatch(params: {
     }
   }
 
+  const normalizedFileName = fileName.trim().toLowerCase();
   for (const doc of existingDocs) {
-    if (doc.file_name === fileName) {
+    if (doc.file_name.trim().toLowerCase() === normalizedFileName) {
       return { document: doc, reason: 'filename' };
     }
   }

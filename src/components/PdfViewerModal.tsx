@@ -96,18 +96,22 @@ export default function PdfViewerModal({
     const searchLower = keyword.toLowerCase();
     
     const findPageAndScroll = async () => {
-      for (let i = 1; i <= numPages; i++) {
-        const page = await pdfDoc.getPage(i);
-        const textContent = await page.getTextContent();
-        const pageText = textContent.items.map((it: any) => it.str || "").join(" ").toLowerCase();
-        
-        if (pageText.includes(searchLower)) {
-          const el = pageRefs.current[i];
-          if (el) {
-            el.scrollIntoView({ behavior: "smooth", block: "start" });
-            break;
+      try {
+        for (let i = 1; i <= numPages; i++) {
+          const page = await pdfDoc.getPage(i);
+          const textContent = await page.getTextContent();
+          const pageText = textContent.items.map((it: any) => it.str || "").join(" ").toLowerCase();
+          
+          if (pageText.includes(searchLower)) {
+            const el = pageRefs.current[i];
+            if (el) {
+              el.scrollIntoView({ behavior: "smooth", block: "start" });
+              break;
+            }
           }
         }
+      } catch (err) {
+        console.error("[PdfViewerModal] Keyword search error:", err);
       }
     };
 
@@ -272,12 +276,21 @@ export default function PdfViewerModal({
     </div>
   );
 
+  useEffect(() => {
+    if (inline) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [inline, onClose]);
+
   if (inline) {
     return viewerContent;
   }
 
   return (
-    <div className="pdf-viewer-overlay" onClick={onClose}>
+    <div className="pdf-viewer-overlay" role="dialog" aria-modal="true" onClick={onClose}>
       {viewerContent}
     </div>
   );

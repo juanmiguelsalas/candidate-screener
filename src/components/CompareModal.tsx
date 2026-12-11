@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { DocumentRow, CandidateScoreRow, PIPELINE_STAGES, PipelineStage, getStageMeta } from "../lib/supabase";
 import { anonymizeName, anonymizeAvatar } from "../lib/anonymize";
 import ScoreRing from "./ScoreRing";
@@ -40,17 +40,13 @@ export default function CompareModal({
       return new Set(list.map((s) => s.toLowerCase().trim()));
     });
 
-    // Intersection
+    // Intersection (normalized lowercase keys)
     const common = new Set<string>();
     if (candidateSkills.length > 1) {
       const firstSet = candidateSkills[0];
       firstSet.forEach((skill) => {
         if (candidateSkills.every((set) => set.has(skill))) {
-          // Find original case from candidate list
-          const original = selectedCandidates[0].campos?.skills?.find(
-            (s) => s.toLowerCase().trim() === skill
-          );
-          if (original) common.add(original);
+          common.add(skill);
         }
       });
     }
@@ -82,14 +78,22 @@ export default function CompareModal({
     }
   }
 
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [onClose]);
+
   if (selectedCandidates.length === 0) return null;
 
   return (
-    <div className="compare-overlay" onClick={onClose}>
+    <div className="compare-overlay" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="compare-modal" onClick={(e) => e.stopPropagation()}>
         <div className="compare-header">
           <h2>{t("compareCandidatesTitle")} ({selectedCandidates.length})</h2>
-          <button className="compare-close" onClick={onClose} title={t("closeBtn")}>
+          <button type="button" className="compare-close" onClick={onClose} title={t("closeBtn")} aria-label={t("closeBtn")}>
             ✕
           </button>
         </div>
@@ -132,6 +136,7 @@ export default function CompareModal({
                   <div className="compare-stage-select">
                     <select
                       className="stage-select"
+                      aria-label={t("stageLabel")}
                       value={c.stage}
                       onChange={(e) => onStageChange(c.id, e.target.value as PipelineStage)}
                       style={{ color: meta.color, borderColor: meta.color }}
@@ -162,7 +167,7 @@ export default function CompareModal({
                   {skills.length > 0 ? (
                     <div className="habilidades-tags">
                       {skills.map((h, i) => {
-                        const isCommon = skillAnalysis.common.has(h);
+                        const isCommon = skillAnalysis.common.has(h.toLowerCase().trim());
                         return (
                           <span
                             key={`${h}-${i}`}

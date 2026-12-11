@@ -23,8 +23,13 @@ export default function PublicJobsPortalPage() {
 
   useEffect(() => {
     fetch('/api/public/apply')
-      .then((res) => res.json())
-      .then((json: { jobs?: PublicJobItem[]; error?: string }) => {
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return res.json() as Promise<{ jobs?: PublicJobItem[]; error?: string }>;
+      })
+      .then((json) => {
         if (json.error) {
           setError(json.error);
           return;

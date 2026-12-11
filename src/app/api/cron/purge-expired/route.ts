@@ -101,19 +101,23 @@ export async function POST(req: Request) {
   }
 
   const docIds = docs.map((d) => d.id);
-  const { data: mediaRows } = await db
-    .from('candidate_media')
-    .select('storage_path')
-    .in('candidate_id', docIds);
+  const [{ data: mediaRows }, { data: versionRows }] = await Promise.all([
+    db.from('candidate_media').select('storage_path').in('candidate_id', docIds),
+    db.from('cv_versions').select('storage_path').in('candidate_id', docIds),
+  ]);
 
   const { error: deleteErr } = await db.from('documents').delete().in('id', docIds);
   if (deleteErr) {
     return NextResponse.json({ error: deleteErr.message }, { status: HTTP_INTERNAL_ERROR });
   }
 
-  const pdfKeys = docs
-    .flatMap((d) => [d.storage_path, d.thumbnail_path])
+  const versionKeys = (versionRows ?? [])
+    .map((r) => (r as { storage_path?: string }).storage_path)
     .filter((p): p is string => typeof p === 'string' && p.length > 0);
+  const pdfKeys = [
+    ...docs.flatMap((d) => [d.storage_path, d.thumbnail_path]),
+    ...versionKeys,
+  ].filter((p): p is string => typeof p === 'string' && p.length > 0);
   const mediaKeys = (mediaRows ?? [])
     .map((r) => (r as { storage_path?: string }).storage_path)
     .filter((p): p is string => typeof p === 'string' && p.length > 0);

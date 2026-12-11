@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import { getServiceBackend, requireSessionUser } from '../../../../lib/server-auth';
+import {
+  getServiceBackend,
+  getUserProfileRole,
+  requireSessionUser,
+} from '../../../../lib/server-auth';
 import { sanitizeText } from '../../../../lib/nvidia';
 import {
   callAiWithFallback,
@@ -44,6 +48,27 @@ export async function POST(req: Request) {
   }
 
   const db = getServiceBackend();
+  const role = await getUserProfileRole(user.id);
+  const isAdmin = role === 'admin';
+
+  const [{ data: doc }, { data: job }, { data: score }] = await Promise.all([
+    db.from('documents').select('id, user_id, campos').eq('id', candidateId).maybeSingle(),
+    db.from('job_profiles').select('id, user_id, titulo, requisitos').eq('id', jobProfileId).maybeSingle(),
+    db
+      .from('candidate_scores')
+      .select('puntaje, fortalezas, alertas, justificacion')
+      .eq('candidate_id', candidateId)
+      .eq('job_profile_id', jobProfileId)
+      .maybeSingle(),
+  ]);
+
+  if (!doc || !job) {
+    return NextResponse.json({ error: 'Candidate or job profile not found' }, { status: 404 });
+  }
+
+  if (!isAdmin && doc.user_id !== user.id && job.user_id !== user.id) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
   // Return cached guide unless force=true
   if (!force) {
@@ -57,21 +82,6 @@ export async function POST(req: Request) {
     if (existing) {
       return NextResponse.json({ guide: existing, cached: true });
     }
-  }
-
-  const [{ data: doc }, { data: job }, { data: score }] = await Promise.all([
-    db.from('documents').select('id, campos').eq('id', candidateId).maybeSingle(),
-    db.from('job_profiles').select('id, titulo, requisitos').eq('id', jobProfileId).maybeSingle(),
-    db
-      .from('candidate_scores')
-      .select('puntaje, fortalezas, alertas, justificacion')
-      .eq('candidate_id', candidateId)
-      .eq('job_profile_id', jobProfileId)
-      .maybeSingle(),
-  ]);
-
-  if (!doc || !job) {
-    return NextResponse.json({ error: 'Candidate or job profile not found' }, { status: 404 });
   }
 
   const aiSettings = await getUserAiSettings(user.id);

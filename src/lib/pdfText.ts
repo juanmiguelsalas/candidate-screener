@@ -73,54 +73,59 @@ export async function extractPdfWithAudit(
       ? fileOrBuffer
       : await fileOrBuffer.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-  const totalPages = Math.min(pdf.numPages, maxPaginas);
-  const texts: string[] = [];
-  const allFlags: SecurityFlag[] = [];
+  try {
+    const totalPages = Math.min(pdf.numPages, maxPaginas);
+    const texts: string[] = [];
+    const allFlags: SecurityFlag[] = [];
 
-  for (let i = 1; i <= totalPages; i++) {
-    const page = await pdf.getPage(i);
-    const viewport = page.getViewport({ scale: 1 });
-    const content = await page.getTextContent();
-    const items: PdfTextItemLike[] = content.items
-      .filter((item): item is { str: string; transform: number[] } & typeof item => 'str' in item)
-      .map((item) => ({ str: item.str, transform: item.transform }));
-    const audited = auditPdfPageItems(
-      items,
-      { width: viewport.width, height: viewport.height },
-      i
-    );
-    texts.push(audited.cleanText);
-    allFlags.push(...audited.flags);
-  }
+    for (let i = 1; i <= totalPages; i++) {
+      const page = await pdf.getPage(i);
+      const viewport = page.getViewport({ scale: 1 });
+      const content = await page.getTextContent();
+      const items: PdfTextItemLike[] = content.items
+        .filter((item): item is { str: string; transform: number[] } & typeof item => 'str' in item)
+        .map((item) => ({ str: item.str, transform: item.transform }));
+      const audited = auditPdfPageItems(
+        items,
+        { width: viewport.width, height: viewport.height, view: page.view },
+        i
+      );
+      texts.push(audited.cleanText);
+      allFlags.push(...audited.flags);
+    }
 
-  const fullText = texts.join('\n\n');
-  if (fullText.trim().length > 0) {
+    const fullText = texts.join('\n\n');
+    if (fullText.trim().length > 0) {
+      return {
+        text: fullText,
+        securityFlags: allFlags,
+        ocrUsed: false,
+      };
+    }
+
+    if (!enableOcr || typeof document === 'undefined') {
+      throw new ObjectError(
+        'The PDF does not contain selectable text. It may be a scanned or protected document.'
+      );
+    }
+
+    const ocrPages = Math.min(totalPages, MAX_OCR_PAGES);
+    const ocrRaw = await runClientOcr(pdf, ocrPages, opts?.onOcrProgress);
+    if (ocrRaw.trim().length === 0) {
+      throw new ObjectError(
+        'The PDF does not contain selectable text and OCR could not extract readable content.'
+      );
+    }
+
+    const auditedOcr = auditPlainText(ocrRaw, 1);
     return {
-      text: fullText,
-      securityFlags: allFlags,
-      ocrUsed: false,
+      text: auditedOcr.cleanText,
+      securityFlags: [...allFlags, ...auditedOcr.flags],
+      ocrUsed: true,
     };
+  } finally {
+    await pdf.destroy();
   }
-
-  if (!enableOcr || typeof document === 'undefined') {
-    throw new ObjectError(
-      'The PDF does not contain selectable text. It may be a scanned or protected document.'
-    );
-  }
-
-  const ocrRaw = await runClientOcr(pdf, MAX_OCR_PAGES, opts?.onOcrProgress);
-  if (ocrRaw.trim().length === 0) {
-    throw new ObjectError(
-      'The PDF does not contain selectable text and OCR could not extract readable content.'
-    );
-  }
-
-  const auditedOcr = auditPlainText(ocrRaw, 1);
-  return {
-    text: auditedOcr.cleanText,
-    securityFlags: [...allFlags, ...auditedOcr.flags],
-    ocrUsed: true,
-  };
 }
 
 /**
@@ -131,31 +136,11 @@ export async function extractPdfText(
   fileOrBuffer: File | ArrayBuffer,
   maxPaginas = MAX_PAGINAS
 ): Promise<string> {
-  const arrayBuffer =
-    fileOrBuffer instanceof ArrayBuffer
-      ? fileOrBuffer
-      : await fileOrBuffer.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-  const totalPages = Math.min(pdf.numPages, maxPaginas);
-  const texts: string[] = [];
-
-  for (let i = 1; i <= totalPages; i++) {
-    const page = await pdf.getPage(i);
-    const content = await page.getTextContent();
-    const pageText = content.items
-      .map((item) => ('str' in item ? item.str : ''))
-      .join(' ');
-    texts.push(pageText);
-  }
-
-const fullText = texts.join('\n\n');
-if (fullText.trim().length === 0) {
-  throw new ObjectError(
-    'The PDF does not contain selectable text. It may be a scanned or protected document.'
-  );
-}
-
-return fullText;
+  const result = await extractPdfWithAudit(fileOrBuffer, {
+    maxPages: maxPaginas,
+    enableOcr: false,
+  });
+  return result.text;
 }
 
 export class ObjectError extends Error {

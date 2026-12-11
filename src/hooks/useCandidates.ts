@@ -494,7 +494,7 @@ export function useCandidates(
     }
 
     return sorted;
-  }, [candidates, scores, jobOpening, selectedOnly, filters, sortField, sortDir]);
+  }, [candidates, scores, jobOpening, selectedOnly, filters, sortField, sortDir, noteCounts]);
 
   async function updateHumanOverride(candidateId: string, isReviewed: boolean, scoreVal: number | null, notesText: string | null) {
     if (!jobOpening) return;

@@ -81,6 +81,10 @@ export function useJobOpenings(session: Session | null) {
 
   async function handleCreateJob(e: React.FormEvent) {
     e.preventDefault();
+    if (!session) {
+      setJobError("You must be signed in to create a job opening.");
+      return;
+    }
     if (!newJobTitle.trim() || !newJobRequirements.trim()) {
       setJobError("Please fill in title and requirements.");
       return;
@@ -88,7 +92,7 @@ export function useJobOpenings(session: Session | null) {
     setCreatingJob(true);
     setJobError(null);
     const { data, error } = await supabase.from("job_profiles").insert({
-      user_id: session!.user.id,
+      user_id: session.user.id,
       titulo: newJobTitle.trim(),
       requisitos: newJobRequirements.trim(),
       is_public_apply: newJobPublicApply,
@@ -142,6 +146,7 @@ export function useJobOpenings(session: Session | null) {
   async function handleDeleteJob(v: JobProfileRow) {
     setPendingDeleteJob(null);
     setDeletingJobId(v.id);
+    const prevJob = jobOpening;
     setJobOpenings((prev) => prev.filter((x) => x.id !== v.id));
     if (jobOpening?.id === v.id) setJobOpening(null);
 
@@ -151,6 +156,7 @@ export function useJobOpenings(session: Session | null) {
       setJobOpenings((prev) => [v, ...prev].sort(
         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       ));
+      if (prevJob?.id === v.id) setJobOpening(prevJob);
       setJobListError(`Could not delete "${v.titulo}": ${error.message}`);
     }
     setDeletingJobId(null);

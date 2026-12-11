@@ -61,13 +61,16 @@ export async function POST(req: Request) {
       );
     }
 
-    const cleanedCandidates = candidates.map((c) => ({
+    const MAX_CANDIDATES = 100;
+    const MAX_SUMMARY_CHARS = 500;
+    const MAX_SKILLS = 30;
+    const cleanedCandidates = candidates.slice(0, MAX_CANDIDATES).map((c) => ({
       id: c.id,
-      name: c.name ?? 'Candidate',
+      name: (c.name ?? 'Candidate').slice(0, 120),
       experience: c.campos?.yearsExperience,
       education: c.campos?.educationLevel,
-      skills: c.campos?.skills ?? [],
-      summary: c.campos?.summary ?? '',
+      skills: (c.campos?.skills ?? []).slice(0, MAX_SKILLS),
+      summary: (c.campos?.summary ?? '').slice(0, MAX_SUMMARY_CHARS),
     }));
 
     const isIt = lang === 'it';

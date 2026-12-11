@@ -39,6 +39,7 @@ export function anonymizePassport(): string {
  * Returns a stable avatar initials based on the candidate's ID.
  */
 export function anonymizeAvatar(id: string): string {
-  const shortId = id.split("-")[0]?.slice(0, 2).toUpperCase() || "C";
+  const parts = id.split("-");
+  const shortId = (parts[parts.length - 1] ?? id).slice(0, 2).toUpperCase() || "C";
   return `C${shortId}`;
 }

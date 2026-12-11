@@ -24,16 +24,20 @@ export default function InterviewGuidePanel({
     return <p className="detail-empty">{t("selectJobForGuide")}</p>;
   }
 
-  function handleCopyAll() {
+  async function handleCopyAll() {
     if (!guide || guide.questions.length === 0) {
       return;
     }
     const text = guide.questions
       .map((q, i) => `${i + 1}. [${q.category.toUpperCase()}] ${q.question}\n   → ${q.whatToLookFor}`)
       .join("\n\n");
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard unavailable
+    }
   }
 
   return (

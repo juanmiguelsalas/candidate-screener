@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 
 export type Language = "en" | "it";
 
@@ -419,6 +419,17 @@ export const translations = {
     rejectedLabel: "Rejected",
     avgAiScoreLabel: "Avg AI Score",
     funnelByStageTitle: "Funnel by Stage",
+    profileTitle: "My Profile",
+    profileBtnText: "Profile",
+    displayName: "Display Name",
+    roleLabel: "Role",
+    roleAdmin: "Admin",
+    roleRecruiter: "Recruiter",
+    memberSince: "Member Since",
+    saveProfile: "Save Profile",
+    profileSaved: "Profile updated.",
+    adminSectionBtn: "Admin",
+    adminSectionTitle: "Admin Panel",
   },
   it: {
     language: "Italiano",
@@ -834,6 +845,17 @@ export const translations = {
     rejectedLabel: "Scartati",
     avgAiScoreLabel: "Punteggio Medio IA",
     funnelByStageTitle: "Funnel per Fase",
+    profileTitle: "Il Mio Profilo",
+    profileBtnText: "Profilo",
+    displayName: "Nome Visualizzato",
+    roleLabel: "Ruolo",
+    roleAdmin: "Amministratore",
+    roleRecruiter: "Recruiter",
+    memberSince: "Membro Dal",
+    saveProfile: "Salva Profilo",
+    profileSaved: "Profilo aggiornato.",
+    adminSectionBtn: "Admin",
+    adminSectionTitle: "Pannello Admin",
   },
 };
 
@@ -846,18 +868,32 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>(() => {
-    if (typeof window === "undefined") {
-      return "it";
+  const [language, setLanguageState] = useState<Language>("it");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("app_lang");
+      if (saved === "en" || saved === "it") {
+        setLanguageState(saved);
+      }
+    } catch {
+      // Ignore storage access errors
     }
-    const saved = localStorage.getItem("app_lang");
-    if (saved === "en" || saved === "it") return saved;
-    return "it"; // Default to Italian per user request
-  });
+  }, []);
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = language;
+    }
+  }, [language]);
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
-    localStorage.setItem("app_lang", lang);
+    try {
+      localStorage.setItem("app_lang", lang);
+    } catch {
+      // Ignore storage access errors
+    }
   };
 
   const t = (key: keyof typeof translations["en"], variables?: Record<string, string | number>): string => {

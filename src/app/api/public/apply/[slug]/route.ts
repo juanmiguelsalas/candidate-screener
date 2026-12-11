@@ -88,8 +88,8 @@ export async function POST(
   }
 
   if (body.action === 'presign') {
-    const fileSize = body.fileSize ?? 0;
-    if (fileSize <= 0 || fileSize > MAX_PUBLIC_PDF_BYTES) {
+    const fileSize = typeof body.fileSize === 'number' ? body.fileSize : 0;
+    if (!Number.isFinite(fileSize) || fileSize <= 0 || fileSize > MAX_PUBLIC_PDF_BYTES) {
       return NextResponse.json({ error: 'File size exceeds 20 MB limit' }, { status: 400 });
     }
 
@@ -101,7 +101,12 @@ export async function POST(
     const [uploadUrl, thumbUploadUrl] = await Promise.all([
       getSignedUrl(
         client,
-        new PutObjectCommand({ Bucket: bucket, Key: storagePath, ContentType: 'application/pdf' }),
+        new PutObjectCommand({
+          Bucket: bucket,
+          Key: storagePath,
+          ContentType: 'application/pdf',
+          ContentLength: Math.floor(fileSize),
+        }),
         { expiresIn: PRESIGN_EXPIRES_SECONDS }
       ),
       getSignedUrl(
@@ -118,12 +123,16 @@ export async function POST(
     if (!body.gdprConsent) {
       return NextResponse.json({ error: 'GDPR consent is required' }, { status: 400 });
     }
-    const fileName = (body.fileName ?? '').trim();
-    const storagePath = (body.storagePath ?? '').trim();
+    const fileName = typeof body.fileName === 'string' ? body.fileName.trim() : '';
+    const storagePath = typeof body.storagePath === 'string' ? body.storagePath.trim() : '';
+    const rawThumbPath = typeof body.thumbnailPath === 'string' ? body.thumbnailPath.trim() : '';
     const expectedPrefix = `public-apply/${job.id}/`;
 
     if (!fileName || !storagePath.startsWith(expectedPrefix) || storagePath.includes('..')) {
       return NextResponse.json({ error: 'Invalid submission payload' }, { status: 400 });
+    }
+    if (rawThumbPath && (!rawThumbPath.startsWith(expectedPrefix) || rawThumbPath.includes('..'))) {
+      return NextResponse.json({ error: 'Invalid thumbnailPath' }, { status: 400 });
     }
 
     const { data: doc, error: insErr } = await db
@@ -132,7 +141,7 @@ export async function POST(
         user_id: job.user_id,
         file_name: fileName,
         storage_path: storagePath,
-        thumbnail_path: body.thumbnailPath ?? null,
+        thumbnail_path: rawThumbPath || null,
         status: 'processing',
         stage: 'new',
         job_profile_id: job.id,
@@ -150,7 +159,7 @@ export async function POST(
     }
 
     // Attempt AI extraction using the job owner's AI settings; fall back gracefully if unconfigured
-    const rawText = sanitizeText(body.text ?? '');
+    const rawText = sanitizeText(typeof body.text === 'string' ? body.text : '');
     if (rawText.length > 0) {
       try {
         const aiSettings = await getUserAiSettings(job.user_id);

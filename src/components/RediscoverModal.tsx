@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLanguage } from "../context/LanguageContext";
 
 export interface RediscoverMatch {
@@ -45,10 +45,11 @@ export default function RediscoverModal({
           lang: language,
         }),
       });
-      const json = (await res.json()) as { matches?: RediscoverMatch[]; error?: string };
       if (!res.ok) {
-        throw new Error(json.error || "Failed to search talent pool");
+        const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errJson.error || `Failed to search talent pool (HTTP ${res.status})`);
       }
+      const json = (await res.json()) as { matches?: RediscoverMatch[]; error?: string };
       setMatches(json.matches ?? []);
       setSelectedIds(new Set());
       setHasSearched(true);
@@ -87,10 +88,11 @@ export default function RediscoverModal({
           candidate_ids: Array.from(selectedIds),
         }),
       });
-      const json = (await res.json()) as { importedCount?: number; error?: string };
       if (!res.ok) {
-        throw new Error(json.error || "Import failed");
+        const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errJson.error || `Import failed (HTTP ${res.status})`);
       }
+      const json = (await res.json()) as { importedCount?: number; error?: string };
       onImported();
       onClose();
     } catch (err: unknown) {
@@ -100,8 +102,16 @@ export default function RediscoverModal({
     }
   }
 
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [onClose]);
+
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay" role="dialog" aria-modal="true" onClick={onClose}>
       <div
         className="modal-content"
         style={{ maxWidth: 680, width: "92%" }}

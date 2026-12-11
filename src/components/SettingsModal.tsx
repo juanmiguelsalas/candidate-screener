@@ -77,10 +77,11 @@ export default function SettingsModal({ session, onClose }: Props) {
         setLoading(true);
         setError(null);
         const res = await fetch("/api/settings");
-        const parsed = (await res.json()) as UserAiSettingsRpc & { error?: string };
         if (!res.ok) {
-          throw new Error(parsed.error || "Failed to load API key settings.");
+          const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+          throw new Error(errJson.error || `Failed to load API key settings (HTTP ${res.status}).`);
         }
+        const parsed = (await res.json()) as UserAiSettingsRpc & { error?: string };
         const amzEnabled = Boolean(parsed.amazon_enabled);
         const misEnabled = Boolean(parsed.mistral_enabled);
         const euOnly = Boolean(parsed.eu_ai_only);
@@ -238,8 +239,16 @@ export default function SettingsModal({ session, onClose }: Props) {
     }
   }
 
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [onClose]);
+
   return (
-    <div className="compare-overlay" onClick={onClose}>
+    <div className="compare-overlay" role="dialog" aria-modal="true" onClick={onClose}>
       <div
         className="compare-modal"
         style={{ maxWidth: "540px", height: "auto", maxHeight: "90vh" }}
@@ -247,7 +256,7 @@ export default function SettingsModal({ session, onClose }: Props) {
       >
         <div className="compare-header">
           <h2 style={{ fontSize: "1.25rem", fontWeight: 800 }}>{t("apiSettingsTitle")}</h2>
-          <button className="compare-close" onClick={onClose}>✕</button>
+          <button type="button" className="compare-close" onClick={onClose} aria-label={t("closeBtn")}>✕</button>
         </div>
 
         <div className="compare-body" style={{ padding: "24px", overflowY: "auto" }}>

@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { supabase, DocumentRow } from "../lib/supabase";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -15,7 +15,10 @@ export function useSemanticSearch() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const { language } = useLanguage();
 
+  const requestSeqRef = useRef(0);
+
   const handleSemanticSearch = useCallback(async (query: string, candidates: DocumentRow[]) => {
+    const seq = ++requestSeqRef.current;
     if (!query.trim()) {
       setSemanticResults(null);
       setSemanticQuery("");
@@ -39,6 +42,7 @@ export function useSemanticSearch() {
         },
       });
 
+      if (seq !== requestSeqRef.current) return;
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 
@@ -50,16 +54,20 @@ export function useSemanticSearch() {
 
       setSemanticResults(resultMap);
     } catch (err: unknown) {
+      if (seq !== requestSeqRef.current) return;
       console.error("Semantic search failed:", err);
       setSearchError(err instanceof Error ? err.message : "Failed to perform semantic search.");
       setSemanticResults(null);
-
     } finally {
-      setIsSearching(false);
+      if (seq === requestSeqRef.current) {
+        setIsSearching(false);
+      }
     }
   }, [language]);
 
   const clearSemanticSearch = useCallback(() => {
+    requestSeqRef.current += 1;
+    setIsSearching(false);
     setSemanticQuery("");
     setSemanticResults(null);
     setSearchError(null);

@@ -20,6 +20,7 @@ import RediscoverModal from "./components/RediscoverModal";
 import ConfirmModal from "./components/ConfirmModal";
 import UserManagementModal from "./components/UserManagementModal";
 import SettingsModal from "./components/SettingsModal";
+import ProfileModal from "./components/ProfileModal";
 import CookieBanner from "./components/CookieBanner";
 import LegalModal, { LegalTab } from "./components/LegalModal";
 import LandingPage from "./components/LandingPage";
@@ -89,6 +90,7 @@ export default function App() {
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [showFilters, setShowFilters] = useState(false);
   const [showRediscoverModal, setShowRediscoverModal] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
 
   // ── Job Openings ──
   const jobs = useJobOpenings(session);
@@ -294,11 +296,18 @@ export default function App() {
           <span className="header-title">{t("appName")}</span>
         </div>
         <div className="header-actions">
-          <div className="header-user-badge">
+          <button
+            type="button"
+            id="profile-btn-header"
+            className="header-user-badge btn btn-ghost"
+            onClick={() => setShowProfileModal(true)}
+            title={t("profileTitle")}
+          >
             <span className="header-avatar">{session.user.email?.charAt(0) ?? '?'}</span>
             <span className="header-user">{session.user.email}</span>
-          </div>
+          </button>
           <button 
+            type="button"
             id="lang-toggle-btn" 
             className="btn btn-ghost" 
             onClick={() => setLanguage(language === "en" ? "it" : "en")}
@@ -308,14 +317,14 @@ export default function App() {
             {language === "en" ? "🇮🇹 IT" : "🇬🇧 EN"}
           </button>
           {userRole === "admin" && (
-            <button id="manage-users-btn-header" className="btn btn-ghost" onClick={() => setShowUserModal(true)} title={t("manageUsers")}>
-              👥 <span className="header-btn-text">{t("usersBtnText")}</span>
+            <button type="button" id="manage-users-btn-header" className="btn btn-ghost" onClick={() => setShowUserModal(true)} title={t("adminSectionTitle")}>
+              🛡️ <span className="header-btn-text">{t("adminSectionBtn")}</span>
             </button>
           )}
-          <button id="settings-btn" className="btn btn-ghost" onClick={() => setShowSettingsModal(true)} title={t("settingsTitle")}>
+          <button type="button" id="settings-btn" className="btn btn-ghost" onClick={() => setShowSettingsModal(true)} title={t("settingsTitle")}>
             ⚙️ <span className="header-btn-text">{t("settingsBtnText")}</span>
           </button>
-          <button id="logout-btn" className="btn btn-ghost" onClick={onLogout} title={t("signOutBtnText")}>
+          <button type="button" id="logout-btn" className="btn btn-ghost" onClick={onLogout} title={t("signOutBtnText")}>
             🚪 <span className="header-btn-text">{t("signOutBtnText")}</span>
           </button>
         </div>
@@ -547,7 +556,13 @@ export default function App() {
             </div>
           )}
 
-          {showUserModal && (
+          {showProfileModal && (
+            <ProfileModal
+              onClose={() => setShowProfileModal(false)}
+            />
+          )}
+
+          {userRole === "admin" && showUserModal && (
             <UserManagementModal
               onClose={() => setShowUserModal(false)}
             />

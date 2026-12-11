@@ -80,12 +80,16 @@ export async function POST(req: Request) {
 
     const { data: existingScore } = await db
       .from('candidate_scores')
-      .select('status, puntaje')
+      .select('status, puntaje, updated_at')
       .eq('candidate_id', candidateId)
       .eq('job_profile_id', jobProfileId)
       .maybeSingle();
 
-    if (existingScore?.status === 'processing') {
+    const STALE_LOCK_MS = 5 * 60 * 1000;
+    const updatedAtMs = existingScore?.updated_at ? Date.parse(existingScore.updated_at as string) : 0;
+    const isStaleProcessing = !updatedAtMs || Date.now() - updatedAtMs > STALE_LOCK_MS;
+
+    if (!force && existingScore?.status === 'processing' && !isStaleProcessing) {
       return NextResponse.json(
         { error: 'Score is already being calculated', status: existingScore.status },
         { status: 409 }

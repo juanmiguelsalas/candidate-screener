@@ -164,13 +164,21 @@ export default function SendEmailModal({
     }
   };
 
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [onClose]);
+
   return (
-    <div className="send-email-overlay" onClick={onClose}>
+    <div className="send-email-overlay" role="dialog" aria-modal="true" onClick={onClose}>
       <div
         className="send-email-modal"
         onClick={(e) => e.stopPropagation()}
       >
-        <button className="detail-close" onClick={onClose} title={t("closeBtn")}>
+        <button type="button" className="detail-close" onClick={onClose} title={t("closeBtn")} aria-label={t("closeBtn")}>
           ✕
         </button>
 

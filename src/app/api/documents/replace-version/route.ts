@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getServiceBackend, requireSessionUser } from '../../../../lib/server-auth';
+import {
+  getServiceBackend,
+  getUserProfileRole,
+  requireSessionUser,
+} from '../../../../lib/server-auth';
+import { isSafeStoragePath } from '../../../../lib/s3';
 
 interface ReplaceVersionBody {
   candidate_id?: string;
@@ -22,7 +27,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const { candidate_id, file_name, storage_path, thumbnail_path, file_hash } = body;
+  const candidate_id = typeof body.candidate_id === 'string' ? body.candidate_id.trim() : '';
+  const file_name = typeof body.file_name === 'string' ? body.file_name.trim() : '';
+  const storage_path = typeof body.storage_path === 'string' ? body.storage_path.trim() : '';
+  const thumbnail_path = typeof body.thumbnail_path === 'string' ? body.thumbnail_path.trim() : null;
+  const file_hash = typeof body.file_hash === 'string' ? body.file_hash.trim() : null;
+
   if (!candidate_id || !file_name || !storage_path) {
     return NextResponse.json(
       { error: 'candidate_id, file_name, and storage_path are required' },
@@ -30,15 +40,29 @@ export async function POST(req: Request) {
     );
   }
 
+  if (!isSafeStoragePath(storage_path) || !storage_path.startsWith(`${user.id}/`)) {
+    return NextResponse.json({ error: 'Invalid storage_path' }, { status: 400 });
+  }
+  if (thumbnail_path && (!isSafeStoragePath(thumbnail_path) || !thumbnail_path.startsWith(`${user.id}/`))) {
+    return NextResponse.json({ error: 'Invalid thumbnail_path' }, { status: 400 });
+  }
+
   const db = getServiceBackend();
   const { data: current, error: fetchErr } = await db
     .from('documents')
-    .select('id, file_name, storage_path, file_hash, cv_version, campos')
+    .select('id, user_id, file_name, storage_path, file_hash, cv_version, campos')
     .eq('id', candidate_id)
     .maybeSingle();
 
   if (fetchErr || !current) {
     return NextResponse.json({ error: 'Candidate not found' }, { status: 404 });
+  }
+
+  if (current.user_id !== user.id) {
+    const role = await getUserProfileRole(user.id);
+    if (role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
   }
 
   const currentVersion = (current.cv_version as number | null) ?? 1;

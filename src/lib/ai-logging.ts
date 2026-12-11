@@ -30,7 +30,7 @@ export async function logAiOperation(
   entry: AiLogEntry
 ): Promise<void> {
   try {
-    await db.from('ai_model_logs').insert({
+    const { error } = await db.from('ai_model_logs').insert({
       user_id: entry.userId,
       candidate_id: entry.candidateId ?? null,
       job_profile_id: entry.jobProfileId ?? null,
@@ -40,6 +40,9 @@ export async function logAiOperation(
       prompt_version: entry.promptVersion,
       parameters: entry.parameters ?? {},
     });
+    if (error) {
+      console.error('[ai-logging] Failed to write ai_model_logs:', error.message);
+    }
   } catch (err) {
     console.error('[ai-logging] Failed to write ai_model_logs:', err);
   }
