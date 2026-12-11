@@ -101,10 +101,14 @@ export async function POST(req: Request) {
   }
 
   const docIds = docs.map((d) => d.id);
-  const [{ data: mediaRows }, { data: versionRows }] = await Promise.all([
-    db.from('candidate_media').select('storage_path').in('candidate_id', docIds),
-    db.from('cv_versions').select('storage_path').in('candidate_id', docIds),
-  ]);
+  const [{ data: mediaRows, error: mediaErr }, { data: versionRows, error: versionErr }] =
+    await Promise.all([
+      db.from('candidate_media').select('storage_path').in('candidate_id', docIds),
+      db.from('cv_versions').select('storage_path').in('candidate_id', docIds),
+    ]);
+  if (mediaErr || versionErr) {
+    console.error('[purge-expired] related lookup failed:', { mediaErr, versionErr });
+  }
 
   const { error: deleteErr } = await db.from('documents').delete().in('id', docIds);
   if (deleteErr) {

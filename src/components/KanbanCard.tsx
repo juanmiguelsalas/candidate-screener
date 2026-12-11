@@ -23,7 +23,6 @@ export default function KanbanCard({ candidate, score, onClick, blindScreening =
       ? `translate(${transform.x}px, ${transform.y}px)`
       : undefined,
     opacity: isDragging ? 0.4 : 1,
-    cursor: isDragging ? "grabbing" : "grab",
   };
 
   const campos = candidate.campos;
@@ -45,17 +44,39 @@ export default function KanbanCard({ candidate, score, onClick, blindScreening =
       ref={setNodeRef}
       className={`kanban-card ${isDragging ? "kanban-card--dragging" : ""} ${candidate.selected ? "kanban-card--selected" : ""}`}
       style={style}
-      {...listeners}
-      {...attributes}
     >
-      <div className="kanban-card-content" onClick={onClick}>
+      <div
+        className="kanban-card-content"
+        role="button"
+        tabIndex={0}
+        onClick={onClick}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onClick();
+          }
+        }}
+      >
         <div className="kanban-card-header">
           <span className="kanban-card-name">
             {blindScreening ? anonymizeName(candidate.id) : (campos?.fullName || candidate.file_name)}
           </span>
-          {candidate.selected && (
-            <span className="kanban-card-star" title={t("toggleStarAction")}>★</span>
-          )}
+          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+            {candidate.selected && (
+              <span className="kanban-card-star" title={t("toggleStarAction")}>★</span>
+            )}
+            <button
+              type="button"
+              className="kanban-drag-handle"
+              aria-label="Drag candidate"
+              style={{ touchAction: "none", cursor: isDragging ? "grabbing" : "grab" }}
+              onClick={(e) => e.stopPropagation()}
+              {...listeners}
+              {...attributes}
+            >
+              ⠿
+            </button>
+          </div>
         </div>
 
         {(campos?.yearsExperience != null || campos?.educationLevel) && (

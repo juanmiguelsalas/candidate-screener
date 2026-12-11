@@ -124,7 +124,13 @@ export async function callOpenAiJson<T = Record<string, unknown>>(
       throw new Error('AI response could not be parsed — no JSON object found');
     }
 
-    return JSON.parse(jsonText) as T;
+    try {
+      return JSON.parse(jsonText) as T;
+    } catch (parseErr) {
+      throw new Error(
+        `AI response contained invalid JSON: ${parseErr instanceof Error ? parseErr.message : 'parse error'}`
+      );
+    }
   } finally {
     clearTimeout(timeoutId);
   }

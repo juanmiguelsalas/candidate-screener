@@ -1298,6 +1298,75 @@
   }
 }
 
+@media (max-width: 480px) {
+  .lp-hero-name h1 {
+    font-size: clamp(38px, 14vw, 72px);
+  }
+
+  .lp-hero-bottom-right,
+  .lp-proof-grid,
+  .lp-frag-cols,
+  .lp-footer-cols {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-proof-head {
+    grid-column: span 1;
+  }
+
+  .lp-demo-row {
+    grid-template-columns: 36px 1fr;
+    gap: 8px;
+  }
+
+  .lp-demo-stage {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .lp-ctrl-row {
+    height: auto;
+    min-height: 52px;
+    padding: 8px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .lp-ctrl-range {
+    width: 100%;
+  }
+
+  .lp-footer-blocks {
+    grid-template-columns: repeat(4, 1fr);
+    height: auto;
+    min-height: 0;
+  }
+
+  .lp-letter-block {
+    font-size: clamp(24px, 8vw, 40px);
+    padding: 8px 0;
+  }
+
+  .lp-footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .lp-auth-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .lp-footer-col button,
+  .lp-footer-col a,
+  .lp-demo-footer-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lp-shutter-clip,
   .lp-shutter-clip img,

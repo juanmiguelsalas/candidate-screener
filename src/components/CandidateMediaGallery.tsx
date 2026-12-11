@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { CandidateMediaRow } from "../lib/supabase";
 import { useCandidateMedia } from "../hooks/useCandidateMedia";
 import { useLanguage } from "../context/LanguageContext";
@@ -88,6 +88,19 @@ export default function CandidateMediaGallery({
     if (activeTab === "videos") return m.media_type === "video";
     return true;
   });
+
+  useEffect(() => {
+    if (!activeItem) {
+      return;
+    }
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActiveItem(null);
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [activeItem]);
 
   return (
     <div className="media-gallery-container">
@@ -217,6 +230,7 @@ export default function CandidateMediaGallery({
                       type="button"
                       className="media-action-btn"
                       title={t("setAsProfilePhoto") || "Set as main profile photo"}
+                      aria-label={t("setAsProfilePhoto") || "Set as main profile photo"}
                       onClick={(e) => handleSetProfilePhoto(item, e)}
                     >
                       👤
@@ -226,6 +240,7 @@ export default function CandidateMediaGallery({
                     type="button"
                     className="media-action-btn media-action-btn--delete"
                     title={t("deleteAction") || "Delete"}
+                    aria-label={t("deleteAction") || "Delete"}
                     disabled={isDeleting}
                     onClick={(e) => handleDelete(item, e)}
                   >
@@ -240,9 +255,20 @@ export default function CandidateMediaGallery({
 
       {/* Lightbox / Video Modal */}
       {activeItem && (
-        <div className="media-modal-overlay" onClick={() => setActiveItem(null)}>
+        <div
+          className="media-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeItem.file_name}
+          onClick={() => setActiveItem(null)}
+        >
           <div className="media-modal-content" onClick={(e) => e.stopPropagation()}>
-            <button className="media-modal-close" onClick={() => setActiveItem(null)}>
+            <button
+              type="button"
+              className="media-modal-close"
+              aria-label="Close"
+              onClick={() => setActiveItem(null)}
+            >
               ✕
             </button>
             <div className="media-modal-header">

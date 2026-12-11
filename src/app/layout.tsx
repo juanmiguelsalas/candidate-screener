@@ -1,8 +1,14 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import '../index.css';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { LanguageProvider } from '../context/LanguageContext';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
 
 const albertSans = localFont({
   src: './fonts/albert-sans-latin.woff2',

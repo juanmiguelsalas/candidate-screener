@@ -22,7 +22,8 @@ export default function PublicJobsPortalPage() {
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
   useEffect(() => {
-    fetch('/api/public/apply')
+    const controller = new AbortController();
+    fetch('/api/public/apply', { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}`);
@@ -36,8 +37,18 @@ export default function PublicJobsPortalPage() {
         }
         setJobs(json.jobs ?? []);
       })
-      .catch(() => setError('Failed to load open positions'))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return;
+        }
+        setError('Failed to load open positions');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      });
+    return () => controller.abort();
   }, []);
 
   return (

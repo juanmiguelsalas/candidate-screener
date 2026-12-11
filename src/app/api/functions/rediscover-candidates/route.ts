@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const jobProfileId = body.job_profile_id ?? '';
+  const jobProfileId = typeof body.job_profile_id === 'string' ? body.job_profile_id.trim() : '';
   if (!jobProfileId) {
     return NextResponse.json({ error: 'job_profile_id is required' }, { status: 400 });
   }
@@ -89,7 +89,8 @@ export async function POST(req: Request) {
     const { data: sources, error: srcErr } = await srcQuery;
 
     if (srcErr || !sources) {
-      return NextResponse.json({ error: srcErr?.message || 'Failed to load candidates' }, { status: 500 });
+      console.error('[rediscover-candidates] load sources failed:', srcErr);
+      return NextResponse.json({ error: 'Failed to load candidates' }, { status: 500 });
     }
     if (!isAdmin && sources.length !== ids.length) {
       return NextResponse.json({ error: 'Forbidden: some candidates are not owned by you' }, { status: 403 });
@@ -117,7 +118,8 @@ export async function POST(req: Request) {
       .select('id');
 
     if (insErr) {
-      return NextResponse.json({ error: insErr.message }, { status: 500 });
+      console.error('[rediscover-candidates] import failed:', insErr);
+      return NextResponse.json({ error: 'Failed to import candidates' }, { status: 500 });
     }
 
     return NextResponse.json({ importedCount: inserted?.length ?? 0 });
@@ -126,16 +128,26 @@ export async function POST(req: Request) {
   // Default action: 'search'
   const job = targetJob;
 
-  const aiSettings = await getUserAiSettings(user.id);
+  let aiSettings;
+  try {
+    aiSettings = await getUserAiSettings(user.id);
+  } catch (err: unknown) {
+    console.error('[rediscover-candidates] settings lookup failed:', err);
+    return NextResponse.json({ error: 'Failed to load AI settings' }, { status: 500 });
+  }
   if (!hasConfiguredAiKey(aiSettings)) {
     return NextResponse.json({ error: 'Missing AI API Key in Settings' }, { status: 400 });
   }
 
   // Load existing hashes/emails in target job to avoid suggesting duplicates.
-  const { data: existingDocs } = await db
+  const { data: existingDocs, error: existingErr } = await db
     .from('documents')
     .select('file_hash, campos')
     .eq('job_profile_id', jobProfileId);
+  if (existingErr) {
+    console.error('[rediscover-candidates] existing docs query failed:', existingErr);
+    return NextResponse.json({ error: 'Failed to check existing candidates' }, { status: 500 });
+  }
 
   const existingHashes = new Set(
     (existingDocs ?? []).map((d) => d.file_hash).filter((h): h is string => !!h)
@@ -270,15 +282,20 @@ Candidates:\n${sanitizeText(JSON.stringify(compactPool, null, 2))}`;
     return NextResponse.json({ matches });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Rediscovery failed';
-    await logAiOperation(db, {
-      userId: user.id,
-      jobProfileId,
-      operationType: AiOperationType.SEMANTIC_SEARCH,
-      status: AiLogStatus.ERROR,
-      modelName: activeModel,
-      promptVersion: '1.0-rediscover',
-      parameters: { error: message },
-    });
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('[rediscover-candidates]', err);
+    try {
+      await logAiOperation(db, {
+        userId: user.id,
+        jobProfileId,
+        operationType: AiOperationType.SEMANTIC_SEARCH,
+        status: AiLogStatus.ERROR,
+        modelName: activeModel,
+        promptVersion: '1.0-rediscover',
+        parameters: { error: message },
+      });
+    } catch (logErr) {
+      console.error('[rediscover-candidates] log error:', logErr);
+    }
+    return NextResponse.json({ error: 'Rediscovery failed' }, { status: 500 });
   }
 }

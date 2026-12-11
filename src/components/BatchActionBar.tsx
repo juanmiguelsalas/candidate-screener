@@ -166,7 +166,7 @@ export default function BatchActionBar({
         </button>
       </div>
 
-      <button className="batch-bar-close" onClick={onClear} title={t("clearSelection")}>
+      <button type="button" className="batch-bar-close" onClick={onClear} title={t("clearSelection")} aria-label={t("clearSelection")}>
         ✕
       </button>
     </div>

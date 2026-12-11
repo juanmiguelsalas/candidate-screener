@@ -96,27 +96,32 @@ export async function POST(
     const uuid = crypto.randomUUID();
     const storagePath = `public-apply/${job.id}/${uuid}.pdf`;
     const thumbPath = `public-apply/${job.id}/${uuid}_thumb.jpg`;
-    const { client, bucket } = getBucketTarget(PDF_BUCKET_NAME);
+    try {
+      const { client, bucket } = getBucketTarget(PDF_BUCKET_NAME);
 
-    const [uploadUrl, thumbUploadUrl] = await Promise.all([
-      getSignedUrl(
-        client,
-        new PutObjectCommand({
-          Bucket: bucket,
-          Key: storagePath,
-          ContentType: 'application/pdf',
-          ContentLength: Math.floor(fileSize),
-        }),
-        { expiresIn: PRESIGN_EXPIRES_SECONDS }
-      ),
-      getSignedUrl(
-        client,
-        new PutObjectCommand({ Bucket: bucket, Key: thumbPath, ContentType: 'image/jpeg' }),
-        { expiresIn: PRESIGN_EXPIRES_SECONDS }
-      ),
-    ]);
+      const [uploadUrl, thumbUploadUrl] = await Promise.all([
+        getSignedUrl(
+          client,
+          new PutObjectCommand({
+            Bucket: bucket,
+            Key: storagePath,
+            ContentType: 'application/pdf',
+            ContentLength: Math.floor(fileSize),
+          }),
+          { expiresIn: PRESIGN_EXPIRES_SECONDS }
+        ),
+        getSignedUrl(
+          client,
+          new PutObjectCommand({ Bucket: bucket, Key: thumbPath, ContentType: 'image/jpeg' }),
+          { expiresIn: PRESIGN_EXPIRES_SECONDS }
+        ),
+      ]);
 
-    return NextResponse.json({ uploadUrl, storagePath, thumbUploadUrl, thumbPath });
+      return NextResponse.json({ uploadUrl, storagePath, thumbUploadUrl, thumbPath });
+    } catch (presignErr) {
+      console.error('[public-apply:presign]', presignErr);
+      return NextResponse.json({ error: 'Failed to prepare upload' }, { status: 500 });
+    }
   }
 
   if (body.action === 'submit') {
@@ -135,6 +140,25 @@ export async function POST(
       return NextResponse.json({ error: 'Invalid thumbnailPath' }, { status: 400 });
     }
 
+    const safeAnswers = Array.isArray(body.answers)
+      ? body.answers
+          .slice(0, 20)
+          .filter((a) => a && typeof a === 'object')
+          .map((a) => ({
+            question: typeof (a as { question?: unknown }).question === 'string'
+              ? (a as { question: string }).question.slice(0, 500)
+              : '',
+            answer: typeof (a as { answer?: unknown }).answer === 'string'
+              ? (a as { answer: string }).answer.slice(0, 2000)
+              : '',
+          }))
+      : [];
+    const safeFlags = Array.isArray(body.securityFlags)
+      ? body.securityFlags
+          .slice(0, 20)
+          .filter((f): f is SecurityFlag => Boolean(f && typeof f === 'object'))
+      : [];
+
     const { data: doc, error: insErr } = await db
       .from('documents')
       .insert({
@@ -147,15 +171,16 @@ export async function POST(
         job_profile_id: job.id,
         file_hash: body.fileHash ?? null,
         cv_version: 1,
-        screening_answers: Array.isArray(body.answers) ? body.answers : [],
-        security_flags: Array.isArray(body.securityFlags) ? body.securityFlags : [],
+        screening_answers: safeAnswers,
+        security_flags: safeFlags,
         ocr_used: !!body.ocrUsed,
       })
       .select('id')
       .single();
 
     if (insErr || !doc) {
-      return NextResponse.json({ error: insErr?.message || 'Failed to save application' }, { status: 500 });
+      console.error('[public-apply:submit]', insErr);
+      return NextResponse.json({ error: 'Failed to save application' }, { status: 500 });
     }
 
     // Attempt AI extraction using the job owner's AI settings; fall back gracefully if unconfigured
@@ -188,17 +213,22 @@ export async function POST(
           await db.from('documents').update({ status: 'pending' }).eq('id', doc.id);
         }
       } catch (aiErr: unknown) {
-        await db.from('documents').update({ status: 'pending' }).eq('id', doc.id);
-        await logAiOperation(db, {
-          userId: job.user_id,
-          candidateId: doc.id,
-          jobProfileId: job.id,
-          operationType: AiOperationType.PUBLIC_CLASSIFICATION,
-          status: AiLogStatus.ERROR,
-          modelName: 'unknown',
-          promptVersion: '1.0-public-gdpr',
-          parameters: { error: aiErr instanceof Error ? aiErr.message : 'Unknown error' },
-        });
+        console.error('[public-apply:ai]', aiErr);
+        try {
+          await db.from('documents').update({ status: 'pending' }).eq('id', doc.id);
+          await logAiOperation(db, {
+            userId: job.user_id,
+            candidateId: doc.id,
+            jobProfileId: job.id,
+            operationType: AiOperationType.PUBLIC_CLASSIFICATION,
+            status: AiLogStatus.ERROR,
+            modelName: 'unknown',
+            promptVersion: '1.0-public-gdpr',
+            parameters: { error: aiErr instanceof Error ? aiErr.message : 'Unknown error' },
+          });
+        } catch (logErr) {
+          console.error('[public-apply:log]', logErr);
+        }
       }
     } else {
       await db.from('documents').update({ status: 'pending' }).eq('id', doc.id);

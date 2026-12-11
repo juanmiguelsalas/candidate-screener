@@ -32,13 +32,15 @@ export default function PdfViewerModal({
   const { t } = useLanguage();
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
-  const [scale, setScale] = useState(() => {
-    if (typeof window !== "undefined") {
-      if (window.innerWidth <= 580) return 0.6;
-      if (window.innerWidth <= 1024) return 0.8;
+  const [scale, setScale] = useState(1.2);
+
+  useEffect(() => {
+    if (window.innerWidth <= 580) {
+      setScale(0.6);
+    } else if (window.innerWidth <= 1024) {
+      setScale(0.8);
     }
-    return 1.2;
-  });
+  }, []);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -100,7 +102,10 @@ export default function PdfViewerModal({
         for (let i = 1; i <= numPages; i++) {
           const page = await pdfDoc.getPage(i);
           const textContent = await page.getTextContent();
-          const pageText = textContent.items.map((it: any) => it.str || "").join(" ").toLowerCase();
+          const pageText = textContent.items
+            .map((it) => ("str" in it ? it.str : ""))
+            .join(" ")
+            .toLowerCase();
           
           if (pageText.includes(searchLower)) {
             const el = pageRefs.current[i];
@@ -138,20 +143,20 @@ export default function PdfViewerModal({
         </div>
 
         <div className="pdf-toolbar-zoom">
-          <button className="btn btn-ghost btn-sm" onClick={() => setScale((s) => Math.max(0.6, s - 0.1))} title={t("pdfZoomOut")}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setScale((s) => Math.max(0.6, s - 0.1))} title={t("pdfZoomOut")} aria-label={t("pdfZoomOut")}>
             {t("pdfZoomOut")}
           </button>
           <span className="zoom-text">{Math.round(scale * 100)}%</span>
-          <button className="btn btn-ghost btn-sm" onClick={() => setScale((s) => Math.min(2.5, s + 0.1))} title={t("pdfZoomIn")}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setScale((s) => Math.min(2.5, s + 0.1))} title={t("pdfZoomIn")} aria-label={t("pdfZoomIn")}>
             {t("pdfZoomIn")}
           </button>
-          <button className="btn btn-ghost btn-sm" onClick={() => setScale(1.0)} title={t("pdfZoomReset")}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setScale(1.0)} title={t("pdfZoomReset")} aria-label={t("pdfZoomReset")}>
             {t("pdfZoomReset")}
           </button>
         </div>
 
         {!inline && (
-          <button className="pdf-toolbar-close" onClick={onClose} title="Close PDF">
+          <button type="button" className="pdf-toolbar-close" onClick={onClose} title="Close PDF" aria-label="Close PDF">
             ✕
           </button>
         )}

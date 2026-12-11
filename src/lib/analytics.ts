@@ -64,15 +64,20 @@ export function computeFunnelMetrics(
 
   const stageDurations = new Map<PipelineStage, number[]>();
   for (const list of eventsByCandidate.values()) {
-    const sorted = [...list].sort(
-      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-    );
+    const sorted = [...list].sort((a, b) => {
+      const ta = new Date(a.created_at).getTime();
+      const tb = new Date(b.created_at).getTime();
+      return (Number.isFinite(ta) ? ta : 0) - (Number.isFinite(tb) ? tb : 0);
+    });
     for (let i = 0; i < sorted.length - 1; i++) {
       const current = sorted[i];
       const next = sorted[i + 1];
-      const hours =
-        (new Date(next.created_at).getTime() - new Date(current.created_at).getTime()) /
-        MS_PER_HOUR;
+      const tCur = new Date(current.created_at).getTime();
+      const tNext = new Date(next.created_at).getTime();
+      if (!Number.isFinite(tCur) || !Number.isFinite(tNext)) {
+        continue;
+      }
+      const hours = (tNext - tCur) / MS_PER_HOUR;
       if (hours >= 0) {
         const arr = stageDurations.get(current.to_stage) ?? [];
         arr.push(hours);

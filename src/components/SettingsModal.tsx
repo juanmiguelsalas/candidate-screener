@@ -586,7 +586,7 @@ export default function SettingsModal({ session, onClose, mode = SettingsViewMod
                 </div>
               )}
 
-              <div style={{ display: "flex", gap: "10px", marginTop: "8px" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "8px" }}>
                 <button
                   type="submit"
                   className="btn btn-primary"

@@ -141,16 +141,20 @@ export default function CandidateTable({
 
   function SortHeader({ field, children, className = "" }: { field: SortField; children: React.ReactNode; className?: string }) {
     const active = sortField === field;
+    const ariaSort = active ? (sortDir === "asc" ? "ascending" : "descending") : "none";
     return (
-      <th
-        className={`th-sortable ${className}`}
-        onClick={() => onSort?.(field)}
-        title={`${t("sortBy")} ${field}`}
-      >
-        {children}
-        {active && (
-          <span className="sort-arrow">{sortDir === "asc" ? " ▲" : " ▼"}</span>
-        )}
+      <th className={`th-sortable ${className}`} aria-sort={ariaSort}>
+        <button
+          type="button"
+          className="th-sort-btn"
+          onClick={() => onSort?.(field)}
+          title={`${t("sortBy")} ${field}`}
+        >
+          {children}
+          {active && (
+            <span className="sort-arrow">{sortDir === "asc" ? " ▲" : " ▼"}</span>
+          )}
+        </button>
       </th>
     );
   }
@@ -204,8 +208,14 @@ export default function CandidateTable({
                       aria-label={`Select ${blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}`}
                     />
                   </td>
-                  <td className="col-name" onClick={() => setDetailCandidate(c)} style={{ cursor: "pointer" }}>
-                    <strong>{blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}</strong>
+                  <td className="col-name">
+                    <button
+                      type="button"
+                      className="table-name-btn"
+                      onClick={() => setDetailCandidate(c)}
+                    >
+                      <strong>{blindScreening ? anonymizeName(c.id) : (c.campos?.fullName || c.file_name)}</strong>
+                    </button>
                     {score?.status === "done" && score.reasoning && (
                       <p className="tabla-justificacion">{score.reasoning}</p>
                     )}

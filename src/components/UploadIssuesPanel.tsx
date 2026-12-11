@@ -78,16 +78,20 @@ export default function UploadIssuesPanel({
                     </div>
                     <div className="upload-issue-actions">
                       <button
+                        type="button"
                         className="btn btn-ghost btn-sm"
                         onClick={() => retryUpload(i)}
                         title={t("uploadRetryOneTitle")}
+                        aria-label={t("uploadRetryOneTitle")}
                       >
                         ↻
                       </button>
                       <button
+                        type="button"
                         className="btn btn-ghost btn-sm"
                         onClick={() => dismissFailed(i)}
                         title={t("uploadDismissTitle")}
+                        aria-label={t("uploadDismissTitle")}
                       >
                         ✕
                       </button>

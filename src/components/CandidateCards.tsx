@@ -333,18 +333,17 @@ export default function CandidateCards({
                 )}
 
                 <div className="card-footer">
-                  <a
+                  <button
+                    type="button"
                     className="card-ver-pdf"
-                    href="#"
                     onClick={(e) => {
-                      e.preventDefault();
                       e.stopPropagation();
                       setDetailCandidate(c);
                       setDetailInitialShowResume(true);
                     }}
                   >
                     {t("viewResumeBtn")} →
-                  </a>
+                  </button>
                   {noteCount > 0 && (
                     <span className="card-note-count" title={t("notesTooltip", { count: noteCount })}>
                       📝 {noteCount}

@@ -104,6 +104,7 @@ export function useCandidateMedia(candidateId: string | null, userId: string | n
     const fileList = Array.from(files);
     if (fileList.length === 0) return false;
 
+    const targetCandidateId = candidateId;
     setUploading(true);
     setUploadError(null);
 
@@ -165,7 +166,9 @@ export function useCandidateMedia(candidateId: string | null, userId: string | n
         }
       }
 
-      await fetchMedia();
+      if (activeCandidateRef.current === targetCandidateId) {
+        await fetchMedia();
+      }
       return true;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Upload failed";
@@ -188,6 +191,12 @@ export function useCandidateMedia(candidateId: string | null, userId: string | n
       if (error) throw error;
 
       setMediaItems((prev) => prev.filter((m) => m.id !== item.id));
+      if (urlsRef.current[item.id]) {
+        const nextUrls = { ...urlsRef.current };
+        delete nextUrls[item.id];
+        urlsRef.current = nextUrls;
+        setMediaUrls(nextUrls);
+      }
       return true;
     } catch (err: unknown) {
       console.error("Failed to delete media:", err);

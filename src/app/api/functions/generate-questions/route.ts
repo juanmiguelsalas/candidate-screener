@@ -35,8 +35,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const candidateId = body.candidate_id ?? '';
-  const jobProfileId = body.job_profile_id ?? '';
+  const candidateId = typeof body.candidate_id === 'string' ? body.candidate_id.trim() : '';
+  const jobProfileId = typeof body.job_profile_id === 'string' ? body.job_profile_id.trim() : '';
   const force = body.force === true;
   const lang = body.lang === 'it' ? 'it' : 'en';
 
@@ -66,7 +66,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Candidate or job profile not found' }, { status: 404 });
   }
 
-  if (!isAdmin && doc.user_id !== user.id && job.user_id !== user.id) {
+  if (!isAdmin && (doc.user_id !== user.id || job.user_id !== user.id)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
@@ -84,7 +84,13 @@ export async function POST(req: Request) {
     }
   }
 
-  const aiSettings = await getUserAiSettings(user.id);
+  let aiSettings;
+  try {
+    aiSettings = await getUserAiSettings(user.id);
+  } catch (err: unknown) {
+    console.error('[generate-questions] settings lookup failed:', err);
+    return NextResponse.json({ error: 'Failed to load AI settings' }, { status: 500 });
+  }
   if (!hasConfiguredAiKey(aiSettings)) {
     return NextResponse.json({ error: 'Missing AI API Key in Settings' }, { status: 400 });
   }
@@ -139,7 +145,8 @@ ${sanitizeText(JSON.stringify(doc.campos ?? {}, null, 2))}
       .single();
 
     if (upsertErr) {
-      return NextResponse.json({ error: upsertErr.message }, { status: 500 });
+      console.error('[generate-questions] upsert failed:', upsertErr);
+      return NextResponse.json({ error: 'Failed to save interview guide' }, { status: 500 });
     }
 
     await logAiOperation(db, {
@@ -156,16 +163,21 @@ ${sanitizeText(JSON.stringify(doc.campos ?? {}, null, 2))}
     return NextResponse.json({ guide: saved, cached: false });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to generate interview guide';
-    await logAiOperation(db, {
-      userId: user.id,
-      candidateId,
-      jobProfileId,
-      operationType: AiOperationType.INTERVIEW_QUESTIONS,
-      status: AiLogStatus.ERROR,
-      modelName: 'unknown',
-      promptVersion: '1.0',
-      parameters: { error: msg },
-    });
-    return NextResponse.json({ error: msg }, { status: 500 });
+    console.error('[generate-questions]', err);
+    try {
+      await logAiOperation(db, {
+        userId: user.id,
+        candidateId,
+        jobProfileId,
+        operationType: AiOperationType.INTERVIEW_QUESTIONS,
+        status: AiLogStatus.ERROR,
+        modelName: 'unknown',
+        promptVersion: '1.0',
+        parameters: { error: msg },
+      });
+    } catch (logErr) {
+      console.error('[generate-questions] log error:', logErr);
+    }
+    return NextResponse.json({ error: 'Failed to generate interview guide' }, { status: 500 });
   }
 }

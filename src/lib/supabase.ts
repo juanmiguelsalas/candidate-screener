@@ -44,8 +44,11 @@ export const supabase = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ bucket, path, contentType }),
           });
-          const presignJson = await presignRes.json();
-          if (!presignRes.ok) {
+          const presignJson = (await presignRes.json().catch(() => ({}))) as {
+            error?: string;
+            uploadUrl?: string;
+          };
+          if (!presignRes.ok || !presignJson.uploadUrl) {
             return { data: null, error: new Error(presignJson.error || 'Presign failed') };
           }
 
@@ -73,11 +76,14 @@ export const supabase = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ bucket, path, expiresIn }),
           });
-          const json = await res.json();
-          if (!res.ok) {
+          const json = (await res.json().catch(() => ({}))) as {
+            error?: string;
+            signedUrl?: string;
+          };
+          if (!res.ok || !json.signedUrl) {
             return { data: null, error: new Error(json.error || 'Signed URL failed') };
           }
-          return { data: { signedUrl: json.signedUrl as string }, error: null };
+          return { data: { signedUrl: json.signedUrl }, error: null };
         } catch (err: unknown) {
           return {
             data: null,
@@ -92,7 +98,7 @@ export const supabase = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ bucket, paths }),
           });
-          const json = await res.json();
+          const json = (await res.json().catch(() => ({}))) as { error?: string };
           if (!res.ok) {
             return { data: null, error: new Error(json.error || 'Delete failed') };
           }
@@ -107,24 +113,30 @@ export const supabase = {
     }),
   },
   functions: {
-    invoke: async (fnName: string, opts?: { body?: unknown }) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    invoke: async <T = any>(
+      fnName: string,
+      opts?: { body?: unknown }
+    ): Promise<{ data: T | null; error: Error | null }> => {
       try {
         const res = await fetch(`/api/functions/${fnName}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(opts?.body ?? {}),
         });
-        const json = await res.json().catch(() => ({}));
+        const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
         if (!res.ok) {
           return {
-            data: null as any,
-            error: new Error(json.error || `Function ${fnName} failed (${res.status})`),
+            data: null,
+            error: new Error(
+              typeof json.error === 'string' ? json.error : `Function ${fnName} failed (${res.status})`
+            ),
           };
         }
-        return { data: json, error: null };
+        return { data: json as T, error: null };
       } catch (err: unknown) {
         return {
-          data: null as any,
+          data: null,
           error: err instanceof Error ? err : new Error(`Function ${fnName} failed`),
         };
       }

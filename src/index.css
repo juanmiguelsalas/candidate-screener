@@ -1504,7 +1504,7 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
   animation: fadeIn 0.3s ease;
 }
 
-@media (max-width: 1300px) {
+@media (max-width: 1024px) {
   .detail-modal--resume-only {
     max-width: 100vw;
   }
@@ -1960,7 +1960,7 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
 /* ============================================================
    Responsive — Tablet & Mobile  (≤ 1300px)
    ============================================================ */
-@media (max-width: 1300px) {
+@media (max-width: 1024px) {
   /* ── Sidebar becomes an overlay drawer ── */
   .app-sidebar {
     position: fixed;
@@ -2833,7 +2833,7 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
 /* ============================================================
    Responsive additions for new features
    ============================================================ */
-@media (max-width: 1300px) {
+@media (max-width: 1024px) {
   .kanban-board {
     padding: 0 4px 12px;
     gap: 12px;
@@ -3484,7 +3484,7 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
 /* ============================================================
    Responsive Utilities & Overrides
    ============================================================ */
-@media (max-width: 1300px) {
+@media (max-width: 1024px) {
   .admin-section {
     margin-top: 1.5rem; /* Avoid scroll clipping in mobile sidebar */
   }
@@ -4807,8 +4807,6 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   border-radius: 0;
-  height: 60px;
-  padding: 0 16px;
 }
 
 .header-title {
@@ -4841,7 +4839,6 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
 
 .app-sidebar {
   background: var(--sidebar);
-  border-right: none;
   border-radius: 0;
 }
 
@@ -4851,7 +4848,7 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
   border-radius: 0;
 }
 
-.upload-zone.drag-over,
+.upload-zone--drag,
 .upload-zone:hover {
   border-color: var(--accent);
   background: var(--card-hover);
@@ -4867,7 +4864,7 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
   background: var(--card-hover);
 }
 
-.job-item.active {
+.job-item--active {
   background: var(--field-1);
   border-left: 3px solid var(--accent);
 }
@@ -4887,7 +4884,7 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
   padding: 3px;
 }
 
-.view-toggle button.active {
+.toggle-btn--active {
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 600;
@@ -4897,7 +4894,7 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
 .candidate-card,
 .kanban-column,
 .kanban-card,
-.table-wrap,
+.table-wrapper,
 .empty-state {
   background: var(--card);
   border-radius: 0;
@@ -4912,7 +4909,7 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
   transform: none;
 }
 
-.candidate-card.selected {
+.candidate-card--sel {
   outline: 2px solid var(--accent);
 }
 
@@ -4921,27 +4918,26 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
   border-radius: 0;
 }
 
-.candidate-table th {
+.candidates-table th {
   background: var(--bg);
 }
 
-.candidate-table tr:hover td {
+.candidates-table tr:hover td {
   background: var(--card-hover);
 }
 
 /* Modals & Overlays */
-.modal-overlay {
+.detail-overlay {
   background: rgba(13, 6, 11, 0.85);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
-.modal-box,
-.confirm-modal-box,
-.legal-modal-content,
-.compare-modal-box,
-.batch-action-bar,
-.cookie-banner {
+.confirm-modal,
+.legal-panel--center,
+.compare-modal,
+.batch-bar,
+.storage-consent-banner {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 0;
@@ -4950,12 +4946,12 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
   -webkit-backdrop-filter: none;
 }
 
-.modal-header {
+.compare-header {
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
 
-.score-ring-value {
+.score-ring-text {
   font-variant-numeric: tabular-nums;
 }
 
@@ -5079,4 +5075,204 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
 
 .public-field {
   margin-bottom: 0.9rem;
+}
+
+/* ── Responsive, Accessibility & Mobile Viewport Fixes ── */
+.app-layout,
+.splash,
+.auth-screen,
+.public-portal-page {
+  min-height: 100dvh;
+}
+
+.app-layout {
+  height: 100dvh;
+}
+
+.detail-modal,
+.compare-modal,
+.pdf-viewer-modal,
+.media-modal-content,
+.send-email-modal,
+.legal-panel--drawer,
+.legal-panel--center {
+  max-height: 92dvh;
+}
+
+.btn {
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.th-sort-btn,
+.table-name-btn {
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+
+.kanban-drag-handle {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  padding: 4px 6px;
+  font-size: 1rem;
+  line-height: 1;
+  border-radius: 4px;
+}
+
+.kanban-drag-handle:hover {
+  color: var(--text);
+  background: var(--card-hover);
+}
+
+/* Z-index layering fixes */
+.batch-dropdown-menu {
+  z-index: 95;
+}
+
+.storage-consent-banner {
+  z-index: 120;
+}
+
+.detail-overlay {
+  z-index: 200;
+}
+
+.confirm-overlay {
+  z-index: 250;
+}
+
+.confirm-modal {
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+@media (hover: none), (max-width: 1024px) {
+  .media-card-actions {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .controls-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .controls-bar .score-action {
+    margin-left: 0;
+  }
+
+  .batch-bar {
+    flex-wrap: wrap;
+    max-width: calc(100vw - 24px);
+    gap: 8px;
+  }
+
+  .pdf-viewer-toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pdf-sidebar-pane {
+    width: 220px;
+  }
+}
+
+@media (max-width: 768px) {
+  .compare-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .compare-column {
+    min-width: 0;
+  }
+
+  .compare-modal,
+  .pdf-viewer-modal,
+  .media-modal-content,
+  .send-email-modal,
+  .rediscover-modal {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+  }
+
+  .detail-modal-pdf-pane {
+    height: 50dvh;
+    min-height: 300px;
+  }
+
+  .pdf-scroll-pane {
+    padding: 12px;
+  }
+
+  .pdf-pages-list {
+    padding: 0 4px;
+  }
+
+  /* Hide secondary table columns on mobile and unstick name column */
+  .candidates-table .col-num,
+  .candidates-table .col-contact,
+  .candidates-table .col-edu,
+  .candidates-table .col-skills {
+    display: none;
+  }
+
+  .candidates-table .col-name {
+    position: static;
+    min-width: 120px;
+  }
+
+  /* 44px minimum touch targets on mobile */
+  .btn-sm,
+  .btn-sidebar-toggle,
+  .sort-dir-btn,
+  .filter-chip,
+  .stage-pill,
+  .detail-close,
+  .compare-close,
+  .pdf-toolbar-close,
+  .media-action-btn,
+  .media-modal-close,
+  .legal-close-btn,
+  .note-delete,
+  .batch-bar-close,
+  .kanban-drag-handle {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .legal-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .media-modal-content,
+  .send-email-modal,
+  .confirm-modal {
+    padding: 16px;
+  }
+
+  .storage-consent-banner {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+    transform: none;
+  }
 }

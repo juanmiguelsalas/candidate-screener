@@ -12,14 +12,15 @@ export type LegalLayoutMode = "drawer" | "center";
 
 export default function LegalModal({ initialTab = "privacy", onClose }: Props) {
   const [activeTab, setActiveTab] = useState<LegalTab>(initialTab);
-  const [layoutMode, setLayoutMode] = useState<LegalLayoutMode>(() => {
-    if (typeof window === "undefined") {
-      return "drawer";
-    }
-    const saved = localStorage.getItem("legal_modal_layout");
-    return saved === "center" || saved === "drawer" ? saved : "drawer";
-  });
+  const [layoutMode, setLayoutMode] = useState<LegalLayoutMode>("drawer");
   const { t, language } = useLanguage();
+
+  useEffect(() => {
+    const saved = localStorage.getItem("legal_modal_layout");
+    if (saved === "center" || saved === "drawer") {
+      setLayoutMode(saved);
+    }
+  }, []);
 
   const toggleLayoutMode = () => {
     const next: LegalLayoutMode = layoutMode === "drawer" ? "center" : "drawer";
@@ -70,17 +71,17 @@ export default function LegalModal({ initialTab = "privacy", onClose }: Props) {
               {layoutMode === "drawer" ? (
                 <>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                    <line x1="3" y1="9" x2="21" y2="9"/>
-                    <line x1="9" y1="21" x2="9" y2="9"/>
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                    <line x1="3" y1="9" x2="21" y2="9" />
+                    <line x1="9" y1="21" x2="9" y2="9" />
                   </svg>
                   <span>{t("legalCenterBadge")}</span>
                 </>
               ) : (
                 <>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                    <line x1="15" y1="3" x2="15" y2="21"/>
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                    <line x1="15" y1="3" x2="15" y2="21" />
                   </svg>
                   <span>{t("legalSideBadge")}</span>
                 </>

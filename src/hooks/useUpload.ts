@@ -309,7 +309,7 @@ export function useUpload(
       return;
     }
 
-    setPendingDuplicates((prev) => prev.filter((_, i) => i !== index));
+    setPendingDuplicates((prev) => prev.filter((p) => p !== item));
 
     if (action === "skip") {
       setSkippedDuplicates((prev) => [
@@ -376,6 +376,11 @@ export function useUpload(
         if (updErr) {
           console.error("[useUpload] Failed to mark replacement error:", updErr.message);
         }
+        setFailedUploads((prev) => [
+          ...prev,
+          { file: item.file, fileName: item.fileName, error: fnErr.message, phase: t("errorProcessing") },
+        ]);
+        setUploadError(`"${item.fileName}" failed — see details below.`);
       }
       onUploaded?.();
     } catch (err: unknown) {

@@ -26,7 +26,10 @@ export async function POST(req: Request) {
   try {
     const bucketName = typeof body.bucket === 'string' ? body.bucket : '';
     const path = typeof body.path === 'string' ? body.path : '';
-    const requestedExpiry = typeof body.expiresIn === 'number' ? body.expiresIn : 300;
+    const requestedExpiry =
+      typeof body.expiresIn === 'number' && Number.isFinite(body.expiresIn)
+        ? body.expiresIn
+        : 300;
     const expiresIn = Math.max(30, Math.min(requestedExpiry, MAX_SIGNED_URL_SECONDS));
 
     if (!isSafeStoragePath(path)) {
@@ -49,12 +52,20 @@ export async function POST(req: Request) {
             .maybeSingle();
           isOwner = media?.user_id === user.id;
         } else {
-          const { data: doc } = await db
+          // Use separate parameterized queries to avoid PostgREST filter injection
+          const { data: docByPath } = await db
             .from('documents')
             .select('user_id')
-            .or(`storage_path.eq.${path},thumbnail_path.eq.${path}`)
+            .eq('storage_path', path)
             .maybeSingle();
-          isOwner = doc?.user_id === user.id;
+          const { data: docByThumb } = docByPath
+            ? { data: docByPath }
+            : await db
+                .from('documents')
+                .select('user_id')
+                .eq('thumbnail_path', path)
+                .maybeSingle();
+          isOwner = docByThumb?.user_id === user.id;
         }
 
         if (!isOwner) {
@@ -69,7 +80,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ signedUrl });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to sign URL';
-    return NextResponse.json({ error: message }, { status: 400 });
+    console.error('[signed-url]', err);
+    return NextResponse.json({ error: 'Failed to sign URL' }, { status: 500 });
   }
 }

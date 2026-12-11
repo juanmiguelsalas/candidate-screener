@@ -111,29 +111,29 @@ export default function RediscoverModal({
   }, [onClose]);
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" onClick={onClose}>
+    <div className="detail-overlay" role="dialog" aria-modal="true" aria-labelledby="rediscover-title" onClick={onClose}>
       <div
-        className="modal-content"
-        style={{ maxWidth: 680, width: "92%" }}
+        className="compare-modal rediscover-modal"
+        style={{ maxWidth: 680, width: "92%", height: "auto", maxHeight: "88dvh" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="modal-header">
+        <div className="compare-header">
           <div>
-            <h3>Silver Medalists — {jobTitle}</h3>
+            <h3 id="rediscover-title">Silver Medalists — {jobTitle}</h3>
             <p className="muted" style={{ fontSize: "0.85rem", marginTop: 4 }}>
               Discover compatible candidates from previous job openings.
             </p>
           </div>
-          <button type="button" className="btn-icon" onClick={onClose} aria-label="Close">
+          <button type="button" className="compare-close" onClick={onClose} aria-label="Close">
             ✕
           </button>
         </div>
 
-        <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div className="rediscover-body" style={{ display: "flex", flexDirection: "column", gap: 12, padding: "16px 20px", overflowY: "auto" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             <button
               type="button"
-              className="btn-primary"
+              className="btn btn-primary"
               onClick={runSearch}
               disabled={loading || importing}
             >
@@ -143,7 +143,7 @@ export default function RediscoverModal({
             {selectedIds.size > 0 && (
               <button
                 type="button"
-                className="btn-primary"
+                className="btn btn-primary"
                 onClick={handleImport}
                 disabled={importing}
               >

@@ -226,7 +226,7 @@ export default function UserManagementModal({ session, onClose }: Props) {
             ) : loadError ? (
               <p className="form-error">{loadError}</p>
             ) : (
-              <div style={{ maxHeight: "350px", overflowY: "auto", border: "1px solid var(--border)", borderRadius: "6px" }}>
+              <div style={{ maxHeight: "350px", overflowY: "auto", overflowX: "auto", border: "1px solid var(--border)", borderRadius: "6px" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
                   <thead>
                     <tr style={{ background: "var(--card-hover)", borderBottom: "1px solid var(--border)" }}>

@@ -32,9 +32,9 @@ function LogoIcon({ size = 56 }: { size?: number }) {
   return <LogoMark variant="notched-cs" size={size} />;
 }
 
-/** Check if we're on a mobile-width viewport */
+/** Check if we're on a mobile/tablet-width viewport */
 function isMobileViewport() {
-  return typeof window !== "undefined" && window.innerWidth <= 1300;
+  return typeof window !== "undefined" && window.innerWidth <= 1024;
 }
 
 export default function App() {
@@ -48,15 +48,28 @@ export default function App() {
 
   // ── View & layout ──
   const [view, setView] = useState<View>("cards");
-  const [sidebarOpen, setSidebarOpen] = useState(() => !isMobileViewport());
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [selectedOnly, setSelectedOnly] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [blindScreening, setBlindScreening] = useState(() => {
-    if (typeof window === "undefined") {
-      return false;
+  const [blindScreening, setBlindScreening] = useState(false);
+
+  useEffect(() => {
+    setSidebarOpen(!isMobileViewport());
+    setBlindScreening(localStorage.getItem("blindScreening") === "true");
+  }, []);
+
+  useEffect(() => {
+    if (!showAuthModal) {
+      return;
     }
-    return localStorage.getItem("blindScreening") === "true";
-  });
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowAuthModal(false);
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [showAuthModal]);
 
   const toggleBlindScreening = useCallback(() => {
     setBlindScreening((prev) => {
@@ -329,7 +342,16 @@ export default function App() {
         {/* Backdrop for mobile sidebar drawer */}
         <div
           className={`sidebar-backdrop ${sidebarOpen ? '' : 'sidebar-backdrop--hidden'}`}
+          role="button"
+          tabIndex={sidebarOpen ? 0 : -1}
+          aria-label={t("hideSidebar")}
           onClick={() => setSidebarOpen(false)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
+              e.preventDefault();
+              setSidebarOpen(false);
+            }
+          }}
         />
         <aside className={`app-sidebar ${sidebarOpen ? '' : 'app-sidebar--collapsed'}`}>
           <Sidebar
@@ -572,7 +594,11 @@ export default function App() {
               confirmLabel={t("deleteAction")}
               cancelLabel={t("cancel")}
               danger
-              onConfirm={() => jobs.handleDeleteJob(jobs.pendingDeleteJob!)}
+              onConfirm={() => {
+                if (jobs.pendingDeleteJob) {
+                  jobs.handleDeleteJob(jobs.pendingDeleteJob);
+                }
+              }}
               onCancel={jobs.cancelDeleteJob}
             />
           )}
@@ -588,7 +614,11 @@ export default function App() {
               confirmLabel={t("deleteAction")}
               cancelLabel={t("cancel")}
               danger
-              onConfirm={() => candidates.remove(candidates.pendingRemoveCandidate!)}
+              onConfirm={() => {
+                if (candidates.pendingRemoveCandidate) {
+                  candidates.remove(candidates.pendingRemoveCandidate);
+                }
+              }}
               onCancel={candidates.cancelRemove}
             />
           )}

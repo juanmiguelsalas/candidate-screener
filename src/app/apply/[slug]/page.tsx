@@ -50,7 +50,8 @@ export default function PublicApplySlugPage() {
     if (!slug) {
       return;
     }
-    fetch(`/api/public/apply/${encodeURIComponent(slug)}`)
+    const controller = new AbortController();
+    fetch(`/api/public/apply/${encodeURIComponent(slug)}`, { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) {
           setNotFound(true);
@@ -63,8 +64,18 @@ export default function PublicApplySlugPage() {
         }
         setJob(json.job);
       })
-      .catch(() => setNotFound(true))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return;
+        }
+        setNotFound(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      });
+    return () => controller.abort();
   }, [slug]);
 
   const MAX_PDF_BYTES = 20 * 1024 * 1024;

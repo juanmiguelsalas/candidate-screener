@@ -18,30 +18,46 @@ interface Props {
 export default function AnalyticsView({ candidates, scores, jobOpening }: Props) {
   const { t } = useLanguage();
   const [events, setEvents] = useState<StageEventRow[]>([]);
+  const [eventsError, setEventsError] = useState<string | null>(null);
+
+  const candidateIdsKey = useMemo(
+    () => candidates.map((c) => c.id).sort().join(","),
+    [candidates]
+  );
 
   useEffect(() => {
     let active = true;
-    const ids = candidates.map((c) => c.id);
+    const ids = candidateIdsKey ? candidateIdsKey.split(",") : [];
     if (ids.length === 0) {
       setEvents([]);
+      setEventsError(null);
       return;
     }
+    setEventsError(null);
     supabase
       .from("candidate_stage_events")
       .select("*")
       .in("candidate_id", ids)
-      .then(({ data, error }) => {
-        if (!active) return;
-        if (error) {
-          console.error("[AnalyticsView] Failed to load stage events:", error.message);
-          return;
+      .then(
+        ({ data, error }) => {
+          if (!active) return;
+          if (error) {
+            console.error("[AnalyticsView] Failed to load stage events:", error.message);
+            setEventsError("Failed to load stage history.");
+            return;
+          }
+          setEvents((data as StageEventRow[]) ?? []);
+        },
+        (err) => {
+          if (!active) return;
+          console.error("[AnalyticsView] Failed to load stage events:", err);
+          setEventsError("Failed to load stage history.");
         }
-        setEvents((data as StageEventRow[]) ?? []);
-      });
+      );
     return () => {
       active = false;
     };
-  }, [candidates]);
+  }, [candidateIdsKey]);
 
   const metrics = useMemo(
     () => computeFunnelMetrics(candidates, scores, events),

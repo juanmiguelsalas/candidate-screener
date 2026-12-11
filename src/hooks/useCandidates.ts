@@ -65,19 +65,28 @@ export function useCandidates(
       .select("id, file_name, status, thumbnail_path, campos, created_at, updated_at, error_message, storage_path, user_id, seleccionado, stage, job_profile_id")
       .eq("job_profile_id", jobOpening.id)
       .order("created_at", { ascending: false })
-    .then(({ data, error }) => {
-      if (!cancelled) {
-        if (error) {
-          setCandidatesError(error.message);
-          setCandidates([]);
-        } else {
-          setCandidatesError(null);
-          const rows = (data ?? []) as Record<string, unknown>[];
-          setCandidates(rows.map(mapDocumentRow));
+    .then(
+      ({ data, error }) => {
+        if (!cancelled) {
+          if (error) {
+            setCandidatesError(error.message);
+            setCandidates([]);
+          } else {
+            setCandidatesError(null);
+            const rows = (data ?? []) as Record<string, unknown>[];
+            setCandidates(rows.map(mapDocumentRow));
+          }
+          setLoading(false);
         }
-        setLoading(false);
+      },
+      (err) => {
+        if (!cancelled) {
+          setCandidatesError(err instanceof Error ? err.message : "Failed to load candidates");
+          setCandidates([]);
+          setLoading(false);
+        }
       }
-    });
+    );
     return () => { cancelled = true; };
   }, [userId, refreshKey, jobOpening?.id]);
 
@@ -86,6 +95,10 @@ export function useCandidates(
   // Perf fix: memoized to avoid map().join() running on every render
   const candidateIdKey = useMemo(
     () => candidates.map((c) => c.id).join(","),
+    [candidates]
+  );
+  const candidateThumbKey = useMemo(
+    () => candidates.map((c) => `${c.id}:${c.thumbnail_path ?? ""}`).join(","),
     [candidates]
   );
 
@@ -98,14 +111,19 @@ export function useCandidates(
     const ids = candidates.map((c) => c.id);
     supabase
       .rpc("get_note_counts", { candidate_ids: ids })
-      .then(({ data }) => {
-        if (cancelled) return;
-        const counts: Record<string, number> = {};
-        (data ?? []).forEach((row: { candidate_id: string; note_count: number }) => {
-          counts[row.candidate_id] = Number(row.note_count);
-        });
-        setNoteCounts(counts);
-      });
+      .then(
+        ({ data, error }) => {
+          if (cancelled || error) return;
+          const counts: Record<string, number> = {};
+          (data ?? []).forEach((row: { candidate_id: string; note_count: number }) => {
+            counts[row.candidate_id] = Number(row.note_count);
+          });
+          setNoteCounts(counts);
+        },
+        (err) => {
+          console.error("[useCandidates] get_note_counts failed:", err);
+        }
+      );
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [candidateIdKey]);
@@ -117,21 +135,29 @@ export function useCandidates(
       .from("candidate_scores")
     .select("*")
     .eq("job_profile_id", jobOpening.id)
-    .then(({ data, error }) => {
-      if (cancelled) return;
-      if (error) {
-        setCandidatesError((prev) => prev ? `${prev} | Scores: ${error.message}` : `Scores: ${error.message}`);
-        setScores({});
-      } else {
-        const rows = (data ?? []) as Record<string, unknown>[];
-        const map: Record<string, CandidateScoreRow> = {};
-        rows.forEach((s) => {
-          const mapped = mapScoreRow(s);
-          map[mapped.candidate_id] = mapped;
-        });
-        setScores(map);
+    .then(
+      ({ data, error }) => {
+        if (cancelled) return;
+        if (error) {
+          setCandidatesError(`Scores: ${error.message}`);
+          setScores({});
+        } else {
+          const rows = (data ?? []) as Record<string, unknown>[];
+          const map: Record<string, CandidateScoreRow> = {};
+          rows.forEach((s) => {
+            const mapped = mapScoreRow(s);
+            map[mapped.candidate_id] = mapped;
+          });
+          setScores(map);
+        }
+      },
+      (err) => {
+        if (!cancelled) {
+          setCandidatesError(`Scores: ${err instanceof Error ? err.message : "Network error"}`);
+          setScores({});
+        }
       }
-    });
+    );
     return () => { cancelled = true; };
   // Perf fix: depend on jobOpening?.id (primitive), not jobOpening object
   // (object identity changes on token refresh even when the job hasn't changed)
@@ -142,119 +168,154 @@ export function useCandidates(
   useEffect(() => {
     let cancelled = false;
     async function loadPhotos() {
-      const pending = candidates.filter(
-        (c) =>
-          c.thumbnail_path &&
-          (!photosRef.current[c.id] || Date.now() - (thumbTsRef.current[c.id] ?? 0) > URL_TTL_MS) &&
-          !thumbErrRef.current[c.id]
-      );
-      if (pending.length === 0) return;
+      try {
+        const pending = candidates.filter(
+          (c) =>
+            c.thumbnail_path &&
+            (!photosRef.current[c.id] || Date.now() - (thumbTsRef.current[c.id] ?? 0) > URL_TTL_MS) &&
+            !thumbErrRef.current[c.id]
+        );
+        if (pending.length === 0) return;
 
-      // Fetch signed URLs, checking pdfs bucket first with candidate-media fallback
-      const results = await Promise.all(
-        pending.map(async (c) => {
-          const path = c.thumbnail_path!;
-          let { data } = await supabase.storage
-            .from("pdfs")
-            .createSignedUrl(path, 3600);
-
-          if (!data?.signedUrl) {
-            const fallback = await supabase.storage
-              .from("candidate-media")
+        // Fetch signed URLs, checking pdfs bucket first with candidate-media fallback
+        const results = await Promise.all(
+          pending.map(async (c) => {
+            const path = c.thumbnail_path!;
+            let { data } = await supabase.storage
+              .from("pdfs")
               .createSignedUrl(path, 3600);
-            if (fallback.data?.signedUrl) {
-              data = fallback.data;
+
+            if (!data?.signedUrl) {
+              const fallback = await supabase.storage
+                .from("candidate-media")
+                .createSignedUrl(path, 3600);
+              if (fallback.data?.signedUrl) {
+                data = fallback.data;
+              }
             }
+            return { c, data };
+          })
+        );
+
+        if (cancelled) return;
+
+        const newPhotos = { ...photosRef.current };
+        const newTs = { ...thumbTsRef.current };
+        const newErr = { ...thumbErrRef.current };
+
+        results.forEach(({ c, data }) => {
+          if (data?.signedUrl) {
+            newPhotos[c.id] = data.signedUrl;
+            newTs[c.id] = Date.now();
+          } else {
+            newErr[c.id] = true;
           }
-          return { c, data };
-        })
-      );
+        });
 
-      if (cancelled) return;
-
-      const newPhotos = { ...photosRef.current };
-      const newTs = { ...thumbTsRef.current };
-      const newErr = { ...thumbErrRef.current };
-
-      results.forEach(({ c, data }) => {
-        if (data?.signedUrl) {
-          newPhotos[c.id] = data.signedUrl;
-          newTs[c.id] = Date.now();
-        } else {
-          newErr[c.id] = true;
-        }
-      });
-
-      photosRef.current = newPhotos;
-      thumbTsRef.current = newTs;
-      thumbErrRef.current = newErr;
-      setPhotos(newPhotos); // Single state update instead of N separate updates
+        photosRef.current = newPhotos;
+        thumbTsRef.current = newTs;
+        thumbErrRef.current = newErr;
+        setPhotos(newPhotos);
+      } catch (err) {
+        console.error("[useCandidates] loadPhotos failed:", err);
+      }
     }
     loadPhotos();
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [candidateIdKey]);
+  }, [candidateThumbKey]);
 
   async function toggleSelection(c: DocumentRow) {
     const newVal = !c.selected;
     setCandidates((prev) => prev.map((d) => (d.id === c.id ? { ...d, selected: newVal } : d)));
-    const { error } = await supabase
-      .from("documents")
-      .update({ seleccionado: newVal })
-      .eq("id", c.id);
-    if (error) {
+    try {
+      const { error } = await supabase
+        .from("documents")
+        .update({ seleccionado: newVal })
+        .eq("id", c.id);
+      if (error) {
+        throw error;
+      }
+    } catch (err) {
+      console.error("[toggleSelection] failed:", err);
       setCandidates((prev) => prev.map((d) => (d.id === c.id ? { ...d, selected: c.selected } : d)));
     }
   }
 
   async function updateStage(candidateId: string, newStage: PipelineStage) {
-    const oldStage = candidates.find((d) => d.id === candidateId)?.stage;
-    setCandidates((prev) => prev.map((d) => (d.id === candidateId ? { ...d, stage: newStage } : d)));
-    const { error } = await supabase
-      .from("documents")
-      .update({ stage: newStage })
-      .eq("id", candidateId);
-    if (error && oldStage) {
-      // Revert to the captured old stage on failure
-      setCandidates((prev) => prev.map((d) =>
-        d.id === candidateId ? { ...d, stage: oldStage } : d
-      ));
+    let oldStage: PipelineStage | undefined;
+    setCandidates((prev) =>
+      prev.map((d) => {
+        if (d.id === candidateId) {
+          oldStage = d.stage;
+          return { ...d, stage: newStage };
+        }
+        return d;
+      })
+    );
+    try {
+      const { error } = await supabase
+        .from("documents")
+        .update({ stage: newStage })
+        .eq("id", candidateId);
+      if (error) {
+        throw error;
+      }
+    } catch (err) {
+      console.error("[updateStage] failed:", err);
+      if (oldStage) {
+        setCandidates((prev) =>
+          prev.map((d) => (d.id === candidateId ? { ...d, stage: oldStage! } : d))
+        );
+      }
     }
   }
 
   const fetchNotes = useCallback(async (candidateId: string) => {
-    const { data } = await supabase
-      .from("candidate_notes")
-      .select("*")
-      .eq("candidate_id", candidateId)
-      .order("created_at", { ascending: false });
-    const rows = (data ?? []) as CandidateNoteRow[];
-    setNotes((prev) => ({ ...prev, [candidateId]: rows }));
-    setNoteCounts((prev) => ({ ...prev, [candidateId]: rows.length }));
-    return rows;
+    try {
+      const { data, error } = await supabase
+        .from("candidate_notes")
+        .select("*")
+        .eq("candidate_id", candidateId)
+        .order("created_at", { ascending: false });
+      if (error) {
+        throw error;
+      }
+      const rows = (data ?? []) as CandidateNoteRow[];
+      setNotes((prev) => ({ ...prev, [candidateId]: rows }));
+      setNoteCounts((prev) => ({ ...prev, [candidateId]: rows.length }));
+      return rows;
+    } catch (err) {
+      console.error("[fetchNotes] failed:", err);
+      return [];
+    }
   }, []);
 
   async function addNote(candidateId: string, content: string) {
-    const { data, error } = await supabase
-      .from("candidate_notes")
-      .insert({ user_id: userId, candidate_id: candidateId, content })
-      .select()
-      .single();
-    if (error || !data) return null;
-    const note = data as CandidateNoteRow;
-    setNotes((prev) => ({
-      ...prev,
-      [candidateId]: [note, ...(prev[candidateId] ?? [])],
-    }));
-    setNoteCounts((prev) => ({ ...prev, [candidateId]: (prev[candidateId] ?? 0) + 1 }));
-    return note;
+    try {
+      const { data, error } = await supabase
+        .from("candidate_notes")
+        .insert({ user_id: userId, candidate_id: candidateId, content })
+        .select()
+        .single();
+      if (error || !data) return null;
+      const note = data as CandidateNoteRow;
+      setNotes((prev) => ({
+        ...prev,
+        [candidateId]: [note, ...(prev[candidateId] ?? [])],
+      }));
+      setNoteCounts((prev) => ({ ...prev, [candidateId]: (prev[candidateId] ?? 0) + 1 }));
+      return note;
+    } catch (err) {
+      console.error("[addNote] failed:", err);
+      return null;
+    }
   }
 
   async function deleteNote(noteId: string, candidateId: string) {
     const previousNotes = notes[candidateId] ?? [];
     const previousCount = noteCounts[candidateId] ?? 0;
 
-    // Optimistic UI updates
     setNotes((prev) => ({
       ...prev,
       [candidateId]: previousNotes.filter((n) => n.id !== noteId),
@@ -264,10 +325,13 @@ export function useCandidates(
       [candidateId]: Math.max(0, previousCount - 1),
     }));
 
-    const { error } = await supabase.from("candidate_notes").delete().eq("id", noteId);
-    if (error) {
-      console.error("[deleteNote] Failed to delete note:", error);
-      // Revert optimistic updates
+    try {
+      const { error } = await supabase.from("candidate_notes").delete().eq("id", noteId);
+      if (error) {
+        throw error;
+      }
+    } catch (err) {
+      console.error("[deleteNote] Failed to delete note:", err);
       setNotes((prev) => ({
         ...prev,
         [candidateId]: previousNotes,
@@ -420,7 +484,8 @@ export function useCandidates(
     // ── Score filter ──────────────────────────────────────────────
     if (jobOpening && (filters.scoreMin != null || filters.scoreMax != null)) {
       list = list.filter((c) => {
-        const score = scores[c.id]?.score;
+        const s = scores[c.id];
+        const score = s?.human_override_score ?? s?.score;
         if (score == null) return false;
         if (filters.scoreMin != null && score < filters.scoreMin) return false;
         if (filters.scoreMax != null && score > filters.scoreMax) return false;
@@ -434,8 +499,8 @@ export function useCandidates(
 
     if (sortField === "score" && jobOpening) {
       sorted.sort((a, b) => {
-        const sa = scores[a.id]?.score ?? -1;
-        const sb = scores[b.id]?.score ?? -1;
+        const sa = scores[a.id]?.human_override_score ?? scores[a.id]?.score ?? -1;
+        const sb = scores[b.id]?.human_override_score ?? scores[b.id]?.score ?? -1;
         return (sb - sa) * dir;
       });
     } else if (sortField === "name") {
@@ -487,8 +552,8 @@ export function useCandidates(
     } else if (jobOpening) {
       // Default sort by score when a job opening is selected
       sorted.sort((a, b) => {
-        const sa = scores[a.id]?.score ?? -1;
-        const sb = scores[b.id]?.score ?? -1;
+        const sa = scores[a.id]?.human_override_score ?? scores[a.id]?.score ?? -1;
+        const sb = scores[b.id]?.human_override_score ?? scores[b.id]?.score ?? -1;
         return sb - sa;
       });
     }
@@ -516,18 +581,22 @@ export function useCandidates(
       };
     });
 
-    const { error } = await supabase
-      .from("candidate_scores")
-      .update({
-        is_human_reviewed: isReviewed,
-        human_override_score: scoreVal,
-        reviewer_notes: notesText,
-      })
-      .eq("candidate_id", candidateId)
-      .eq("job_profile_id", jobOpening.id);
+    try {
+      const { error } = await supabase
+        .from("candidate_scores")
+        .update({
+          is_human_reviewed: isReviewed,
+          human_override_score: scoreVal,
+          reviewer_notes: notesText,
+        })
+        .eq("candidate_id", candidateId)
+        .eq("job_profile_id", jobOpening.id);
 
-    if (error) {
-      console.error("[updateHumanOverride] Failed to update override in DB:", error);
+      if (error) {
+        throw error;
+      }
+    } catch (err) {
+      console.error("[updateHumanOverride] Failed to update override in DB:", err);
       if (previousScore) {
         setScores((prev) => ({
           ...prev,

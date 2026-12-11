@@ -164,28 +164,32 @@ export async function generateThumbnail(
         : await fileOrBuffer.arrayBuffer();
     if (process.env.NODE_ENV !== 'production') console.log('[thumbnail] Starting PDF load, buffer size:', arrayBuffer.byteLength);
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-    if (process.env.NODE_ENV !== 'production') console.log('[thumbnail] PDF loaded, pages:', pdf.numPages);
-    const page = await pdf.getPage(1);
-    const viewport = page.getViewport({ scale: 0.65 });
-    if (process.env.NODE_ENV !== 'production') console.log('[thumbnail] Viewport:', viewport.width, 'x', viewport.height);
+    try {
+      if (process.env.NODE_ENV !== 'production') console.log('[thumbnail] PDF loaded, pages:', pdf.numPages);
+      const page = await pdf.getPage(1);
+      const viewport = page.getViewport({ scale: 0.65 });
+      if (process.env.NODE_ENV !== 'production') console.log('[thumbnail] Viewport:', viewport.width, 'x', viewport.height);
 
-    const canvas = document.createElement('canvas');
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      console.error('[thumbnail] Could not get 2d canvas context');
-      return null;
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        console.error('[thumbnail] Could not get 2d canvas context');
+        return null;
+      }
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      if (process.env.NODE_ENV !== 'production') console.log('[thumbnail] Render complete');
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.8)
+      );
+      if (process.env.NODE_ENV !== 'production') console.log('[thumbnail] Blob result:', blob ? `${blob.size} bytes` : 'null');
+      return blob;
+    } finally {
+      await pdf.destroy();
     }
-
-    await page.render({ canvasContext: ctx, viewport }).promise;
-    if (process.env.NODE_ENV !== 'production') console.log('[thumbnail] Render complete');
-
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/jpeg', 0.8)
-    );
-    if (process.env.NODE_ENV !== 'production') console.log('[thumbnail] Blob result:', blob ? `${blob.size} bytes` : 'null');
-    return blob;
   } catch (err) {
     console.error('[thumbnail] generateThumbnail failed:', err);
     return null;

@@ -128,37 +128,43 @@ export default function CandidateDetailModal({
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
   const [loadingPdfUrl, setLoadingPdfUrl] = useState(false);
 
-  const fetchPdfUrl = useCallback(async () => {
-    if (signedUrl) return;
-    try {
-      setLoadingPdfUrl(true);
-      const url = await getSignedUrl(candidate.storage_path);
-      setSignedUrl(url);
-    } catch (err) {
-      console.error("Failed to load PDF resume url:", err);
-    } finally {
-      setLoadingPdfUrl(false);
-    }
-  }, [candidate.storage_path, getSignedUrl, signedUrl]);
-
-  useEffect(() => {
-    if (showResumeSplit) {
-      fetchPdfUrl();
-    }
-  }, [showResumeSplit, fetchPdfUrl]);
-
-  // Load URL on mount if initialShowResume is true
-  useEffect(() => {
-    if (initialShowResume) {
-      setShowResumeSplit(true);
-      fetchPdfUrl();
-    }
-  }, [initialShowResume, fetchPdfUrl]);
-
   // Reset signed URL when candidate ID changes
   useEffect(() => {
     setSignedUrl(null);
   }, [candidate.id]);
+
+  // Sync initialShowResume prop
+  useEffect(() => {
+    if (initialShowResume) {
+      setShowResumeSplit(true);
+    }
+  }, [initialShowResume]);
+
+  // Fetch signed URL with cancellation guard when resume split is shown
+  useEffect(() => {
+    if (!showResumeSplit || signedUrl) {
+      return;
+    }
+    let active = true;
+    setLoadingPdfUrl(true);
+    getSignedUrl(candidate.storage_path)
+      .then((url) => {
+        if (active) {
+          setSignedUrl(url);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to load PDF resume url:", err);
+      })
+      .finally(() => {
+        if (active) {
+          setLoadingPdfUrl(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [showResumeSplit, signedUrl, candidate.storage_path, getSignedUrl]);
 
   const handleToggleResume = () => {
     setShowResumeSplit((prev) => !prev);

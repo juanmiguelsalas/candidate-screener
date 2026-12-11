@@ -63,7 +63,8 @@ export async function POST(req: Request) {
     .eq('job_profile_id', jobProfileId);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('[check-duplicate]', error);
+    return NextResponse.json({ error: 'Failed to check duplicates' }, { status: 500 });
   }
 
   const rows = (docs ?? []) as Array<{
@@ -94,7 +95,8 @@ export async function POST(req: Request) {
   }
 
   if (fileName) {
-    const byName = rows.find((r) => r.file_name === fileName);
+    const normalizedName = fileName.toLowerCase();
+    const byName = rows.find((r) => r.file_name?.trim().toLowerCase() === normalizedName);
     if (byName) {
       return NextResponse.json({ duplicate: byName, reason: 'filename' });
     }

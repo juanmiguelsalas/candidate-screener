@@ -13,48 +13,65 @@ export function useAuth() {
   const [userRole, setUserRole] = useState<"admin" | "recruiter" | null>(null);
 
   const loadRole = useCallback(async (user: Session["user"]): Promise<"admin" | "recruiter" | null> => {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
+    try {
+      const { data: profile, error: profileErr } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle();
 
-    if (profile?.role === "admin" || profile?.role === "recruiter") {
-      return profile.role;
-    }
+      if (profileErr) {
+        console.error("[useAuth] loadRole query failed:", profileErr);
+        return null;
+      }
 
-    // Create default recruiter profile on first login when no auth trigger exists
-    const email = user.email ?? "";
-    const name = user.name || email.split("@")[0] || "user";
-    const { error: insertErr } = await supabase
-      .from("profiles")
-      .insert({ id: user.id, email, name, role: "recruiter" });
+      if (profile?.role === "admin" || profile?.role === "recruiter") {
+        return profile.role;
+      }
 
-    if (insertErr) {
+      // Create default recruiter profile on first login when no auth trigger exists
+      const email = user.email ?? "";
+      const name = user.name || email.split("@")[0] || "user";
+      const { error: insertErr } = await supabase
+        .from("profiles")
+        .insert({ id: user.id, email, name, role: "recruiter" });
+
+      if (insertErr) {
+        return null;
+      }
+      return "recruiter";
+    } catch (err) {
+      console.error("[useAuth] loadRole failed:", err);
       return null;
     }
-    return "recruiter";
   }, []);
 
   const syncSession = useCallback(async () => {
-    const { data, error } = await backend.auth.getSession();
-    if (error || !data?.session?.user) {
+    try {
+      const { data, error } = await backend.auth.getSession();
+      if (error || !data?.session?.user) {
+        setSession(null);
+        setUserRole(null);
+        return null;
+      }
+
+      const activeSession: Session = {
+        user: {
+          id: data.session.user.id,
+          email: data.session.user.email ?? null,
+          name: data.session.user.name ?? null,
+        },
+      };
+      setSession(activeSession);
+      const role = await loadRole(activeSession.user);
+      setUserRole(role);
+      return activeSession;
+    } catch (err) {
+      console.error("[useAuth] syncSession failed:", err);
       setSession(null);
       setUserRole(null);
       return null;
     }
-
-    const activeSession: Session = {
-      user: {
-        id: data.session.user.id,
-        email: data.session.user.email ?? null,
-        name: data.session.user.name ?? null,
-      },
-    };
-    setSession(activeSession);
-    const role = await loadRole(activeSession.user);
-    setUserRole(role);
-    return activeSession;
   }, [loadRole]);
 
   useEffect(() => {

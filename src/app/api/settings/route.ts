@@ -36,7 +36,8 @@ export async function GET() {
     .maybeSingle();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('[settings:GET]', error);
+    return NextResponse.json({ error: 'Failed to load settings' }, { status: 500 });
   }
 
   if (!data) {
@@ -127,7 +128,8 @@ export async function POST(req: Request) {
     .upsert(payload, { onConflict: 'user_id' });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('[settings:POST]', error);
+    return NextResponse.json({ error: 'Failed to save settings' }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });
@@ -146,7 +148,8 @@ export async function DELETE() {
     .eq('user_id', user.id);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('[settings:DELETE]', error);
+    return NextResponse.json({ error: 'Failed to delete settings' }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });

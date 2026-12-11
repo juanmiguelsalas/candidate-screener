@@ -32,10 +32,10 @@ export async function POST(req: Request) {
       force?: boolean;
       lang?: string;
     };
-    candidateId = body.candidate_id ?? '';
-    jobProfileId = body.job_profile_id ?? '';
+    candidateId = typeof body.candidate_id === 'string' ? body.candidate_id.trim() : '';
+    jobProfileId = typeof body.job_profile_id === 'string' ? body.job_profile_id.trim() : '';
     force = body.force === true;
-    lang = body.lang ?? 'en';
+    lang = typeof body.lang === 'string' ? body.lang : 'en';
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
@@ -70,12 +70,15 @@ export async function POST(req: Request) {
 
     const { data: job, error: jobErr } = await db
       .from('job_profiles')
-      .select('id, titulo, requisitos, structured_requirements')
+      .select('id, user_id, titulo, requisitos, structured_requirements')
       .eq('id', jobProfileId)
       .maybeSingle();
 
     if (jobErr || !job) {
       return NextResponse.json({ error: 'Job profile not found' }, { status: 404 });
+    }
+    if (job.user_id !== user.id && role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const { data: existingScore } = await db
@@ -109,7 +112,7 @@ export async function POST(req: Request) {
       );
     }
 
-    await db.from('candidate_scores').upsert(
+    const { error: procErr } = await db.from('candidate_scores').upsert(
       {
         user_id: doc.user_id,
         candidate_id: candidateId,
@@ -123,6 +126,9 @@ export async function POST(req: Request) {
       },
       { onConflict: 'candidate_id,job_profile_id' }
     );
+    if (procErr) {
+      throw new Error(`DB processing state error: ${procErr.message}`);
+    }
 
     const structured = (job.structured_requirements ?? {}) as {
       mustHave?: string[];
@@ -179,7 +185,8 @@ Reply ONLY with JSON in ${responseLanguage}:
     });
     activeModelName = modelUsed;
 
-    const score = Math.max(0, Math.min(100, Math.round(result.score ?? 0)));
+    const rawScore = Number(result.score);
+    const score = Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore))) : 0;
     const breakdown = Array.isArray(result.breakdown)
       ? result.breakdown
           .filter((b) => b && typeof b.requirement === 'string')
@@ -224,33 +231,38 @@ Reply ONLY with JSON in ${responseLanguage}:
       parameters: { temperature: 0.2, max_tokens: 512, force_rescore: force },
     });
 
-    return NextResponse.json({ score, ...result });
+    return NextResponse.json({ ...result, score });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown error';
-    await db.from('ai_model_logs').insert({
-      user_id: user.id,
-      candidate_id: candidateId,
-      job_profile_id: jobProfileId,
-      operation_type: 'scoring',
-      status: 'error',
-      model_name: activeModelName,
-      prompt_version: '1.0',
-      parameters: { error: message },
-    });
-    await db.from('candidate_scores').upsert(
-      {
-        user_id: docOwnerId,
+    console.error('[score-candidate]', err);
+    try {
+      await db.from('ai_model_logs').insert({
+        user_id: user.id,
         candidate_id: candidateId,
         job_profile_id: jobProfileId,
+        operation_type: 'scoring',
         status: 'error',
-        error_message: message,
-        puntaje: null,
-        fortalezas: null,
-        alertas: null,
-        justificacion: null,
-      },
-      { onConflict: 'candidate_id,job_profile_id' }
-    );
-    return NextResponse.json({ error: message }, { status: 500 });
+        model_name: activeModelName,
+        prompt_version: '1.0',
+        parameters: { error: message },
+      });
+      await db.from('candidate_scores').upsert(
+        {
+          user_id: docOwnerId,
+          candidate_id: candidateId,
+          job_profile_id: jobProfileId,
+          status: 'error',
+          error_message: 'Scoring failed',
+          puntaje: null,
+          fortalezas: null,
+          alertas: null,
+          justificacion: null,
+        },
+        { onConflict: 'candidate_id,job_profile_id' }
+      );
+    } catch (logErr) {
+      console.error('[score-candidate] failed to persist error state:', logErr);
+    }
+    return NextResponse.json({ error: 'Failed to score candidate' }, { status: 500 });
   }
 }

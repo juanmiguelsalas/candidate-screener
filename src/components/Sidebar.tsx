@@ -469,18 +469,19 @@ export default function Sidebar({
                           <button
                             type="button"
                             className="job-edit"
-                            onClick={() => handleCopyPublicLink(v.public_slug!)}
+                            onClick={() => handleCopyPublicLink(v.public_slug ?? "")}
                             title={t("copyPublicLinkTitle")}
+                            aria-label={t("copyPublicLinkTitle")}
                           >
                             {copiedSlug === v.public_slug ? "✓" : "🔗"}
                           </button>
                         )}
-                        <button className="job-edit" onClick={() => startEditJob(v)}
-                          title={t("editJobTitleTooltip")}>
+                        <button type="button" className="job-edit" onClick={() => startEditJob(v)}
+                          title={t("editJobTitleTooltip")} aria-label={t("editJobTitleTooltip")}>
                           ✎
                         </button>
-                        <button className="job-delete" onClick={() => handleDeleteJob(v)}
-                          title={t("deleteJobTitleTooltip")} disabled={deletingJobId === v.id}>
+                        <button type="button" className="job-delete" onClick={() => handleDeleteJob(v)}
+                          title={t("deleteJobTitleTooltip")} aria-label={t("deleteJobTitleTooltip")} disabled={deletingJobId === v.id}>
                           {deletingJobId === v.id ? "…" : "✕"}
                         </button>
                       </div>

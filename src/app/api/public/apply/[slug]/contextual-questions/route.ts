@@ -65,8 +65,9 @@ ${sanitizeText(cvText).slice(0, MAX_CV_CONTEXT_CHARS)}`,
       : [];
 
     return NextResponse.json({ questions });
-  } catch {
+  } catch (err) {
     // Graceful fallback: never block a candidate application if question generation fails.
+    console.error('[contextual-questions]', err);
     return NextResponse.json({ questions: [] });
   }
 }

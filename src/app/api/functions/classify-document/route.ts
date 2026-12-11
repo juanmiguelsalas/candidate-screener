@@ -34,9 +34,9 @@ export async function POST(req: Request) {
       lang?: string;
       include_travel_data?: boolean;
     };
-    documentId = body.document_id ?? '';
-    text = body.text ?? '';
-    lang = body.lang ?? 'en';
+    documentId = typeof body.document_id === 'string' ? body.document_id.trim() : '';
+    text = typeof body.text === 'string' ? body.text : '';
+    lang = typeof body.lang === 'string' ? body.lang : 'en';
     includeTravelData = body.include_travel_data === true;
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
@@ -171,19 +171,24 @@ ${includeTravelData ? '' : 'passport and age MUST be null (GDPR).'}
     return NextResponse.json({ campos, truncated });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown error';
-    await db
-      .from('documents')
-      .update({ status: 'error', error_message: message })
-      .eq('id', documentId);
-    await db.from('ai_model_logs').insert({
-      user_id: user.id,
-      candidate_id: documentId,
-      operation_type: 'classification',
-      status: 'error',
-      model_name: activeModelName,
-      prompt_version: '2.0-gdpr',
-      parameters: { error: message },
-    });
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('[classify-document]', err);
+    try {
+      await db
+        .from('documents')
+        .update({ status: 'error', error_message: 'Classification failed' })
+        .eq('id', documentId);
+      await db.from('ai_model_logs').insert({
+        user_id: user.id,
+        candidate_id: documentId,
+        operation_type: 'classification',
+        status: 'error',
+        model_name: activeModelName,
+        prompt_version: '2.0-gdpr',
+        parameters: { error: message },
+      });
+    } catch (logErr) {
+      console.error('[classify-document] failed to persist error state:', logErr);
+    }
+    return NextResponse.json({ error: 'Failed to classify document' }, { status: 500 });
   }
 }

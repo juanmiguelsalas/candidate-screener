@@ -35,9 +35,9 @@ export async function POST(req: Request) {
       candidates?: CandidateInput[];
       lang?: string;
     };
-    query = body.query ?? '';
+    query = typeof body.query === 'string' ? body.query.trim() : '';
     candidates = Array.isArray(body.candidates) ? body.candidates : [];
-    lang = body.lang ?? 'en';
+    lang = typeof body.lang === 'string' ? body.lang : 'en';
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
@@ -64,14 +64,20 @@ export async function POST(req: Request) {
     const MAX_CANDIDATES = 100;
     const MAX_SUMMARY_CHARS = 500;
     const MAX_SKILLS = 30;
-    const cleanedCandidates = candidates.slice(0, MAX_CANDIDATES).map((c) => ({
-      id: c.id,
-      name: (c.name ?? 'Candidate').slice(0, 120),
-      experience: c.campos?.yearsExperience,
-      education: c.campos?.educationLevel,
-      skills: (c.campos?.skills ?? []).slice(0, MAX_SKILLS),
-      summary: (c.campos?.summary ?? '').slice(0, MAX_SUMMARY_CHARS),
-    }));
+    const cleanedCandidates = candidates
+      .slice(0, MAX_CANDIDATES)
+      .filter((c): c is CandidateInput => Boolean(c && typeof c === 'object'))
+      .map((c) => ({
+        id: c.id,
+        name: (typeof c.name === 'string' ? c.name : 'Candidate').slice(0, 120),
+        experience: c.campos?.yearsExperience,
+        education: c.campos?.educationLevel,
+        skills: Array.isArray(c.campos?.skills) ? c.campos.skills.slice(0, MAX_SKILLS) : [],
+        summary: (typeof c.campos?.summary === 'string' ? c.campos.summary : '').slice(
+          0,
+          MAX_SUMMARY_CHARS
+        ),
+      }));
 
     const isIt = lang === 'it';
     const responseLanguage = isIt ? 'Italian' : 'English';
@@ -111,14 +117,19 @@ Candidates:\n${sanitizeText(JSON.stringify(cleanedCandidates, null, 2))}`;
     return NextResponse.json(parsed);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Semantic search failed';
-    await logAiOperation(db, {
-      userId: user.id,
-      operationType: AiOperationType.SEMANTIC_SEARCH,
-      status: AiLogStatus.ERROR,
-      modelName: activeModelName,
-      promptVersion: '1.0',
-      parameters: { error: message },
-    });
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('[semantic-search]', err);
+    try {
+      await logAiOperation(db, {
+        userId: user.id,
+        operationType: AiOperationType.SEMANTIC_SEARCH,
+        status: AiLogStatus.ERROR,
+        modelName: activeModelName,
+        promptVersion: '1.0',
+        parameters: { error: message },
+      });
+    } catch (logErr) {
+      console.error('[semantic-search] log error:', logErr);
+    }
+    return NextResponse.json({ error: 'Semantic search failed' }, { status: 500 });
   }
 }

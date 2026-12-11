@@ -34,21 +34,27 @@ export function useJobOpenings(session: Session | null) {
   const loadJobOpenings = useCallback(async () => {
     if (!session) return;
     setJobListError(null);
-    const { data, error } = await supabase
-      .from("job_profiles")
-      .select(`
-        *,
-        profiles!user_id (
-          name,
-          email
-        )
-      `)
-      .order("created_at", { ascending: false });
-    if (error) {
-      setJobListError(`Could not load job openings: ${error.message}`);
-      return;
+    try {
+      const { data, error } = await supabase
+        .from("job_profiles")
+        .select(`
+          *,
+          profiles!user_id (
+            name,
+            email
+          )
+        `)
+        .order("created_at", { ascending: false });
+      if (error) {
+        setJobListError(`Could not load job openings: ${error.message}`);
+        return;
+      }
+      setJobOpenings((data as JobProfileRow[]) ?? []);
+    } catch (err) {
+      setJobListError(
+        `Could not load job openings: ${err instanceof Error ? err.message : "Network error"}`
+      );
     }
-    setJobOpenings((data as JobProfileRow[]) ?? []);
   // M-3 fix: depend on user ID only, not the full session object (which changes identity on token refresh)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.user.id]);
@@ -91,41 +97,46 @@ export function useJobOpenings(session: Session | null) {
     }
     setCreatingJob(true);
     setJobError(null);
-    const { data, error } = await supabase.from("job_profiles").insert({
-      user_id: session.user.id,
-      titulo: newJobTitle.trim(),
-      requisitos: newJobRequirements.trim(),
-      is_public_apply: newJobPublicApply,
-      public_slug: buildSlug(newJobTitle.trim()),
-      screening_questions: parseQuestions(newJobQuestions),
-      structured_requirements: {
-        mustHave: parseQuestions(newJobMustHave),
-        niceToHave: parseQuestions(newJobNiceToHave),
-      },
-      scorecard_criteria: parseCriteriaConfig(newJobScorecardCriteria),
-      enable_contextual_screening: newJobContextualScreening,
-    }).select(`
-      *,
-      profiles!user_id (
-        name,
-        email
-      )
-    `).single();
-    setCreatingJob(false);
-    if (error) { setJobError(error.message); return; }
-    const mappedJob = data as JobProfileRow;
-    setJobOpenings((prev) => [mappedJob, ...prev]);
-    setJobOpening(mappedJob);
-    setNewJobTitle("");
-    setNewJobRequirements("");
-    setNewJobPublicApply(false);
-    setNewJobQuestions("");
-    setNewJobMustHave("");
-    setNewJobNiceToHave("");
-    setNewJobScorecardCriteria("");
-    setNewJobContextualScreening(false);
-    setShowNewJobOpeningForm(false);
-    return mappedJob;
+    try {
+      const { data, error } = await supabase.from("job_profiles").insert({
+        user_id: session.user.id,
+        titulo: newJobTitle.trim(),
+        requisitos: newJobRequirements.trim(),
+        is_public_apply: newJobPublicApply,
+        public_slug: buildSlug(newJobTitle.trim()),
+        screening_questions: parseQuestions(newJobQuestions),
+        structured_requirements: {
+          mustHave: parseQuestions(newJobMustHave),
+          niceToHave: parseQuestions(newJobNiceToHave),
+        },
+        scorecard_criteria: parseCriteriaConfig(newJobScorecardCriteria),
+        enable_contextual_screening: newJobContextualScreening,
+      }).select(`
+        *,
+        profiles!user_id (
+          name,
+          email
+        )
+      `).single();
+      if (error) { setJobError(error.message); return; }
+      const mappedJob = data as JobProfileRow;
+      setJobOpenings((prev) => [mappedJob, ...prev]);
+      setJobOpening(mappedJob);
+      setNewJobTitle("");
+      setNewJobRequirements("");
+      setNewJobPublicApply(false);
+      setNewJobQuestions("");
+      setNewJobMustHave("");
+      setNewJobNiceToHave("");
+      setNewJobScorecardCriteria("");
+      setNewJobContextualScreening(false);
+      setShowNewJobOpeningForm(false);
+      return mappedJob;
+    } catch (err) {
+      setJobError(err instanceof Error ? err.message : "Failed to create job opening");
+    } finally {
+      setCreatingJob(false);
+    }
   }
 
   /** Shows the ConfirmModal for job deletion. */
@@ -150,16 +161,27 @@ export function useJobOpenings(session: Session | null) {
     setJobOpenings((prev) => prev.filter((x) => x.id !== v.id));
     if (jobOpening?.id === v.id) setJobOpening(null);
 
-    const { error } = await supabase.from("job_profiles").delete().eq("id", v.id);
+    try {
+      const { error } = await supabase.from("job_profiles").delete().eq("id", v.id);
 
-    if (error) {
+      if (error) {
+        setJobOpenings((prev) => [v, ...prev].sort(
+          (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        ));
+        if (prevJob?.id === v.id) setJobOpening(prevJob);
+        setJobListError(`Could not delete "${v.titulo}": ${error.message}`);
+      }
+    } catch (err) {
       setJobOpenings((prev) => [v, ...prev].sort(
         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       ));
       if (prevJob?.id === v.id) setJobOpening(prevJob);
-      setJobListError(`Could not delete "${v.titulo}": ${error.message}`);
+      setJobListError(
+        `Could not delete "${v.titulo}": ${err instanceof Error ? err.message : "Network error"}`
+      );
+    } finally {
+      setDeletingJobId(null);
     }
-    setDeletingJobId(null);
   }
 
   function startEditJob(v: JobProfileRow) {
@@ -185,35 +207,40 @@ export function useJobOpenings(session: Session | null) {
     const existing = jobOpenings.find((j) => j.id === editingJobId);
     setSavingJob(true);
     setEditJobError(null);
-    const { data, error } = await supabase.from("job_profiles")
-      .update({
-        titulo: editJobTitle.trim(),
-        requisitos: editJobRequirements.trim(),
-        is_public_apply: editJobPublicApply,
-        public_slug: existing?.public_slug || buildSlug(editJobTitle.trim()),
-        screening_questions: parseQuestions(editJobQuestions),
-        structured_requirements: {
-          mustHave: parseQuestions(editJobMustHave),
-          niceToHave: parseQuestions(editJobNiceToHave),
-        },
-        scorecard_criteria: parseCriteriaConfig(editJobScorecardCriteria),
-        enable_contextual_screening: editJobContextualScreening,
-      })
-      .eq("id", editingJobId)
-      .select(`
-        *,
-        profiles!user_id (
-          name,
-          email
-        )
-      `)
-      .single();
-    setSavingJob(false);
-    if (error) { setEditJobError(error.message); return; }
-    const mappedJob = data as JobProfileRow;
-    setJobOpenings((prev) => prev.map((j) => (j.id === editingJobId ? mappedJob : j)));
-    if (jobOpening?.id === editingJobId) setJobOpening(mappedJob);
-    setEditingJobId(null);
+    try {
+      const { data, error } = await supabase.from("job_profiles")
+        .update({
+          titulo: editJobTitle.trim(),
+          requisitos: editJobRequirements.trim(),
+          is_public_apply: editJobPublicApply,
+          public_slug: existing?.public_slug || buildSlug(editJobTitle.trim()),
+          screening_questions: parseQuestions(editJobQuestions),
+          structured_requirements: {
+            mustHave: parseQuestions(editJobMustHave),
+            niceToHave: parseQuestions(editJobNiceToHave),
+          },
+          scorecard_criteria: parseCriteriaConfig(editJobScorecardCriteria),
+          enable_contextual_screening: editJobContextualScreening,
+        })
+        .eq("id", editingJobId)
+        .select(`
+          *,
+          profiles!user_id (
+            name,
+            email
+          )
+        `)
+        .single();
+      if (error) { setEditJobError(error.message); return; }
+      const mappedJob = data as JobProfileRow;
+      setJobOpenings((prev) => prev.map((j) => (j.id === editingJobId ? mappedJob : j)));
+      if (jobOpening?.id === editingJobId) setJobOpening(mappedJob);
+      setEditingJobId(null);
+    } catch (err) {
+      setEditJobError(err instanceof Error ? err.message : "Failed to save job opening");
+    } finally {
+      setSavingJob(false);
+    }
   }
 
   /** Reset job-related state on logout */

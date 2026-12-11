@@ -5,6 +5,15 @@ import { requireSessionUser } from '../../../../lib/server-auth';
 import { getBucketTarget, isSafeStoragePath } from '../../../../lib/s3';
 
 const UPLOAD_EXPIRES_SECONDS = 300;
+const ALLOWED_CONTENT_TYPES = new Set([
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'video/mp4',
+  'video/webm',
+  'application/octet-stream',
+]);
 
 export async function POST(req: Request) {
   const user = await requireSessionUser();
@@ -19,11 +28,21 @@ export async function POST(req: Request) {
       contentType?: string;
     };
 
-    const bucketName = body.bucket ?? '';
-    const path = body.path ?? '';
-    const contentType = body.contentType || 'application/octet-stream';
+    const bucketName = typeof body.bucket === 'string' ? body.bucket : '';
+    const path = typeof body.path === 'string' ? body.path : '';
+    const contentType =
+      typeof body.contentType === 'string' && body.contentType.trim()
+        ? body.contentType.trim()
+        : 'application/octet-stream';
 
-    if (!isSafeStoragePath(path) || !path.startsWith(`${user.id}/`)) {
+    if (!ALLOWED_CONTENT_TYPES.has(contentType)) {
+      return NextResponse.json({ error: 'Unsupported content type' }, { status: 400 });
+    }
+
+    const isAllowedPath =
+      path.startsWith(`${user.id}/`) ||
+      (bucketName === 'pdfs' && path.startsWith(`media/${user.id}/`));
+    if (!isSafeStoragePath(path) || !isAllowedPath) {
       return NextResponse.json({ error: 'Invalid or unauthorized storage path' }, { status: 403 });
     }
 
@@ -37,7 +56,7 @@ export async function POST(req: Request) {
     const uploadUrl = await getSignedUrl(client, command, { expiresIn: UPLOAD_EXPIRES_SECONDS });
     return NextResponse.json({ uploadUrl, path });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to create upload URL';
-    return NextResponse.json({ error: message }, { status: 400 });
+    console.error('[presign-upload]', err);
+    return NextResponse.json({ error: 'Failed to create upload URL' }, { status: 500 });
   }
 }

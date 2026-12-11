@@ -151,12 +151,19 @@ export default function SendEmailModal({
     onClose();
   };
 
+  useEffect(() => {
+    if (!copiedToast) {
+      return;
+    }
+    const timer = setTimeout(() => setCopiedToast(false), 3000);
+    return () => clearTimeout(timer);
+  }, [copiedToast]);
+
   const handleCopyMessage = async () => {
     const fullText = `To: ${recipientEmail}\nSubject: ${subject}\n\n${body}`;
     try {
       await navigator.clipboard.writeText(fullText);
       setCopiedToast(true);
-      setTimeout(() => setCopiedToast(false), 3000);
       await handleLogNote();
     } catch (err) {
       console.error("Clipboard copy failed:", err);
