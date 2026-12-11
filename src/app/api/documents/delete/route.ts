@@ -72,7 +72,11 @@ export async function POST(req: Request) {
   if (doc.user_id !== user.id) {
     const role = await getUserProfileRole(user.id);
     if (role !== 'admin') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: HTTP_FORBIDDEN });
+      console.warn('[delete-doc] Forbidden:', { docUserId: doc.user_id, userId: user.id, role });
+      return NextResponse.json(
+        { error: 'Only the uploader or an admin can delete this document.' },
+        { status: HTTP_FORBIDDEN }
+      );
     }
   }
 

@@ -38,6 +38,7 @@ export function useCandidates(
   const [scores, setScores] = useState<Record<string, CandidateScoreRow>>({});
   const [loading, setLoading] = useState(true);
   const [candidatesError, setCandidatesError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const photosRef = useRef<Record<string, string>>({});
   const [photos, setPhotos] = useState<Record<string, string>>({});
@@ -302,7 +303,7 @@ export function useCandidates(
    */
   async function remove(c: DocumentRow) {
     setPendingRemoveCandidate(null);
-    setCandidatesError(null);
+    setDeleteError(null);
 
     // Capture original photo URL before mutation so we can restore it on failure
     const originalPhotoUrl = photosRef.current[c.id];
@@ -339,7 +340,7 @@ export function useCandidates(
     if (deleteErrorMsg) {
       // Revert optimistic removal and surface the error if delete failed
       console.error("[remove] Failed to delete document:", deleteErrorMsg);
-      setCandidatesError(deleteErrorMsg);
+      setDeleteError(deleteErrorMsg);
       setCandidates((prev) =>
         [...prev, c].sort(
           (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
@@ -539,6 +540,8 @@ export function useCandidates(
   return {
     loading,
     candidatesError,
+    deleteError,
+    clearDeleteError: () => setDeleteError(null),
     sortedCandidates,
     scores,
     photos,

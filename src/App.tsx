@@ -446,6 +446,19 @@ export default function App() {
               )}
 
               <div className="candidates-area">
+                {candidates.deleteError && (
+                  <p className="upload-error" role="alert" style={{ margin: "0 auto 1rem", maxWidth: "600px" }}>
+                    {candidates.deleteError}{" "}
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={candidates.clearDeleteError}
+                      aria-label="Dismiss error"
+                    >
+                      ✕
+                    </button>
+                  </p>
+                )}
                 {candidates.candidatesError ? (
                   <p className="upload-error" style={{ margin: "2rem auto", maxWidth: "600px" }}>
                     {t("failedLoadCandidates")} {candidates.candidatesError}

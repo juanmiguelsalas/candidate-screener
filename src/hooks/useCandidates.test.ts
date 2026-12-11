@@ -19,9 +19,15 @@ describe('Document deletion', () => {
       'useCandidates must not call PostgREST documents.delete() directly'
     );
     assert.equal(
-      source.includes('setCandidatesError('),
+      source.includes('setDeleteError('),
       true,
-      'useCandidates must surface delete errors in UI state'
+      'useCandidates must surface delete errors via dedicated deleteError state'
+    );
+    const removeBlock = source.slice(source.indexOf('async function remove('));
+    assert.equal(
+      removeBlock.includes('setCandidatesError('),
+      false,
+      'remove() must not overwrite candidatesError (which hides the candidate list)'
     );
   });
 
@@ -36,5 +42,10 @@ describe('Document deletion', () => {
     assert.equal(source.includes('requireSessionUser'), true);
     assert.equal(source.includes('getServiceBackend'), true);
     assert.equal(source.includes('DeleteObjectCommand'), true);
+    assert.equal(
+      source.includes('Only the uploader or an admin can delete this document.'),
+      true,
+      '403 response should explain ownership/admin requirement'
+    );
   });
 });
