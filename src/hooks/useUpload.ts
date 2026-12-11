@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { supabase, JobProfileRow, type Session } from "../lib/supabase";
 import { extractPdfText, generateThumbnail, ObjectError } from "../lib/pdfText";
+import { computeSha256Hex, extractEmailsFromText, type DuplicateReason } from "../lib/duplicates";
 import { useLanguage } from "../context/LanguageContext";
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
@@ -20,6 +21,20 @@ export interface FailedUpload {
   phase: string;
 }
 
+export interface PendingDuplicate {
+  file: File;
+  fileName: string;
+  fileHash: string;
+  text: string;
+  thumb: Blob | null;
+  existingId: string;
+  existingName: string;
+  existingVersion: number;
+  reason: DuplicateReason;
+}
+
+export type DuplicateResolution = "replace" | "skip";
+
 export function useUpload(
   session: Session | null,
   jobOpening: JobProfileRow | null,
@@ -34,6 +49,7 @@ export function useUpload(
 
   const [failedUploads, setFailedUploads] = useState<FailedUpload[]>([]);
   const [skippedDuplicates, setSkippedDuplicates] = useState<string[]>([]);
+  const [pendingDuplicates, setPendingDuplicates] = useState<PendingDuplicate[]>([]);
   const [includeTravelData, setIncludeTravelData] = useState(false);
   
   const { t, language } = useLanguage();
@@ -68,15 +84,10 @@ export function useUpload(
     const userId = session.user.id;
     const newFailed: FailedUpload[] = [];
     const newSkipped: string[] = [];
+    const newPending: PendingDuplicate[] = [];
 
     for (let i = 0; i < pdfs.length; i++) {
       const file = pdfs[i];
-
-      // Duplicate detection by filename
-      if (finalExisting.includes(file.name)) {
-        newSkipped.push(t("duplicateFileSkip", { name: file.name }));
-        continue;
-      }
 
       const progress = (phase: string) => setUploadProgress({
         name: file.name,
@@ -87,12 +98,60 @@ export function useUpload(
 
       try {
         const fileBuffer = await file.arrayBuffer();
-        const uuid = crypto.randomUUID();
-        const storagePath = `${userId}/${uuid}.pdf`;
-        const thumbPath = `${userId}/${uuid}_thumb.jpg`;
+        const fileHash = await computeSha256Hex(fileBuffer.slice(0));
 
         progress(t("extractingText"));
         const text = await extractPdfText(fileBuffer.slice(0));
+        const extractedEmails = extractEmailsFromText(text);
+
+        // Check content/email/filename duplicates against DB
+        const dupRes = await fetch("/api/documents/check-duplicate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            job_profile_id: jobOpening.id,
+            file_hash: fileHash,
+            file_name: file.name,
+            emails: extractedEmails,
+          }),
+        });
+
+        if (dupRes.ok) {
+          const dupJson = (await dupRes.json()) as {
+            duplicate?: {
+              id: string;
+              file_name: string;
+              cv_version?: number | null;
+              campos?: { fullName?: string | null } | null;
+            } | null;
+            reason?: DuplicateReason | null;
+          };
+
+          if (dupJson.duplicate && dupJson.reason) {
+            progress(t("generatingThumbnail"));
+            const thumb = await generateThumbnail(fileBuffer.slice(0));
+            newPending.push({
+              file,
+              fileName: file.name,
+              fileHash,
+              text,
+              thumb,
+              existingId: dupJson.duplicate.id,
+              existingName:
+                dupJson.duplicate.campos?.fullName || dupJson.duplicate.file_name,
+              existingVersion: dupJson.duplicate.cv_version ?? 1,
+              reason: dupJson.reason,
+            });
+            continue;
+          }
+        } else if (finalExisting.includes(file.name)) {
+          newSkipped.push(t("duplicateFileSkip", { name: file.name }));
+          continue;
+        }
+
+        const uuid = crypto.randomUUID();
+        const storagePath = `${userId}/${uuid}.pdf`;
+        const thumbPath = `${userId}/${uuid}_thumb.jpg`;
 
         progress(t("generatingThumbnail"));
         const thumb = await generateThumbnail(fileBuffer.slice(0));
@@ -125,6 +184,8 @@ export function useUpload(
           thumbnail_path: thumbnailPath,
           status: "processing",
           job_profile_id: jobOpening.id,
+          file_hash: fileHash,
+          cv_version: 1,
         }).select().single();
         if (insErr) throw new Error(`DB insert: ${insErr.message}`);
 
@@ -166,6 +227,9 @@ export function useUpload(
 
     setFailedUploads((prev) => [...prev, ...newFailed]);
     setSkippedDuplicates(newSkipped);
+    if (newPending.length > 0) {
+      setPendingDuplicates((prev) => [...prev, ...newPending]);
+    }
 
     // Set a single summary error (or clear it) after all files are processed
     if (newFailed.length > 0) {
@@ -220,6 +284,86 @@ export function useUpload(
     setSkippedDuplicates([]);
   }
 
+  /** Replace an existing candidate's CV with a new version or skip it. */
+  async function resolveDuplicate(index: number, action: DuplicateResolution) {
+    const item = pendingDuplicates[index];
+    if (!item || !session) {
+      return;
+    }
+
+    setPendingDuplicates((prev) => prev.filter((_, i) => i !== index));
+
+    if (action === "skip") {
+      setSkippedDuplicates((prev) => [
+        ...prev,
+        t("duplicateFileSkip", { name: item.fileName }),
+      ]);
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const userId = session.user.id;
+      const uuid = crypto.randomUUID();
+      const storagePath = `${userId}/${uuid}.pdf`;
+      const thumbPath = `${userId}/${uuid}_thumb.jpg`;
+
+      const { error: upErr } = await supabase.storage.from("pdfs").upload(storagePath, item.file, {
+        contentType: "application/pdf",
+      });
+      if (upErr) {
+        throw new Error(`Storage: ${upErr.message}`);
+      }
+
+      let thumbnailPath: string | null = null;
+      if (item.thumb) {
+        const { error: thumbUpErr } = await supabase.storage.from("pdfs").upload(thumbPath, item.thumb, {
+          contentType: "image/jpeg",
+        });
+        if (!thumbUpErr) {
+          thumbnailPath = thumbPath;
+        }
+      }
+
+      const replaceRes = await fetch("/api/documents/replace-version", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          candidate_id: item.existingId,
+          file_name: item.fileName,
+          storage_path: storagePath,
+          thumbnail_path: thumbnailPath,
+          file_hash: item.fileHash,
+        }),
+      });
+
+      if (!replaceRes.ok) {
+        const errJson = (await replaceRes.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errJson.error || "Failed to replace CV version");
+      }
+
+      const { error: fnErr } = await supabase.functions.invoke("classify-document", {
+        body: { document_id: item.existingId, text: item.text, lang: language, includeTravelData },
+      });
+
+      if (fnErr) {
+        await supabase.from("documents").update({
+          status: "error",
+          error_message: fnErr.message,
+        }).eq("id", item.existingId);
+      }
+      onUploaded?.();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to update CV version";
+      setFailedUploads((prev) => [
+        ...prev,
+        { file: item.file, fileName: item.fileName, error: msg, phase: t("errorUpload") },
+      ]);
+    } finally {
+      setUploading(false);
+    }
+  }
+
   return {
     uploading,
     uploadProgress,
@@ -229,6 +373,7 @@ export function useUpload(
     fileInputRef,
     failedUploads,
     skippedDuplicates,
+    pendingDuplicates,
     includeTravelData,
     setIncludeTravelData,
     handleUpload,
@@ -239,5 +384,6 @@ export function useUpload(
     dismissFailed,
     clearFailed,
     clearSkipped,
+    resolveDuplicate,
   };
 }

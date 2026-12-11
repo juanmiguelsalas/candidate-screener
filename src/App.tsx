@@ -14,6 +14,7 @@ import CandidateCards from "./components/CandidateCards";
 import CandidateTable from "./components/CandidateTable";
 import FilterBar from "./components/FilterBar";
 import KanbanBoard from "./components/KanbanBoard";
+import AnalyticsView from "./components/AnalyticsView";
 import CompareModal from "./components/CompareModal";
 import ConfirmModal from "./components/ConfirmModal";
 import UserManagementModal from "./components/UserManagementModal";
@@ -24,7 +25,7 @@ import LandingPage from "./components/LandingPage";
 import LogoMark from "./components/LogoMark";
 import { useLanguage } from "./context/LanguageContext";
 
-type View = "cards" | "table" | "kanban";
+type View = "cards" | "table" | "kanban" | "analytics";
 
 function LogoIcon({ size = 56 }: { size?: number }) {
   return <LogoMark variant="notched-cs" size={size} />;
@@ -353,6 +354,9 @@ export default function App() {
                   <button id="view-kanban"
                     className={`toggle-btn ${view === 'kanban' ? 'toggle-btn--active' : ''}`}
                     onClick={() => setView('kanban')}>{t("kanban")}</button>
+                  <button id="view-analytics"
+                    className={`toggle-btn ${view === 'analytics' ? 'toggle-btn--active' : ''}`}
+                    onClick={() => setView('analytics')}>{t("analyticsTab")}</button>
                 </div>
 
                 <button id="selected-only-btn"
@@ -488,12 +492,18 @@ export default function App() {
                     semanticResults={semantic.semanticResults}
                     onScore={handleBatchScore}
                   />
-                ) : (
+                ) : view === "kanban" ? (
                   <KanbanBoard
                     candidates={candidatesProp}
                     jobOpening={jobOpening}
                     selectedOnly={selectedOnly}
                     blindScreening={blindScreening}
+                  />
+                ) : (
+                  <AnalyticsView
+                    candidates={candidates.sortedCandidates}
+                    scores={candidates.scores}
+                    jobOpening={jobOpening}
                   />
                 )}
               </div>

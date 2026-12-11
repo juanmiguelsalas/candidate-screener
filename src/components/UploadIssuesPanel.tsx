@@ -1,30 +1,37 @@
 import { useState } from "react";
-import { FailedUpload } from "../hooks/useUpload";
+import { FailedUpload, PendingDuplicate, DuplicateResolution } from "../hooks/useUpload";
 import { useLanguage } from "../context/LanguageContext";
 
 interface Props {
   failedUploads: FailedUpload[];
   skippedDuplicates: string[];
+  pendingDuplicates?: PendingDuplicate[];
   retryUpload: (index: number) => void;
   retryAll: () => void;
   dismissFailed: (index: number) => void;
   clearFailed: () => void;
   clearSkipped: () => void;
+  resolveDuplicate?: (index: number, action: DuplicateResolution) => void;
 }
 
 export default function UploadIssuesPanel({
   failedUploads,
   skippedDuplicates,
+  pendingDuplicates = [],
   retryUpload,
   retryAll,
   dismissFailed,
   clearFailed,
   clearSkipped,
+  resolveDuplicate,
 }: Props) {
   const { t } = useLanguage();
   const [collapsed, setCollapsed] = useState(false);
 
-  const hasIssues = failedUploads.length > 0 || skippedDuplicates.length > 0;
+  const hasIssues =
+    failedUploads.length > 0 ||
+    skippedDuplicates.length > 0 ||
+    pendingDuplicates.length > 0;
   if (!hasIssues) return null;
 
   return (
@@ -34,7 +41,12 @@ export default function UploadIssuesPanel({
         onClick={() => setCollapsed((v) => !v)}
       >
         <span className="upload-issues-title">
-          {t("uploadIssuesTitle", { count: failedUploads.length + skippedDuplicates.length })}
+          {t("uploadIssuesTitle", {
+            count:
+              failedUploads.length +
+              skippedDuplicates.length +
+              pendingDuplicates.length,
+          })}
         </span>
         <span className="upload-issues-chevron">{collapsed ? "▶" : "▼"}</span>
       </button>
@@ -78,6 +90,47 @@ export default function UploadIssuesPanel({
                         title={t("uploadDismissTitle")}
                       >
                         ✕
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Pending duplicates with version update option */}
+          {pendingDuplicates.length > 0 && resolveDuplicate && (
+            <div className="upload-issues-section">
+              <div className="upload-issues-section-header">
+                <span className="upload-issues-section-title">
+                  {t("duplicateDetectedSection", { count: pendingDuplicates.length })}
+                </span>
+              </div>
+              <ul className="upload-issues-list">
+                {pendingDuplicates.map((dup, i) => (
+                  <li key={`${dup.existingId}-${i}`} className="upload-issue-item upload-issue-item--skipped">
+                    <div className="upload-issue-info">
+                      <span className="upload-issue-name">{dup.fileName}</span>
+                      <span className="upload-issue-error">
+                        {t("duplicateMatchInfo", {
+                          name: dup.existingName,
+                          reason: dup.reason,
+                          version: dup.existingVersion + 1,
+                        })}
+                      </span>
+                    </div>
+                    <div className="upload-issue-actions">
+                      <button
+                        className="btn btn-primary btn-sm"
+                        onClick={() => resolveDuplicate(i, "replace")}
+                      >
+                        {t("updateCvVersion", { version: dup.existingVersion + 1 })}
+                      </button>
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => resolveDuplicate(i, "skip")}
+                      >
+                        {t("skipBtn")}
                       </button>
                     </div>
                   </li>

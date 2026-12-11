@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { JobProfileRow } from "../lib/supabase";
-import { UploadProgress, FailedUpload } from "../hooks/useUpload";
+import { UploadProgress, FailedUpload, PendingDuplicate, DuplicateResolution } from "../hooks/useUpload";
 import UploadIssuesPanel from "./UploadIssuesPanel";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -16,11 +16,13 @@ interface Props {
   handleDrop: (e: React.DragEvent) => void;
   failedUploads: FailedUpload[];
   skippedDuplicates: string[];
+  pendingDuplicates?: PendingDuplicate[];
   retryUpload: (index: number) => void;
   retryAll: () => void;
   dismissFailed: (index: number) => void;
   clearFailed: () => void;
   clearSkipped: () => void;
+  resolveDuplicate?: (index: number, action: DuplicateResolution) => void;
 
   // Job Openings
   jobOpenings: JobProfileRow[];
@@ -32,6 +34,10 @@ interface Props {
   setNewJobTitle: (v: string) => void;
   newJobRequirements: string;
   setNewJobRequirements: (v: string) => void;
+  newJobPublicApply: boolean;
+  setNewJobPublicApply: (v: boolean) => void;
+  newJobQuestions: string;
+  setNewJobQuestions: (v: string) => void;
   creatingJob: boolean;
   jobError: string | null;
   jobListError: string | null;
@@ -42,6 +48,10 @@ interface Props {
   setEditJobTitle: (v: string) => void;
   editJobRequirements: string;
   setEditJobRequirements: (v: string) => void;
+  editJobPublicApply: boolean;
+  setEditJobPublicApply: (v: boolean) => void;
+  editJobQuestions: string;
+  setEditJobQuestions: (v: string) => void;
   savingJob: boolean;
   editJobError: string | null;
   handleCreateJob: (e: React.FormEvent) => void;
@@ -71,11 +81,13 @@ export default function Sidebar({
   handleDrop,
   failedUploads,
   skippedDuplicates,
+  pendingDuplicates,
   retryUpload,
   retryAll,
   dismissFailed,
   clearFailed,
   clearSkipped,
+  resolveDuplicate,
   jobOpenings,
   jobOpening,
   setJobOpening,
@@ -85,6 +97,10 @@ export default function Sidebar({
   setNewJobTitle,
   newJobRequirements,
   setNewJobRequirements,
+  newJobPublicApply,
+  setNewJobPublicApply,
+  newJobQuestions,
+  setNewJobQuestions,
   creatingJob,
   jobError,
   jobListError,
@@ -95,6 +111,10 @@ export default function Sidebar({
   setEditJobTitle,
   editJobRequirements,
   setEditJobRequirements,
+  editJobPublicApply,
+  setEditJobPublicApply,
+  editJobQuestions,
+  setEditJobQuestions,
   savingJob,
   editJobError,
   handleCreateJob,
@@ -111,7 +131,15 @@ export default function Sidebar({
 }: Props) {
   const [consentGiven, setConsentGiven] = useState(false);
   const [consentError, setConsentError] = useState(false);
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const { t } = useLanguage();
+
+  function handleCopyPublicLink(slug: string) {
+    const url = `${window.location.origin}/apply/${slug}`;
+    navigator.clipboard.writeText(url);
+    setCopiedSlug(slug);
+    setTimeout(() => setCopiedSlug(null), 2000);
+  }
 
   return (
     <>
@@ -222,11 +250,13 @@ export default function Sidebar({
         <UploadIssuesPanel
           failedUploads={failedUploads}
           skippedDuplicates={skippedDuplicates}
+          pendingDuplicates={pendingDuplicates}
           retryUpload={retryUpload}
           retryAll={retryAll}
           dismissFailed={dismissFailed}
           clearFailed={clearFailed}
           clearSkipped={clearSkipped}
+          resolveDuplicate={resolveDuplicate}
         />
       </section>
 
@@ -246,6 +276,22 @@ export default function Sidebar({
             <textarea id="job-requirements-input" placeholder={t("jobRequirementsPlaceholder")}
               value={newJobRequirements} onChange={(e) => setNewJobRequirements(e.target.value)} rows={4}
               required />
+            <label className="sidebar-checkbox-label" style={{ margin: "0.4rem 0" }}>
+              <input
+                type="checkbox"
+                checked={newJobPublicApply}
+                onChange={(e) => setNewJobPublicApply(e.target.checked)}
+              />
+              <span>{t("publicPortalOptIn")}</span>
+            </label>
+            {newJobPublicApply && (
+              <textarea
+                placeholder={t("screeningQuestionsPlaceholder")}
+                value={newJobQuestions}
+                onChange={(e) => setNewJobQuestions(e.target.value)}
+                rows={2}
+              />
+            )}
             {jobError && <p className="form-error">{jobError}</p>}
             <button id="create-job-submit" type="submit" className="btn btn-primary btn-full"
               disabled={creatingJob}>
@@ -271,6 +317,22 @@ export default function Sidebar({
                     <textarea value={editJobRequirements}
                       onChange={(e) => setEditJobRequirements(e.target.value)}
                       placeholder={t("jobRequirementsPlaceholder")} rows={3} required />
+                    <label className="sidebar-checkbox-label" style={{ margin: "0.4rem 0" }}>
+                      <input
+                        type="checkbox"
+                        checked={editJobPublicApply}
+                        onChange={(e) => setEditJobPublicApply(e.target.checked)}
+                      />
+                      <span>{t("publicPortalOptIn")}</span>
+                    </label>
+                    {editJobPublicApply && (
+                      <textarea
+                        placeholder={t("screeningQuestionsPlaceholder")}
+                        value={editJobQuestions}
+                        onChange={(e) => setEditJobQuestions(e.target.value)}
+                        rows={2}
+                      />
+                    )}
                     {editJobError && <p className="form-error">{editJobError}</p>}
                     <div className="job-edit-actions">
                       <button type="submit" className="btn btn-primary btn-sm" disabled={savingJob}>
@@ -294,6 +356,16 @@ export default function Sidebar({
                     </button>
                     {(userRole === "admin" || v.user_id === currentUserId) && (
                       <div className="job-item-actions">
+                        {v.is_public_apply && v.public_slug && (
+                          <button
+                            type="button"
+                            className="job-edit"
+                            onClick={() => handleCopyPublicLink(v.public_slug!)}
+                            title={t("copyPublicLinkTitle")}
+                          >
+                            {copiedSlug === v.public_slug ? "✓" : "🔗"}
+                          </button>
+                        )}
                         <button className="job-edit" onClick={() => startEditJob(v)}
                           title={t("editJobTitleTooltip")}>
                           ✎

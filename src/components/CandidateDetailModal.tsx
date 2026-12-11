@@ -13,7 +13,12 @@ import PdfViewerModal from "./PdfViewerModal";
 import ScoreRing from "./ScoreRing";
 import CandidateMediaGallery from "./CandidateMediaGallery";
 import SendEmailModal from "./SendEmailModal";
+import ScorecardPanel from "./ScorecardPanel";
+import InterviewGuidePanel from "./InterviewGuidePanel";
+import { useCandidateWorkspace } from "../hooks/useCandidateWorkspace";
 import { useLanguage } from "../context/LanguageContext";
+
+type DetailTab = "notes" | "scorecard" | "interview" | "history";
 
 
 interface Props {
@@ -53,6 +58,12 @@ export default function CandidateDetailModal({
   const [noteText, setNoteText] = useState("");
   const [addingNote, setAddingNote] = useState(false);
   const [showSendEmailModal, setShowSendEmailModal] = useState(false);
+  const [activeTab, setActiveTab] = useState<DetailTab>("notes");
+
+  const workspace = useCandidateWorkspace(
+    candidate.id,
+    score?.job_profile_id ?? candidate.job_profile_id
+  );
 
   const [isReviewed, setIsReviewed] = useState(false);
   const [useOverride, setUseOverride] = useState(false);
@@ -399,48 +410,176 @@ export default function CandidateDetailModal({
                 </div>
               )}
 
-              {/* Notes */}
-              <div className="detail-section">
-                <label className="detail-label">{t("commentsSectionTitle")} ({notes.length})</label>
-                <div className="note-form">
-                  <textarea
-                    value={noteText}
-                    onChange={(e) => setNoteText(e.target.value)}
-                    placeholder={t("addCommentPlaceholder")}
-                    rows={2}
-                  />
-                  <button
-                    className="btn btn-primary btn-sm"
-                    onClick={handleAddNote}
-                    disabled={addingNote || !noteText.trim()}
-                  >
-                    {addingNote ? t("addingComment") : t("addCommentBtn")}
-                  </button>
-                </div>
-                {notes.length > 0 && (
+              {/* Screening answers from public portal */}
+              {candidate.screening_answers && candidate.screening_answers.length > 0 && (
+                <div className="detail-section">
+                  <label className="detail-label">{t("screeningAnswersTitle")}</label>
                   <div className="notes-list">
-                    {notes.map((note) => (
-                      <div key={note.id} className="note-item">
-                        <p className="note-content">{note.content}</p>
-                        <div className="note-footer">
-                          <span className="note-date">
-                            {new Date(note.created_at).toLocaleDateString(language === "it" ? "it-IT" : "en-US", {
-                              month: "short",
-                              day: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </span>
-                          <button
-                            className="note-delete"
-                            onClick={() => onDeleteNote(note.id, candidate.id)}
-                            title={t("deleteAction")}
-                          >
-                            ✕
-                          </button>
-                        </div>
+                    {candidate.screening_answers.map((sa, idx) => (
+                      <div key={idx} className="note-item">
+                        <p className="note-meta">{sa.question}</p>
+                        <p className="note-content">{sa.answer}</p>
                       </div>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Workspace Tabs: Notes / Scorecard / AI Interview / History */}
+              <div className="detail-section">
+                <div className="view-toggle" style={{ marginBottom: "0.75rem" }}>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${activeTab === "notes" ? "toggle-btn--active" : ""}`}
+                    onClick={() => setActiveTab("notes")}
+                  >
+                    {t("commentsSectionTitle")} ({notes.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${activeTab === "scorecard" ? "toggle-btn--active" : ""}`}
+                    onClick={() => setActiveTab("scorecard")}
+                  >
+                    {t("scorecardTab")} ({workspace.scorecards.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${activeTab === "interview" ? "toggle-btn--active" : ""}`}
+                    onClick={() => setActiveTab("interview")}
+                  >
+                    {t("interviewTab")}
+                  </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${activeTab === "history" ? "toggle-btn--active" : ""}`}
+                    onClick={() => setActiveTab("history")}
+                  >
+                    {t("historyTab")} (v{candidate.cv_version ?? 1})
+                  </button>
+                </div>
+
+                {activeTab === "notes" && (
+                  <>
+                    <div className="note-form">
+                      <textarea
+                        value={noteText}
+                        onChange={(e) => setNoteText(e.target.value)}
+                        placeholder={t("addCommentPlaceholder")}
+                        rows={2}
+                      />
+                      <button
+                        className="btn btn-primary btn-sm"
+                        onClick={handleAddNote}
+                        disabled={addingNote || !noteText.trim()}
+                      >
+                        {addingNote ? t("addingComment") : t("addCommentBtn")}
+                      </button>
+                    </div>
+                    {notes.length > 0 && (
+                      <div className="notes-list">
+                        {notes.map((note) => (
+                          <div key={note.id} className="note-item">
+                            <p className="note-content">{note.content}</p>
+                            <div className="note-footer">
+                              <span className="note-date">
+                                {new Date(note.created_at).toLocaleDateString(language === "it" ? "it-IT" : "en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </span>
+                              <button
+                                className="note-delete"
+                                onClick={() => onDeleteNote(note.id, candidate.id)}
+                                title={t("deleteAction")}
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {activeTab === "scorecard" && (
+                  <ScorecardPanel
+                    scorecards={workspace.scorecards}
+                    currentUserId={workspace.resolvedUserId}
+                    jobProfileId={score?.job_profile_id ?? candidate.job_profile_id}
+                    saving={workspace.savingScorecard}
+                    onSave={workspace.saveScorecard}
+                  />
+                )}
+
+                {activeTab === "interview" && (
+                  <InterviewGuidePanel
+                    guide={workspace.interviewGuide}
+                    jobProfileId={score?.job_profile_id ?? candidate.job_profile_id}
+                    generating={workspace.generatingGuide}
+                    error={workspace.guideError}
+                    onGenerate={(mode) => workspace.generateGuide(language, mode)}
+                  />
+                )}
+
+                {activeTab === "history" && (
+                  <div className="history-panel">
+                    <label className="detail-label">{t("cvVersionsTitle")}</label>
+                    <div className="notes-list" style={{ marginBottom: "0.75rem" }}>
+                      <div className="note-item">
+                        <div className="note-meta">
+                          <span>v{candidate.cv_version ?? 1} ({t("currentVersionLabel")})</span>
+                          <span>{candidate.file_name}</span>
+                        </div>
+                      </div>
+                      {workspace.cvVersions.map((ver) => (
+                        <div key={ver.id} className="note-item">
+                          <div className="note-meta">
+                            <span>v{ver.version_number}</span>
+                            <span>{ver.file_name}</span>
+                          </div>
+                          <div className="note-footer">
+                            <span className="note-date">
+                              {new Date(ver.created_at).toLocaleDateString()}
+                            </span>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              onClick={async () => {
+                                const url = await getSignedUrl(ver.storage_path);
+                                if (url) {
+                                  window.open(url, "_blank", "noopener,noreferrer");
+                                }
+                              }}
+                            >
+                              {t("openVersionBtn")}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <label className="detail-label">{t("stageTimelineTitle")}</label>
+                    {workspace.stageEvents.length === 0 ? (
+                      <p className="detail-empty">{t("noStageHistoryYet")}</p>
+                    ) : (
+                      <div className="notes-list">
+                        {workspace.stageEvents.map((ev) => (
+                          <div key={ev.id} className="note-item">
+                            <p className="note-content">
+                              {ev.from_stage
+                                ? `${getTranslatedStage(ev.from_stage)} → ${getTranslatedStage(ev.to_stage)}`
+                                : getTranslatedStage(ev.to_stage)}
+                            </p>
+                            <span className="note-date">
+                              {new Date(ev.created_at).toLocaleString()}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

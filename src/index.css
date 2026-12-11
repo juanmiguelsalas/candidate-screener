@@ -4931,3 +4931,125 @@ input, textarea, select { font-family: inherit; touch-action: manipulation; }
 .score-ring-value {
   font-variant-numeric: tabular-nums;
 }
+
+/* ── Scorecards, Interview Guide, Public Portal & Analytics ── */
+.scorecard-summary-bar,
+.scorecard-criterion-row,
+.scorecard-actions,
+.interview-guide-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.scorecard-stars {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.scorecard-saved {
+  font-size: 0.8rem;
+  color: var(--accent, #10b981);
+}
+
+.scorecard-list,
+.interview-questions-list {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.analytics-view {
+  padding: 1rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.analytics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.analytics-kpi-card,
+.analytics-funnel-card,
+.public-job-card,
+.public-apply-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 1rem;
+}
+
+.analytics-kpi-label {
+  display: block;
+  font-size: 0.78rem;
+  opacity: 0.75;
+  margin-bottom: 0.25rem;
+}
+
+.analytics-kpi-value {
+  font-size: 1.5rem;
+}
+
+.analytics-funnel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.analytics-funnel-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  margin-bottom: 0.25rem;
+}
+
+.analytics-funnel-track {
+  width: 100%;
+  height: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.analytics-funnel-fill {
+  height: 100%;
+  transition: width 0.2s ease;
+}
+
+.public-portal-page {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  padding: 2rem 1rem;
+}
+
+.public-portal-container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.public-portal-header {
+  margin-bottom: 1.5rem;
+}
+
+.public-jobs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.public-job-req {
+  font-size: 0.88rem;
+  opacity: 0.85;
+  margin: 0.5rem 0 1rem;
+  white-space: pre-wrap;
+}
+
+.public-field {
+  margin-bottom: 0.9rem;
+}

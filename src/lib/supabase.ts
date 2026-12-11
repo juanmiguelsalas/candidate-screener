@@ -169,6 +169,11 @@ export function getStageMeta(stage: PipelineStage) {
   return PIPELINE_STAGES.find((s) => s.value === stage) ?? PIPELINE_STAGES[0];
 }
 
+export type ScreeningAnswer = {
+  question: string;
+  answer: string;
+};
+
 export type DocumentRow = {
   id: string;
   user_id: string;
@@ -181,6 +186,9 @@ export type DocumentRow = {
   stage: PipelineStage;
   error_message: string | null;
   job_profile_id: string | null;
+  file_hash: string | null;
+  cv_version: number;
+  screening_answers: ScreeningAnswer[];
   created_at: string;
   updated_at: string;
 };
@@ -190,12 +198,77 @@ export type JobProfileRow = {
   user_id: string;
   titulo: string;
   requisitos: string;
+  is_public_apply: boolean;
+  public_slug: string | null;
+  screening_questions: string[];
   created_at: string;
   updated_at: string;
   profiles?: {
     name: string;
     email: string;
   } | null;
+};
+
+export type ScorecardRecommendation = 'strong_yes' | 'yes' | 'no' | 'strong_no';
+
+export type ScorecardCriterion = {
+  name: string;
+  rating: number;
+  comment?: string;
+};
+
+export type ScorecardRow = {
+  id: string;
+  candidate_id: string;
+  job_profile_id: string;
+  user_id: string;
+  criteria: ScorecardCriterion[];
+  overall_recommendation: ScorecardRecommendation;
+  summary: string | null;
+  created_at: string;
+  updated_at: string;
+  profiles?: {
+    name: string;
+    email: string;
+  } | null;
+};
+
+export type StageEventRow = {
+  id: string;
+  candidate_id: string;
+  user_id: string | null;
+  from_stage: PipelineStage | null;
+  to_stage: PipelineStage;
+  created_at: string;
+};
+
+export type InterviewQuestion = {
+  category: 'technical' | 'gap' | 'behavioral';
+  question: string;
+  whatToLookFor: string;
+};
+
+export type InterviewGuideRow = {
+  id: string;
+  candidate_id: string;
+  job_profile_id: string;
+  user_id: string;
+  questions: InterviewQuestion[];
+  model_name: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CvVersionRow = {
+  id: string;
+  candidate_id: string;
+  version_number: number;
+  file_name: string;
+  storage_path: string;
+  file_hash: string | null;
+  campos: CamposCV | null;
+  uploaded_by: string | null;
+  created_at: string;
 };
 
 export type CandidateScoreRow = {
@@ -266,6 +339,9 @@ export function mapDocumentRow(r: Record<string, unknown>): DocumentRow {
     stage: (r.stage as PipelineStage) || 'new',
     error_message: (r.error_message as string | null) ?? null,
     job_profile_id: (r.job_profile_id as string | null) ?? null,
+    file_hash: (r.file_hash as string | null) ?? null,
+    cv_version: (r.cv_version as number | null) ?? 1,
+    screening_answers: Array.isArray(r.screening_answers) ? (r.screening_answers as ScreeningAnswer[]) : [],
     created_at: r.created_at as string,
     updated_at: (r.updated_at as string) ?? (r.created_at as string),
   };

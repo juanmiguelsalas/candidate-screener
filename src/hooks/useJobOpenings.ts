@@ -7,6 +7,8 @@ export function useJobOpenings(session: Session | null) {
   const [showNewJobOpeningForm, setShowNewJobOpeningForm] = useState(false);
   const [newJobTitle, setNewJobTitle] = useState("");
   const [newJobRequirements, setNewJobRequirements] = useState("");
+  const [newJobPublicApply, setNewJobPublicApply] = useState(false);
+  const [newJobQuestions, setNewJobQuestions] = useState("");
   const [creatingJob, setCreatingJob] = useState(false);
   const [jobError, setJobError] = useState<string | null>(null);
   const [jobListError, setJobListError] = useState<string | null>(null);
@@ -16,6 +18,8 @@ export function useJobOpenings(session: Session | null) {
   const [editingJobId, setEditingJobId] = useState<string | null>(null);
   const [editJobTitle, setEditJobTitle] = useState("");
   const [editJobRequirements, setEditJobRequirements] = useState("");
+  const [editJobPublicApply, setEditJobPublicApply] = useState(false);
+  const [editJobQuestions, setEditJobQuestions] = useState("");
   const [savingJob, setSavingJob] = useState(false);
   const [editJobError, setEditJobError] = useState<string | null>(null);
 
@@ -42,6 +46,23 @@ export function useJobOpenings(session: Session | null) {
   }, [session?.user.id]);
 
 
+  function buildSlug(title: string): string {
+    const base = title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 32) || "role";
+    const suffix = crypto.randomUUID().slice(0, 6);
+    return `${base}-${suffix}`;
+  }
+
+  function parseQuestions(raw: string): string[] {
+    return raw
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+  }
+
   async function handleCreateJob(e: React.FormEvent) {
     e.preventDefault();
     if (!newJobTitle.trim() || !newJobRequirements.trim()) {
@@ -54,6 +75,9 @@ export function useJobOpenings(session: Session | null) {
       user_id: session!.user.id,
       titulo: newJobTitle.trim(),
       requisitos: newJobRequirements.trim(),
+      is_public_apply: newJobPublicApply,
+      public_slug: buildSlug(newJobTitle.trim()),
+      screening_questions: parseQuestions(newJobQuestions),
     }).select(`
       *,
       profiles!user_id (
@@ -68,6 +92,8 @@ export function useJobOpenings(session: Session | null) {
     setJobOpening(mappedJob);
     setNewJobTitle("");
     setNewJobRequirements("");
+    setNewJobPublicApply(false);
+    setNewJobQuestions("");
     setShowNewJobOpeningForm(false);
     return mappedJob;
   }
@@ -108,6 +134,8 @@ export function useJobOpenings(session: Session | null) {
     setEditingJobId(v.id);
     setEditJobTitle(v.titulo);
     setEditJobRequirements(v.requisitos);
+    setEditJobPublicApply(!!v.is_public_apply);
+    setEditJobQuestions((v.screening_questions ?? []).join("\n"));
     setEditJobError(null);
     setShowNewJobOpeningForm(false);
   }
@@ -118,10 +146,17 @@ export function useJobOpenings(session: Session | null) {
       setEditJobError("Please fill in title and requirements.");
       return;
     }
+    const existing = jobOpenings.find((j) => j.id === editingJobId);
     setSavingJob(true);
     setEditJobError(null);
     const { data, error } = await supabase.from("job_profiles")
-      .update({ titulo: editJobTitle.trim(), requisitos: editJobRequirements.trim() })
+      .update({
+        titulo: editJobTitle.trim(),
+        requisitos: editJobRequirements.trim(),
+        is_public_apply: editJobPublicApply,
+        public_slug: existing?.public_slug || buildSlug(editJobTitle.trim()),
+        screening_questions: parseQuestions(editJobQuestions),
+      })
       .eq("id", editingJobId)
       .select(`
         *,
@@ -155,6 +190,10 @@ export function useJobOpenings(session: Session | null) {
     setNewJobTitle,
     newJobRequirements,
     setNewJobRequirements,
+    newJobPublicApply,
+    setNewJobPublicApply,
+    newJobQuestions,
+    setNewJobQuestions,
     creatingJob,
     jobError,
     jobListError,
@@ -168,6 +207,10 @@ export function useJobOpenings(session: Session | null) {
     setEditJobTitle,
     editJobRequirements,
     setEditJobRequirements,
+    editJobPublicApply,
+    setEditJobPublicApply,
+    editJobQuestions,
+    setEditJobQuestions,
     savingJob,
     editJobError,
     loadJobOpenings,

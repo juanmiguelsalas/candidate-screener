@@ -1,0 +1,135 @@
+import { NextResponse } from 'next/server';
+import { getServiceBackend, requireSessionUser } from '../../../../lib/server-auth';
+import { sanitizeText } from '../../../../lib/nvidia';
+import { callAiWithFallback, getUserAiSettings } from '../../../../lib/ai-provider';
+import type { InterviewQuestion } from '../../../../lib/supabase';
+
+const MAX_QUESTIONS = 8;
+
+interface GenerateQuestionsBody {
+  candidate_id?: string;
+  job_profile_id?: string;
+  force?: boolean;
+  lang?: string;
+}
+
+export async function POST(req: Request) {
+  const user = await requireSessionUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  let body: GenerateQuestionsBody;
+  try {
+    body = (await req.json()) as GenerateQuestionsBody;
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+
+  const candidateId = body.candidate_id ?? '';
+  const jobProfileId = body.job_profile_id ?? '';
+  const force = body.force === true;
+  const lang = body.lang === 'it' ? 'it' : 'en';
+
+  if (!candidateId || !jobProfileId) {
+    return NextResponse.json(
+      { error: 'candidate_id and job_profile_id are required' },
+      { status: 400 }
+    );
+  }
+
+  const db = getServiceBackend();
+
+  // Return cached guide unless force=true
+  if (!force) {
+    const { data: existing } = await db
+      .from('interview_guides')
+      .select('*')
+      .eq('candidate_id', candidateId)
+      .eq('job_profile_id', jobProfileId)
+      .maybeSingle();
+
+    if (existing) {
+      return NextResponse.json({ guide: existing, cached: true });
+    }
+  }
+
+  const [{ data: doc }, { data: job }, { data: score }] = await Promise.all([
+    db.from('documents').select('id, campos').eq('id', candidateId).maybeSingle(),
+    db.from('job_profiles').select('id, titulo, requisitos').eq('id', jobProfileId).maybeSingle(),
+    db
+      .from('candidate_scores')
+      .select('puntaje, fortalezas, alertas, justificacion')
+      .eq('candidate_id', candidateId)
+      .eq('job_profile_id', jobProfileId)
+      .maybeSingle(),
+  ]);
+
+  if (!doc || !job) {
+    return NextResponse.json({ error: 'Candidate or job profile not found' }, { status: 404 });
+  }
+
+  const aiSettings = await getUserAiSettings(user.id);
+  if (!aiSettings.nvidiaApiKey && !(aiSettings.amazonEnabled && aiSettings.amazonApiKey)) {
+    return NextResponse.json({ error: 'Missing AI API Key in Settings' }, { status: 400 });
+  }
+
+  const responseLanguage = lang === 'it' ? 'Italian' : 'English';
+  const systemMessage = `You are a senior technical recruiter preparing structured interview questions. Output pure JSON only in ${responseLanguage}.`;
+
+  const prompt = `Generate 6 tailored interview questions for this candidate and job opening.
+Focus on validating strengths, probing detected gaps/flags, and assessing behavioral fit. Ignore age, gender, and appearance.
+Reply ONLY with JSON in ${responseLanguage}:
+{"questions":[{"category":"technical"|"gap"|"behavioral","question":"<question text>","whatToLookFor":"<brief rubric>"}]}
+<job_profile>
+Title: ${sanitizeText(job.titulo)}
+Requirements: ${sanitizeText(job.requisitos)}
+</job_profile>
+<score_summary>
+Score: ${score?.puntaje ?? 'N/A'}
+Strengths: ${sanitizeText(score?.fortalezas ?? '')}
+Gaps/Flags: ${sanitizeText(score?.alertas ?? '')}
+</score_summary>
+<candidate>
+${sanitizeText(JSON.stringify(doc.campos ?? {}, null, 2))}
+</candidate>`;
+
+  try {
+    const { data: result, modelUsed } = await callAiWithFallback<{
+      questions?: InterviewQuestion[];
+    }>(aiSettings, {
+      systemMessage,
+      prompt,
+      temperature: 0.3,
+      maxTokens: 1024,
+    });
+
+    const questions = Array.isArray(result.questions)
+      ? result.questions.slice(0, MAX_QUESTIONS)
+      : [];
+
+    const { data: saved, error: upsertErr } = await db
+      .from('interview_guides')
+      .upsert(
+        {
+          candidate_id: candidateId,
+          job_profile_id: jobProfileId,
+          user_id: user.id,
+          questions,
+          model_name: modelUsed,
+        },
+        { onConflict: 'candidate_id,job_profile_id' }
+      )
+      .select()
+      .single();
+
+    if (upsertErr) {
+      return NextResponse.json({ error: upsertErr.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ guide: saved, cached: false });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Failed to generate interview guide';
+    return NextResponse.json({ error: msg }, { status: 500 });
+  }
+}

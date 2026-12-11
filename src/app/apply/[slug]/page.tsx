@@ -1,0 +1,231 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import LogoMark from '../../../components/LogoMark';
+import { extractPdfText, generateThumbnail } from '../../../lib/pdfText';
+import { computeSha256Hex } from '../../../lib/duplicates';
+
+interface PublicJobDetail {
+  id: string;
+  titulo: string;
+  requisitos: string;
+  public_slug: string;
+  screening_questions: string[];
+}
+
+export default function PublicApplySlugPage() {
+  const params = useParams<{ slug: string }>();
+  const slug = params?.slug ?? '';
+
+  const [job, setJob] = useState<PublicJobDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+
+  const [file, setFile] = useState<File | null>(null);
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [gdprConsent, setGdprConsent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!slug) {
+      return;
+    }
+    fetch(`/api/public/apply/${encodeURIComponent(slug)}`)
+      .then(async (res) => {
+        if (!res.ok) {
+          setNotFound(true);
+          return;
+        }
+        const json = (await res.json()) as { job?: PublicJobDetail };
+        if (!json.job) {
+          setNotFound(true);
+          return;
+        }
+        setJob(json.job);
+      })
+      .catch(() => setNotFound(true))
+      .finally(() => setLoading(false));
+  }, [slug]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!job || !file) {
+      setError('Please select a PDF resume.');
+      return;
+    }
+    if (file.type !== 'application/pdf') {
+      setError('Only PDF files are accepted.');
+      return;
+    }
+    if (!gdprConsent) {
+      setError('You must accept the GDPR privacy notice to apply.');
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const buffer = await file.arrayBuffer();
+      const [fileHash, text, thumb] = await Promise.all([
+        computeSha256Hex(buffer.slice(0)),
+        extractPdfText(buffer.slice(0)),
+        generateThumbnail(buffer.slice(0)),
+      ]);
+
+      const presignRes = await fetch(`/api/public/apply/${encodeURIComponent(slug)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'presign',
+          fileSize: file.size,
+          contentType: 'application/pdf',
+        }),
+      });
+      const presignJson = (await presignRes.json()) as {
+        uploadUrl?: string;
+        storagePath?: string;
+        thumbUploadUrl?: string;
+        thumbPath?: string;
+        error?: string;
+      };
+
+      if (!presignRes.ok || !presignJson.uploadUrl || !presignJson.storagePath) {
+        throw new Error(presignJson.error || 'Failed to prepare upload');
+      }
+
+      const putRes = await fetch(presignJson.uploadUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/pdf' },
+        body: file,
+      });
+      if (!putRes.ok) {
+        throw new Error('Failed to upload PDF');
+      }
+
+      let thumbnailPath: string | null = null;
+      if (thumb && presignJson.thumbUploadUrl && presignJson.thumbPath) {
+        const thumbRes = await fetch(presignJson.thumbUploadUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'image/jpeg' },
+          body: thumb,
+        });
+        if (thumbRes.ok) {
+          thumbnailPath = presignJson.thumbPath;
+        }
+      }
+
+      const formattedAnswers = (job.screening_questions ?? []).map((q, idx) => ({
+        question: q,
+        answer: (answers[idx] ?? '').trim(),
+      }));
+
+      const submitRes = await fetch(`/api/public/apply/${encodeURIComponent(slug)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'submit',
+          fileName: file.name,
+          storagePath: presignJson.storagePath,
+          thumbnailPath,
+          fileHash,
+          text,
+          answers: formattedAnswers,
+          gdprConsent,
+        }),
+      });
+
+      const submitJson = (await submitRes.json()) as { ok?: boolean; error?: string };
+      if (!submitRes.ok || !submitJson.ok) {
+        throw new Error(submitJson.error || 'Failed to submit application');
+      }
+
+      setSubmitted(true);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Application failed');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <main className="public-portal-page">
+      <div className="public-portal-container" style={{ maxWidth: '680px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+          <Link href="/apply" className="btn btn-ghost btn-sm">
+            ← All Open Positions
+          </Link>
+          <LogoMark variant="notched-cs" size={28} />
+        </div>
+
+        {loading && <p className="detail-text-muted">Loading position...</p>}
+        {notFound && (
+          <div className="empty-state">
+            <p className="empty-title">Position not available</p>
+            <p className="empty-sub">This opening is closed or no longer accepting public applications.</p>
+          </div>
+        )}
+
+        {submitted && job && (
+          <div className="public-apply-card">
+            <h2>Application received</h2>
+            <p className="detail-text">
+              Thank you for applying to <strong>{job.titulo}</strong>. Our recruiting team will review your CV.
+            </p>
+          </div>
+        )}
+
+        {job && !submitted && (
+          <form className="public-apply-card" onSubmit={handleSubmit}>
+            <h1>{job.titulo}</h1>
+            <p className="public-job-req" style={{ marginBottom: '1.25rem' }}>{job.requisitos}</p>
+
+            {(job.screening_questions ?? []).map((q, idx) => (
+              <div key={idx} className="public-field">
+                <label className="detail-label">{q}</label>
+                <textarea
+                  className="input"
+                  rows={2}
+                  required
+                  value={answers[idx] ?? ''}
+                  onChange={(e) => setAnswers((prev) => ({ ...prev, [idx]: e.target.value }))}
+                />
+              </div>
+            ))}
+
+            <div className="public-field">
+              <label className="detail-label">Resume (PDF, max 20 MB)</label>
+              <input
+                type="file"
+                accept="application/pdf"
+                required
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+            </div>
+
+            <label className="sidebar-checkbox-label" style={{ margin: '1rem 0' }}>
+              <input
+                type="checkbox"
+                checked={gdprConsent}
+                onChange={(e) => setGdprConsent(e.target.checked)}
+              />
+              <span>
+                I consent to the processing of my CV and application data for recruitment purposes (GDPR).
+              </span>
+            </label>
+
+            {error && <p className="upload-error">{error}</p>}
+
+            <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
+              {submitting ? 'Submitting...' : 'Submit Application'}
+            </button>
+          </form>
+        )}
+      </div>
+    </main>
+  );
+}
