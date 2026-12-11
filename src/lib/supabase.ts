@@ -172,6 +172,37 @@ export function getStageMeta(stage: PipelineStage) {
 export type ScreeningAnswer = {
   question: string;
   answer: string;
+  source?: 'static' | 'contextual_ai';
+};
+
+export type SecurityFlagType =
+  | 'tiny_font'
+  | 'off_page'
+  | 'prompt_injection';
+
+export type SecurityFlag = {
+  type: SecurityFlagType;
+  page: number;
+  snippet: string;
+  detail: string;
+};
+
+export type StructuredRequirements = {
+  mustHave: string[];
+  niceToHave: string[];
+};
+
+export type ScorecardCriterionConfig = {
+  name: string;
+  weight?: number;
+  description?: string;
+};
+
+export type RequirementEvaluation = {
+  requirement: string;
+  priority: 'must_have' | 'nice_to_have';
+  status: 'met' | 'partial' | 'missing';
+  evidence: string;
 };
 
 export type DocumentRow = {
@@ -189,6 +220,8 @@ export type DocumentRow = {
   file_hash: string | null;
   cv_version: number;
   screening_answers: ScreeningAnswer[];
+  security_flags?: SecurityFlag[];
+  ocr_used?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -201,6 +234,9 @@ export type JobProfileRow = {
   is_public_apply: boolean;
   public_slug: string | null;
   screening_questions: string[];
+  structured_requirements?: StructuredRequirements;
+  scorecard_criteria?: ScorecardCriterionConfig[];
+  enable_contextual_screening?: boolean;
   created_at: string;
   updated_at: string;
   profiles?: {
@@ -287,6 +323,7 @@ export type CandidateScoreRow = {
   is_human_reviewed: boolean;
   human_override_score: number | null;
   reviewer_notes: string | null;
+  criteria_breakdown?: RequirementEvaluation[];
 };
 
 export type CandidateNoteRow = {
@@ -321,6 +358,9 @@ export function mapScoreRow(s: Record<string, unknown>): CandidateScoreRow {
     is_human_reviewed: !!s.is_human_reviewed,
     human_override_score: s.human_override_score as number | null,
     reviewer_notes: s.reviewer_notes as string | null,
+    criteria_breakdown: Array.isArray(s.criteria_breakdown)
+      ? (s.criteria_breakdown as RequirementEvaluation[])
+      : [],
   };
 }
 
@@ -342,6 +382,8 @@ export function mapDocumentRow(r: Record<string, unknown>): DocumentRow {
     file_hash: (r.file_hash as string | null) ?? null,
     cv_version: (r.cv_version as number | null) ?? 1,
     screening_answers: Array.isArray(r.screening_answers) ? (r.screening_answers as ScreeningAnswer[]) : [],
+    security_flags: Array.isArray(r.security_flags) ? (r.security_flags as SecurityFlag[]) : [],
+    ocr_used: !!r.ocr_used,
     created_at: r.created_at as string,
     updated_at: (r.updated_at as string) ?? (r.created_at as string),
   };

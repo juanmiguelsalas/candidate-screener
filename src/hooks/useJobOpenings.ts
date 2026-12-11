@@ -9,6 +9,10 @@ export function useJobOpenings(session: Session | null) {
   const [newJobRequirements, setNewJobRequirements] = useState("");
   const [newJobPublicApply, setNewJobPublicApply] = useState(false);
   const [newJobQuestions, setNewJobQuestions] = useState("");
+  const [newJobMustHave, setNewJobMustHave] = useState("");
+  const [newJobNiceToHave, setNewJobNiceToHave] = useState("");
+  const [newJobScorecardCriteria, setNewJobScorecardCriteria] = useState("");
+  const [newJobContextualScreening, setNewJobContextualScreening] = useState(false);
   const [creatingJob, setCreatingJob] = useState(false);
   const [jobError, setJobError] = useState<string | null>(null);
   const [jobListError, setJobListError] = useState<string | null>(null);
@@ -20,6 +24,10 @@ export function useJobOpenings(session: Session | null) {
   const [editJobRequirements, setEditJobRequirements] = useState("");
   const [editJobPublicApply, setEditJobPublicApply] = useState(false);
   const [editJobQuestions, setEditJobQuestions] = useState("");
+  const [editJobMustHave, setEditJobMustHave] = useState("");
+  const [editJobNiceToHave, setEditJobNiceToHave] = useState("");
+  const [editJobScorecardCriteria, setEditJobScorecardCriteria] = useState("");
+  const [editJobContextualScreening, setEditJobContextualScreening] = useState(false);
   const [savingJob, setSavingJob] = useState(false);
   const [editJobError, setEditJobError] = useState<string | null>(null);
 
@@ -63,6 +71,14 @@ export function useJobOpenings(session: Session | null) {
       .filter(Boolean);
   }
 
+  function parseCriteriaConfig(raw: string) {
+    return raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((name) => ({ name }));
+  }
+
   async function handleCreateJob(e: React.FormEvent) {
     e.preventDefault();
     if (!newJobTitle.trim() || !newJobRequirements.trim()) {
@@ -78,6 +94,12 @@ export function useJobOpenings(session: Session | null) {
       is_public_apply: newJobPublicApply,
       public_slug: buildSlug(newJobTitle.trim()),
       screening_questions: parseQuestions(newJobQuestions),
+      structured_requirements: {
+        mustHave: parseQuestions(newJobMustHave),
+        niceToHave: parseQuestions(newJobNiceToHave),
+      },
+      scorecard_criteria: parseCriteriaConfig(newJobScorecardCriteria),
+      enable_contextual_screening: newJobContextualScreening,
     }).select(`
       *,
       profiles!user_id (
@@ -94,6 +116,10 @@ export function useJobOpenings(session: Session | null) {
     setNewJobRequirements("");
     setNewJobPublicApply(false);
     setNewJobQuestions("");
+    setNewJobMustHave("");
+    setNewJobNiceToHave("");
+    setNewJobScorecardCriteria("");
+    setNewJobContextualScreening(false);
     setShowNewJobOpeningForm(false);
     return mappedJob;
   }
@@ -136,6 +162,10 @@ export function useJobOpenings(session: Session | null) {
     setEditJobRequirements(v.requisitos);
     setEditJobPublicApply(!!v.is_public_apply);
     setEditJobQuestions((v.screening_questions ?? []).join("\n"));
+    setEditJobMustHave((v.structured_requirements?.mustHave ?? []).join("\n"));
+    setEditJobNiceToHave((v.structured_requirements?.niceToHave ?? []).join("\n"));
+    setEditJobScorecardCriteria((v.scorecard_criteria ?? []).map((c) => c.name).join(", "));
+    setEditJobContextualScreening(!!v.enable_contextual_screening);
     setEditJobError(null);
     setShowNewJobOpeningForm(false);
   }
@@ -156,6 +186,12 @@ export function useJobOpenings(session: Session | null) {
         is_public_apply: editJobPublicApply,
         public_slug: existing?.public_slug || buildSlug(editJobTitle.trim()),
         screening_questions: parseQuestions(editJobQuestions),
+        structured_requirements: {
+          mustHave: parseQuestions(editJobMustHave),
+          niceToHave: parseQuestions(editJobNiceToHave),
+        },
+        scorecard_criteria: parseCriteriaConfig(editJobScorecardCriteria),
+        enable_contextual_screening: editJobContextualScreening,
       })
       .eq("id", editingJobId)
       .select(`
@@ -194,6 +230,14 @@ export function useJobOpenings(session: Session | null) {
     setNewJobPublicApply,
     newJobQuestions,
     setNewJobQuestions,
+    newJobMustHave,
+    setNewJobMustHave,
+    newJobNiceToHave,
+    setNewJobNiceToHave,
+    newJobScorecardCriteria,
+    setNewJobScorecardCriteria,
+    newJobContextualScreening,
+    setNewJobContextualScreening,
     creatingJob,
     jobError,
     jobListError,
@@ -211,6 +255,14 @@ export function useJobOpenings(session: Session | null) {
     setEditJobPublicApply,
     editJobQuestions,
     setEditJobQuestions,
+    editJobMustHave,
+    setEditJobMustHave,
+    editJobNiceToHave,
+    setEditJobNiceToHave,
+    editJobScorecardCriteria,
+    setEditJobScorecardCriteria,
+    editJobContextualScreening,
+    setEditJobContextualScreening,
     savingJob,
     editJobError,
     loadJobOpenings,

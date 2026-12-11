@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { supabase, JobProfileRow, type Session } from "../lib/supabase";
-import { extractPdfText, generateThumbnail, ObjectError } from "../lib/pdfText";
+import { extractPdfWithAudit, generateThumbnail, ObjectError } from "../lib/pdfText";
 import { computeSha256Hex, extractEmailsFromText, type DuplicateReason } from "../lib/duplicates";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -101,7 +101,13 @@ export function useUpload(
         const fileHash = await computeSha256Hex(fileBuffer.slice(0));
 
         progress(t("extractingText"));
-        const text = await extractPdfText(fileBuffer.slice(0));
+        const { text, securityFlags, ocrUsed } = await extractPdfWithAudit(
+          fileBuffer.slice(0),
+          {
+            onOcrProgress: (page, total) =>
+              progress(`OCR (${page}/${total})...`),
+          }
+        );
         const extractedEmails = extractEmailsFromText(text);
 
         // Check content/email/filename duplicates against DB
@@ -186,6 +192,8 @@ export function useUpload(
           job_profile_id: jobOpening.id,
           file_hash: fileHash,
           cv_version: 1,
+          security_flags: securityFlags,
+          ocr_used: ocrUsed,
         }).select().single();
         if (insErr) throw new Error(`DB insert: ${insErr.message}`);
 

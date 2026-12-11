@@ -5,6 +5,7 @@ import {
   CandidateNoteRow,
   PipelineStage,
   PIPELINE_STAGES,
+  ScorecardCriterionConfig,
   getStageMeta,
 } from "../lib/supabase";
 
@@ -27,6 +28,7 @@ interface Props {
   photoUrl: string | null;
   notes: CandidateNoteRow[];
   jobTitle?: string;
+  jobCriteria?: ScorecardCriterionConfig[];
   onClose: () => void;
   onStageChange: (candidateId: string, stage: PipelineStage) => void;
   onAddNote: (candidateId: string, content: string) => Promise<CandidateNoteRow | null>;
@@ -44,6 +46,7 @@ export default function CandidateDetailModal({
   photoUrl,
   notes,
   jobTitle,
+  jobCriteria,
   onClose,
   onStageChange,
   onAddNote,
@@ -342,6 +345,63 @@ export default function CandidateDetailModal({
                     <p className="detail-score-item detail-text-muted">{score.reasoning}</p>
                   )}
 
+                  {score.criteria_breakdown && score.criteria_breakdown.length > 0 && (
+                    <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
+                      <label className="detail-label">Requirement Breakdown</label>
+                      {score.criteria_breakdown.map((item, idx) => (
+                        <div
+                          key={`${item.requirement}-${idx}`}
+                          style={{
+                            padding: "6px 10px",
+                            borderRadius: 6,
+                            border: "1px solid var(--border-color, #e2e8f0)",
+                            fontSize: "0.82rem",
+                          }}
+                        >
+                          <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                            <strong>{item.requirement}</strong>
+                            <span style={{ fontWeight: 600, textTransform: "uppercase", fontSize: "0.72rem" }}>
+                              {item.status} · {item.priority === "must_have" ? "Must-Have" : "Nice-to-Have"}
+                            </span>
+                          </div>
+                          {item.evidence && (
+                            <p className="detail-text-muted" style={{ margin: "3px 0 0", fontStyle: "italic" }}>
+                              “{item.evidence}”
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {((candidate.security_flags?.length ?? 0) > 0 || candidate.ocr_used) && (
+                    <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
+                      {candidate.ocr_used && (
+                        <span className="badge" style={{ alignSelf: "flex-start" }}>
+                          OCR Extracted (Scanned PDF)
+                        </span>
+                      )}
+                      {(candidate.security_flags?.length ?? 0) > 0 && (
+                        <div
+                          style={{
+                            padding: "8px 10px",
+                            borderRadius: 6,
+                            background: "rgba(239,68,68,0.1)",
+                            border: "1px solid rgba(239,68,68,0.3)",
+                            fontSize: "0.82rem",
+                          }}
+                        >
+                          <strong>⚠ PDF Security Alerts ({candidate.security_flags?.length ?? 0})</strong>
+                          {(candidate.security_flags ?? []).map((f, i) => (
+                            <div key={i} style={{ marginTop: 4 }}>
+                              Page {f.page} ({f.type}): {f.detail} — <code>{f.snippet}</code>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Human Oversight Box */}
                   <div className="human-override-box">
                     <h4 className="human-override-title">
@@ -509,6 +569,7 @@ export default function CandidateDetailModal({
                     scorecards={workspace.scorecards}
                     currentUserId={workspace.resolvedUserId}
                     jobProfileId={score?.job_profile_id ?? candidate.job_profile_id}
+                    jobCriteria={jobCriteria}
                     saving={workspace.savingScorecard}
                     onSave={workspace.saveScorecard}
                   />

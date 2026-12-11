@@ -237,6 +237,28 @@ export default function CandidateCards({
                   {getTranslatedStage(c.stage)}
                 </span>
 
+                {((c.security_flags?.length ?? 0) > 0 || c.ocr_used) && (
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+                    {(c.security_flags?.length ?? 0) > 0 && (
+                      <span
+                        className="stage-badge"
+                        style={{ color: "#ef4444", borderColor: "#ef4444", background: "#ef444418" }}
+                        title={(c.security_flags ?? []).map((f) => f.detail).join("; ")}
+                      >
+                        ⚠ {c.security_flags?.length ?? 0} Security
+                      </span>
+                    )}
+                    {c.ocr_used && (
+                      <span
+                        className="stage-badge"
+                        style={{ color: "#64748b", borderColor: "#64748b", background: "#64748b18" }}
+                      >
+                        OCR
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 {semanticResults?.[c.id] && (
                   <div className="semantic-badge" title={semanticResults[c.id].reason}>
                     <span className="semantic-badge-score">{t("aiMatchBadge", { score: semanticResults[c.id].relevance })}</span>
@@ -366,6 +388,7 @@ export default function CandidateCards({
           photoUrl={photos[detailCandidate.id] ?? null}
           notes={notes[detailCandidate.id] ?? []}
           jobTitle={jobOpening?.titulo}
+          jobCriteria={jobOpening?.scorecard_criteria}
           onClose={() => {
             setDetailCandidate(null);
             setDetailInitialShowResume(false);

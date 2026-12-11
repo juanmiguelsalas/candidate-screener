@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type {
   ScorecardCriterion,
+  ScorecardCriterionConfig,
   ScorecardRecommendation,
   ScorecardRow,
 } from "../lib/supabase";
@@ -13,12 +14,37 @@ interface Props {
   scorecards: ScorecardRow[];
   currentUserId: string;
   jobProfileId: string | null;
+  jobCriteria?: ScorecardCriterionConfig[];
   saving: boolean;
   onSave: (params: {
     criteria: ScorecardCriterion[];
     recommendation: ScorecardRecommendation;
     summary: string;
   }) => Promise<boolean>;
+}
+
+/** Blind evaluation: peer ratings stay hidden until the current user submits theirs. */
+export function isScorecardLocked(
+  scorecards: ScorecardRow[],
+  currentUserId: string
+): boolean {
+  return scorecards.length > 0 && !scorecards.some((s) => s.user_id === currentUserId);
+}
+
+/** Compute min/max spread across reviewer averages for calibration visibility. */
+export function computeRatingSpread(scorecards: ScorecardRow[]): number | null {
+  const cardAvgs: number[] = [];
+  for (const sc of scorecards) {
+    const valid = (sc.criteria ?? []).filter((c) => typeof c.rating === "number" && c.rating > 0);
+    if (valid.length === 0) continue;
+    const sum = valid.reduce((acc, c) => acc + c.rating, 0);
+    cardAvgs.push(sum / valid.length);
+  }
+  if (cardAvgs.length < 2) {
+    return null;
+  }
+  const spread = Math.max(...cardAvgs) - Math.min(...cardAvgs);
+  return Math.round(spread * 10) / 10;
 }
 
 /** Compute average rating across all criteria of all submitted scorecards. */
@@ -43,14 +69,19 @@ export default function ScorecardPanel({
   scorecards,
   currentUserId,
   jobProfileId,
+  jobCriteria,
   saving,
   onSave,
 }: Props) {
   const { t } = useLanguage();
   const myCard = scorecards.find((s) => s.user_id === currentUserId);
+  const configuredNames =
+    jobCriteria && jobCriteria.length > 0
+      ? jobCriteria.map((c) => c.name).filter(Boolean)
+      : DEFAULT_CRITERIA;
 
   const [criteria, setCriteria] = useState<ScorecardCriterion[]>(() =>
-    DEFAULT_CRITERIA.map((name) => ({ name, rating: 3 }))
+    configuredNames.map((name) => ({ name, rating: 3 }))
   );
   const [recommendation, setRecommendation] = useState<ScorecardRecommendation>("yes");
   const [summary, setSummary] = useState("");
@@ -61,22 +92,24 @@ export default function ScorecardPanel({
       setCriteria(
         myCard.criteria.length > 0
           ? myCard.criteria
-          : DEFAULT_CRITERIA.map((name) => ({ name, rating: 3 }))
+          : configuredNames.map((name) => ({ name, rating: 3 }))
       );
       setRecommendation(myCard.overall_recommendation);
       setSummary(myCard.summary ?? "");
       return;
     }
-    setCriteria(DEFAULT_CRITERIA.map((name) => ({ name, rating: 3 })));
+    setCriteria(configuredNames.map((name) => ({ name, rating: 3 })));
     setRecommendation("yes");
     setSummary("");
-  }, [myCard]);
+  }, [myCard, jobProfileId]);
 
   if (!jobProfileId) {
     return <p className="detail-empty">{t("selectJobForScorecard")}</p>;
   }
 
-  const avg = computeAvgRating(scorecards);
+  const blindLocked = isScorecardLocked(scorecards, currentUserId);
+  const avg = blindLocked ? null : computeAvgRating(scorecards);
+  const spread = blindLocked ? null : computeRatingSpread(scorecards);
 
   function setRating(index: number, rating: number) {
     setCriteria((prev) => prev.map((c, i) => (i === index ? { ...c, rating } : c)));
@@ -93,10 +126,19 @@ export default function ScorecardPanel({
 
   return (
     <div className="scorecard-panel">
+      {blindLocked && (
+        <div className="scorecard-summary-bar" style={{ background: "rgba(245,158,11,0.12)" }}>
+          <span>
+            Blind mode: {scorecards.length} peer evaluation(s) hidden until you submit yours.
+          </span>
+        </div>
+      )}
+
       {avg != null && (
         <div className="scorecard-summary-bar">
           <span>
             {t("teamScorecardAvg")}: <strong>{avg} / 5</strong> ({scorecards.length})
+            {spread != null && ` · Spread: ${spread}`}
           </span>
         </div>
       )}
@@ -151,7 +193,7 @@ export default function ScorecardPanel({
         </div>
       </form>
 
-      {scorecards.length > 0 && (
+      {!blindLocked && scorecards.length > 0 && (
         <div className="scorecard-list">
           <label className="detail-label">{t("submittedScorecards")}</label>
           {scorecards.map((sc) => (

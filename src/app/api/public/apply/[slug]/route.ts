@@ -10,7 +10,7 @@ import {
   hasConfiguredAiKey,
 } from '../../../../../lib/ai-provider';
 import { AiLogStatus, AiOperationType, logAiOperation } from '../../../../../lib/ai-logging';
-import type { CamposCV, ScreeningAnswer } from '../../../../../lib/supabase';
+import type { CamposCV, ScreeningAnswer, SecurityFlag } from '../../../../../lib/supabase';
 
 const MAX_PUBLIC_PDF_BYTES = 20 * 1024 * 1024;
 const PRESIGN_EXPIRES_SECONDS = 300;
@@ -30,6 +30,8 @@ interface SubmitBody {
   fileHash?: string | null;
   text?: string;
   answers?: ScreeningAnswer[];
+  securityFlags?: SecurityFlag[];
+  ocrUsed?: boolean;
   gdprConsent?: boolean;
 }
 
@@ -45,7 +47,7 @@ export async function GET(
   const db = getServiceBackend();
   const { data: job, error } = await db
     .from('job_profiles')
-    .select('id, titulo, requisitos, public_slug, is_public_apply, screening_questions')
+    .select('id, titulo, requisitos, public_slug, is_public_apply, screening_questions, enable_contextual_screening')
     .eq('public_slug', slug)
     .eq('is_public_apply', true)
     .maybeSingle();
@@ -137,6 +139,8 @@ export async function POST(
         file_hash: body.fileHash ?? null,
         cv_version: 1,
         screening_answers: Array.isArray(body.answers) ? body.answers : [],
+        security_flags: Array.isArray(body.securityFlags) ? body.securityFlags : [],
+        ocr_used: !!body.ocrUsed,
       })
       .select('id')
       .single();

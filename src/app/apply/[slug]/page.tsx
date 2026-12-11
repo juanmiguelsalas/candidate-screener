@@ -6,8 +6,9 @@ import Link from 'next/link';
 import LogoMark from '../../../components/LogoMark';
 import CookieBanner from '../../../components/CookieBanner';
 import LegalModal, { type LegalTab } from '../../../components/LegalModal';
-import { extractPdfText, generateThumbnail } from '../../../lib/pdfText';
+import { extractPdfWithAudit, generateThumbnail } from '../../../lib/pdfText';
 import { computeSha256Hex } from '../../../lib/duplicates';
+import type { SecurityFlag } from '../../../lib/supabase';
 
 interface PublicJobDetail {
   id: string;
@@ -15,6 +16,15 @@ interface PublicJobDetail {
   requisitos: string;
   public_slug: string;
   screening_questions: string[];
+  enable_contextual_screening?: boolean;
+}
+
+interface PreparedUpload {
+  fileHash: string;
+  text: string;
+  securityFlags: SecurityFlag[];
+  ocrUsed: boolean;
+  thumb: Blob | null;
 }
 
 export default function PublicApplySlugPage() {
@@ -27,6 +37,9 @@ export default function PublicApplySlugPage() {
 
   const [file, setFile] = useState<File | null>(null);
   const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [contextualQuestions, setContextualQuestions] = useState<string[] | null>(null);
+  const [contextualAnswers, setContextualAnswers] = useState<Record<number, string>>({});
+  const [prepared, setPrepared] = useState<PreparedUpload | null>(null);
   const [gdprConsent, setGdprConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,12 +86,44 @@ export default function PublicApplySlugPage() {
     setError(null);
 
     try {
-      const buffer = await file.arrayBuffer();
-      const [fileHash, text, thumb] = await Promise.all([
-        computeSha256Hex(buffer.slice(0)),
-        extractPdfText(buffer.slice(0)),
-        generateThumbnail(buffer.slice(0)),
-      ]);
+      let currentPrepared = prepared;
+      if (!currentPrepared) {
+        const buffer = await file.arrayBuffer();
+        const [fileHash, extracted, thumb] = await Promise.all([
+          computeSha256Hex(buffer.slice(0)),
+          extractPdfWithAudit(buffer.slice(0)),
+          generateThumbnail(buffer.slice(0)),
+        ]);
+        currentPrepared = {
+          fileHash,
+          text: extracted.text,
+          securityFlags: extracted.securityFlags,
+          ocrUsed: extracted.ocrUsed,
+          thumb,
+        };
+        setPrepared(currentPrepared);
+      }
+
+      if (job.enable_contextual_screening && contextualQuestions === null) {
+        const qRes = await fetch(
+          `/api/public/apply/${encodeURIComponent(slug)}/contextual-questions`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cvText: currentPrepared.text }),
+          }
+        );
+        const qJson = (await qRes.json().catch(() => ({}))) as { questions?: string[] };
+        const qs = Array.isArray(qJson.questions) ? qJson.questions : [];
+        if (qs.length > 0) {
+          setContextualQuestions(qs);
+          setSubmitting(false);
+          return;
+        }
+        setContextualQuestions([]);
+      }
+
+      const { fileHash, text, securityFlags, ocrUsed, thumb } = currentPrepared;
 
       const presignRes = await fetch(`/api/public/apply/${encodeURIComponent(slug)}`, {
         method: 'POST',
@@ -122,10 +167,18 @@ export default function PublicApplySlugPage() {
         }
       }
 
-      const formattedAnswers = (job.screening_questions ?? []).map((q, idx) => ({
-        question: q,
-        answer: (answers[idx] ?? '').trim(),
-      }));
+      const formattedAnswers = [
+        ...(job.screening_questions ?? []).map((q, idx) => ({
+          question: q,
+          answer: (answers[idx] ?? '').trim(),
+          source: 'static' as const,
+        })),
+        ...(contextualQuestions ?? []).map((q, idx) => ({
+          question: q,
+          answer: (contextualAnswers[idx] ?? '').trim(),
+          source: 'contextual_ai' as const,
+        })),
+      ];
 
       const submitRes = await fetch(`/api/public/apply/${encodeURIComponent(slug)}`, {
         method: 'POST',
@@ -138,6 +191,8 @@ export default function PublicApplySlugPage() {
           fileHash,
           text,
           answers: formattedAnswers,
+          securityFlags,
+          ocrUsed,
           gdprConsent,
         }),
       });
@@ -194,11 +249,34 @@ export default function PublicApplySlugPage() {
                   className="input"
                   rows={2}
                   required
+                  disabled={!!contextualQuestions?.length}
                   value={answers[idx] ?? ''}
                   onChange={(e) => setAnswers((prev) => ({ ...prev, [idx]: e.target.value }))}
                 />
               </div>
             ))}
+
+            {contextualQuestions && contextualQuestions.length > 0 && (
+              <div style={{ margin: '1rem 0', padding: '12px', border: '1px solid var(--primary)', borderRadius: 8 }}>
+                <p className="detail-label" style={{ marginBottom: 8 }}>
+                  Quick Follow-Up Questions (based on your CV)
+                </p>
+                {contextualQuestions.map((q, idx) => (
+                  <div key={idx} className="public-field">
+                    <label className="detail-label">{q}</label>
+                    <textarea
+                      className="input"
+                      rows={2}
+                      required
+                      value={contextualAnswers[idx] ?? ''}
+                      onChange={(e) =>
+                        setContextualAnswers((prev) => ({ ...prev, [idx]: e.target.value }))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="public-field">
               <label className="detail-label">Resume (PDF, max 20 MB)</label>
@@ -206,7 +284,11 @@ export default function PublicApplySlugPage() {
                 type="file"
                 accept="application/pdf"
                 required
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  setFile(e.target.files?.[0] ?? null);
+                  setPrepared(null);
+                  setContextualQuestions(null);
+                }}
               />
             </div>
 

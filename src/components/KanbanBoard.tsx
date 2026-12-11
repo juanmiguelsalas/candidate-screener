@@ -145,6 +145,7 @@ export default function KanbanBoard({
           photoUrl={photos[detailCandidate.id] ?? null}
           notes={notes[detailCandidate.id] ?? []}
           jobTitle={jobOpening?.titulo}
+          jobCriteria={jobOpening?.scorecard_criteria}
           onClose={() => {
             setDetailCandidate(null);
             setDetailInitialShowResume(false);

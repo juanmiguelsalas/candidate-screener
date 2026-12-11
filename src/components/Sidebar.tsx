@@ -38,6 +38,14 @@ interface Props {
   setNewJobPublicApply: (v: boolean) => void;
   newJobQuestions: string;
   setNewJobQuestions: (v: string) => void;
+  newJobMustHave: string;
+  setNewJobMustHave: (v: string) => void;
+  newJobNiceToHave: string;
+  setNewJobNiceToHave: (v: string) => void;
+  newJobScorecardCriteria: string;
+  setNewJobScorecardCriteria: (v: string) => void;
+  newJobContextualScreening: boolean;
+  setNewJobContextualScreening: (v: boolean) => void;
   creatingJob: boolean;
   jobError: string | null;
   jobListError: string | null;
@@ -52,6 +60,14 @@ interface Props {
   setEditJobPublicApply: (v: boolean) => void;
   editJobQuestions: string;
   setEditJobQuestions: (v: string) => void;
+  editJobMustHave: string;
+  setEditJobMustHave: (v: string) => void;
+  editJobNiceToHave: string;
+  setEditJobNiceToHave: (v: string) => void;
+  editJobScorecardCriteria: string;
+  setEditJobScorecardCriteria: (v: string) => void;
+  editJobContextualScreening: boolean;
+  setEditJobContextualScreening: (v: boolean) => void;
   savingJob: boolean;
   editJobError: string | null;
   handleCreateJob: (e: React.FormEvent) => void;
@@ -101,6 +117,14 @@ export default function Sidebar({
   setNewJobPublicApply,
   newJobQuestions,
   setNewJobQuestions,
+  newJobMustHave,
+  setNewJobMustHave,
+  newJobNiceToHave,
+  setNewJobNiceToHave,
+  newJobScorecardCriteria,
+  setNewJobScorecardCriteria,
+  newJobContextualScreening,
+  setNewJobContextualScreening,
   creatingJob,
   jobError,
   jobListError,
@@ -115,6 +139,14 @@ export default function Sidebar({
   setEditJobPublicApply,
   editJobQuestions,
   setEditJobQuestions,
+  editJobMustHave,
+  setEditJobMustHave,
+  editJobNiceToHave,
+  setEditJobNiceToHave,
+  editJobScorecardCriteria,
+  setEditJobScorecardCriteria,
+  editJobContextualScreening,
+  setEditJobContextualScreening,
   savingJob,
   editJobError,
   handleCreateJob,
@@ -285,13 +317,41 @@ export default function Sidebar({
               <span>{t("publicPortalOptIn")}</span>
             </label>
             {newJobPublicApply && (
-              <textarea
-                placeholder={t("screeningQuestionsPlaceholder")}
-                value={newJobQuestions}
-                onChange={(e) => setNewJobQuestions(e.target.value)}
-                rows={2}
-              />
+              <>
+                <textarea
+                  placeholder={t("screeningQuestionsPlaceholder")}
+                  value={newJobQuestions}
+                  onChange={(e) => setNewJobQuestions(e.target.value)}
+                  rows={2}
+                />
+                <label className="sidebar-checkbox-label" style={{ margin: "0.35rem 0" }}>
+                  <input
+                    type="checkbox"
+                    checked={newJobContextualScreening}
+                    onChange={(e) => setNewJobContextualScreening(e.target.checked)}
+                  />
+                  <span>AI contextual follow-up questions (2 questions)</span>
+                </label>
+              </>
             )}
+            <textarea
+              placeholder="Must-have requirements (1 per line, optional)"
+              value={newJobMustHave}
+              onChange={(e) => setNewJobMustHave(e.target.value)}
+              rows={2}
+            />
+            <textarea
+              placeholder="Nice-to-have requirements (1 per line, optional)"
+              value={newJobNiceToHave}
+              onChange={(e) => setNewJobNiceToHave(e.target.value)}
+              rows={2}
+            />
+            <input
+              type="text"
+              placeholder="Scorecard criteria (comma-separated, e.g. Coding, System Design)"
+              value={newJobScorecardCriteria}
+              onChange={(e) => setNewJobScorecardCriteria(e.target.value)}
+            />
             {jobError && <p className="form-error">{jobError}</p>}
             <button id="create-job-submit" type="submit" className="btn btn-primary btn-full"
               disabled={creatingJob}>
@@ -326,13 +386,41 @@ export default function Sidebar({
                       <span>{t("publicPortalOptIn")}</span>
                     </label>
                     {editJobPublicApply && (
-                      <textarea
-                        placeholder={t("screeningQuestionsPlaceholder")}
-                        value={editJobQuestions}
-                        onChange={(e) => setEditJobQuestions(e.target.value)}
-                        rows={2}
-                      />
+                      <>
+                        <textarea
+                          placeholder={t("screeningQuestionsPlaceholder")}
+                          value={editJobQuestions}
+                          onChange={(e) => setEditJobQuestions(e.target.value)}
+                          rows={2}
+                        />
+                        <label className="sidebar-checkbox-label" style={{ margin: "0.35rem 0" }}>
+                          <input
+                            type="checkbox"
+                            checked={editJobContextualScreening}
+                            onChange={(e) => setEditJobContextualScreening(e.target.checked)}
+                          />
+                          <span>AI contextual follow-up questions (2 questions)</span>
+                        </label>
+                      </>
                     )}
+                    <textarea
+                      placeholder="Must-have requirements (1 per line, optional)"
+                      value={editJobMustHave}
+                      onChange={(e) => setEditJobMustHave(e.target.value)}
+                      rows={2}
+                    />
+                    <textarea
+                      placeholder="Nice-to-have requirements (1 per line, optional)"
+                      value={editJobNiceToHave}
+                      onChange={(e) => setEditJobNiceToHave(e.target.value)}
+                      rows={2}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Scorecard criteria (comma-separated)"
+                      value={editJobScorecardCriteria}
+                      onChange={(e) => setEditJobScorecardCriteria(e.target.value)}
+                    />
                     {editJobError && <p className="form-error">{editJobError}</p>}
                     <div className="job-edit-actions">
                       <button type="submit" className="btn btn-primary btn-sm" disabled={savingJob}>

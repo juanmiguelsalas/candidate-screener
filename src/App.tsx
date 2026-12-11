@@ -16,6 +16,7 @@ import FilterBar from "./components/FilterBar";
 import KanbanBoard from "./components/KanbanBoard";
 import AnalyticsView from "./components/AnalyticsView";
 import CompareModal from "./components/CompareModal";
+import RediscoverModal from "./components/RediscoverModal";
 import ConfirmModal from "./components/ConfirmModal";
 import UserManagementModal from "./components/UserManagementModal";
 import SettingsModal from "./components/SettingsModal";
@@ -87,6 +88,7 @@ export default function App() {
   const [sortField, setSortField] = useState<SortField>("date");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [showFilters, setShowFilters] = useState(false);
+  const [showRediscoverModal, setShowRediscoverModal] = useState(false);
 
   // ── Job Openings ──
   const jobs = useJobOpenings(session);
@@ -432,6 +434,11 @@ export default function App() {
                     title={t("forceReScoreTitle")}>
                     {scoring.isScoring ? t("reScoringProgress") : t("reScoreAll")}
                   </button>
+                  <button id="rediscover-btn" className="btn btn-outline"
+                    onClick={() => setShowRediscoverModal(true)}
+                    title="Find compatible candidates from other job openings">
+                    Silver Medalists
+                  </button>
                   {scoring.scoringError && <p className="score-error">{scoring.scoringError}</p>}
                 </div>
               </div>
@@ -517,6 +524,15 @@ export default function App() {
                   blindScreening={blindScreening}
                   onClose={() => setCompareCandidateIds(null)}
                   onStageChange={candidates.updateStage}
+                />
+              )}
+
+              {showRediscoverModal && jobOpening && (
+                <RediscoverModal
+                  jobProfileId={jobOpening.id}
+                  jobTitle={jobOpening.titulo}
+                  onClose={() => setShowRediscoverModal(false)}
+                  onImported={triggerRefresh}
                 />
               )}
 

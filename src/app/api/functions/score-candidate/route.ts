@@ -70,7 +70,7 @@ export async function POST(req: Request) {
 
     const { data: job, error: jobErr } = await db
       .from('job_profiles')
-      .select('id, titulo, requisitos')
+      .select('id, titulo, requisitos, structured_requirements')
       .eq('id', jobProfileId)
       .maybeSingle();
 
@@ -120,6 +120,22 @@ export async function POST(req: Request) {
       { onConflict: 'candidate_id,job_profile_id' }
     );
 
+    const structured = (job.structured_requirements ?? {}) as {
+      mustHave?: string[];
+      niceToHave?: string[];
+    };
+    const mustHave = Array.isArray(structured.mustHave) ? structured.mustHave : [];
+    const niceToHave = Array.isArray(structured.niceToHave) ? structured.niceToHave : [];
+    const hasStructured = mustHave.length > 0 || niceToHave.length > 0;
+    const requirementsBlock = hasStructured
+      ? [
+          mustHave.length ? `Must-Have:\n- ${mustHave.join('\n- ')}` : '',
+          niceToHave.length ? `Nice-to-Have:\n- ${niceToHave.join('\n- ')}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n')
+      : sanitizeText(job.requisitos);
+
     const isIt = lang === 'it';
     const responseLanguage = isIt ? 'Italian' : 'English';
     const systemMessage = isIt
@@ -128,14 +144,16 @@ export async function POST(req: Request) {
 
     const prompt = isIt
       ? `Valuta quanto il candidato soddisfa la posizione (0-100). Ignora età, genere e aspetto.
+Per ogni requisito, indica stato ("met" | "partial" | "missing"), priorità ("must_have" | "nice_to_have") e una citazione testuale breve dal CV ("evidence").
 Rispondi SOLO con JSON:
-{"score": <0-100>, "strengths": "<max 2 righe>", "flags": "<lacune o 'Nessuno'>", "reasoning": "<1 riga>"}
-<job_profile>\nTitolo: ${sanitizeText(job.titulo)}\nRequisiti: ${sanitizeText(job.requisitos)}\n</job_profile>
+{"score": <0-100>, "strengths": "<max 2 righe>", "flags": "<lacune o 'Nessuno'>", "reasoning": "<1 riga>", "breakdown": [{"requirement": "<requisito>", "priority": "must_have", "status": "met", "evidence": "<citazione dal CV o 'No evidence found'>"}]}
+<job_profile>\nTitolo: ${sanitizeText(job.titulo)}\nRequisiti:\n${sanitizeText(requirementsBlock)}\n</job_profile>
 <candidate>\n${sanitizeText(JSON.stringify(doc.campos, null, 2))}\n</candidate>`
       : `Evaluate how well the candidate meets the job requirements (0-100). Ignore age, gender, and appearance.
+For each requirement, output status ("met" | "partial" | "missing"), priority ("must_have" | "nice_to_have"), and a short verbatim quote from the CV as "evidence".
 Reply ONLY with JSON in ${responseLanguage}:
-{"score": <0-100>, "strengths": "<max 2 lines>", "flags": "<gaps or 'None'>", "reasoning": "<1 line>"}
-<job_profile>\nTitle: ${sanitizeText(job.titulo)}\nRequirements: ${sanitizeText(job.requisitos)}\n</job_profile>
+{"score": <0-100>, "strengths": "<max 2 lines>", "flags": "<gaps or 'None'>", "reasoning": "<1 line>", "breakdown": [{"requirement": "<requirement>", "priority": "must_have", "status": "met", "evidence": "<verbatim CV quote or 'No evidence found'>"}]}
+<job_profile>\nTitle: ${sanitizeText(job.titulo)}\nRequirements:\n${sanitizeText(requirementsBlock)}\n</job_profile>
 <candidate>\n${sanitizeText(JSON.stringify(doc.campos, null, 2))}\n</candidate>`;
 
     const { data: result, modelUsed } = await callAiWithFallback<{
@@ -143,15 +161,34 @@ Reply ONLY with JSON in ${responseLanguage}:
       strengths?: string;
       flags?: string;
       reasoning?: string;
+      breakdown?: Array<{
+        requirement?: string;
+        priority?: string;
+        status?: string;
+        evidence?: string;
+      }>;
     }>(aiSettings, {
       systemMessage,
       prompt,
       temperature: 0.2,
-      maxTokens: 512,
+      maxTokens: 1024,
     });
     activeModelName = modelUsed;
 
     const score = Math.max(0, Math.min(100, Math.round(result.score ?? 0)));
+    const breakdown = Array.isArray(result.breakdown)
+      ? result.breakdown
+          .filter((b) => b && typeof b.requirement === 'string')
+          .map((b) => ({
+            requirement: String(b.requirement),
+            priority: b.priority === 'nice_to_have' ? 'nice_to_have' : 'must_have',
+            status:
+              b.status === 'met' || b.status === 'partial' || b.status === 'missing'
+                ? b.status
+                : 'partial',
+            evidence: typeof b.evidence === 'string' ? b.evidence : '',
+          }))
+      : [];
 
     const { error: upsertErr } = await db.from('candidate_scores').upsert(
       {
@@ -162,6 +199,7 @@ Reply ONLY with JSON in ${responseLanguage}:
         fortalezas: result.strengths ?? null,
         alertas: result.flags ?? null,
         justificacion: result.reasoning ?? null,
+        criteria_breakdown: breakdown,
         status: 'done',
         error_message: null,
       },

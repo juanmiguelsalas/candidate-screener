@@ -260,6 +260,19 @@ export default function CandidateTable({
                         </option>
                       ))}
                     </select>
+                    {(c.security_flags?.length ?? 0) > 0 && (
+                      <span
+                        title={(c.security_flags ?? []).map((f) => f.detail).join("; ")}
+                        style={{ marginLeft: 6, color: "#ef4444", fontSize: "0.78rem", fontWeight: 600 }}
+                      >
+                        ⚠ {c.security_flags?.length ?? 0}
+                      </span>
+                    )}
+                    {c.ocr_used && (
+                      <span style={{ marginLeft: 4, color: "#64748b", fontSize: "0.75rem" }}>
+                        OCR
+                      </span>
+                    )}
                   </td>
                   {jobOpening && (
                     <td className="col-puntaje">
@@ -360,6 +373,7 @@ export default function CandidateTable({
           photoUrl={photos[detailCandidate.id] ?? null}
           notes={notes[detailCandidate.id] ?? []}
           jobTitle={jobOpening?.titulo}
+          jobCriteria={jobOpening?.scorecard_criteria}
           onClose={() => {
             setDetailCandidate(null);
             setDetailInitialShowResume(false);
