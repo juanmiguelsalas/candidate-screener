@@ -12,9 +12,15 @@ import {
   MISTRAL_MODELS,
 } from "../lib/ai-models";
 
+export enum SettingsViewMode {
+  MODAL = "modal",
+  EMBEDDED = "embedded",
+}
+
 interface Props {
   session: Session | null;
   onClose: () => void;
+  mode?: SettingsViewMode;
 }
 
 interface UserAiSettingsRpc {
@@ -40,7 +46,7 @@ const INPUT_STYLE: React.CSSProperties = {
   width: "100%",
 };
 
-export default function SettingsModal({ session, onClose }: Props) {
+export default function SettingsModal({ session, onClose, mode = SettingsViewMode.MODAL }: Props) {
   const { t } = useLanguage();
   const [aiProvider, setAiProvider] = useState<AiProvider>(AiProvider.NVIDIA);
   const [nvidiaModel, setNvidiaModel] = useState(DEFAULT_NVIDIA_MODEL);
@@ -240,26 +246,19 @@ export default function SettingsModal({ session, onClose }: Props) {
   }
 
   useEffect(() => {
+    if (mode === SettingsViewMode.EMBEDDED) {
+      return;
+    }
+
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [onClose]);
+  }, [onClose, mode]);
 
-  return (
-    <div className="compare-overlay" role="dialog" aria-modal="true" onClick={onClose}>
-      <div
-        className="compare-modal"
-        style={{ maxWidth: "540px", height: "auto", maxHeight: "90vh" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="compare-header">
-          <h2 style={{ fontSize: "1.25rem", fontWeight: 800 }}>{t("apiSettingsTitle")}</h2>
-          <button type="button" className="compare-close" onClick={onClose} aria-label={t("closeBtn")}>✕</button>
-        </div>
-
-        <div className="compare-body" style={{ padding: "24px", overflowY: "auto" }}>
+  const body = (
+    <div className="compare-body" style={{ padding: "24px", overflowY: "auto" }}>
           {loading ? (
             <div style={{ display: "flex", justifyContent: "center", padding: "40px 0" }}>
               <div className="splash-spinner" style={{ width: "30px", height: "30px" }} />
@@ -617,8 +616,27 @@ export default function SettingsModal({ session, onClose }: Props) {
                 </button>
               </div>
             </form>
-          )}
+      )}
+    </div>
+  );
+
+  if (mode === SettingsViewMode.EMBEDDED) {
+    return body;
+  }
+
+  return (
+    <div className="compare-overlay" role="dialog" aria-modal="true" onClick={onClose}>
+      <div
+        className="compare-modal"
+        style={{ maxWidth: "540px", height: "auto", maxHeight: "90vh" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="compare-header">
+          <h2 style={{ fontSize: "1.25rem", fontWeight: 800 }}>{t("apiSettingsTitle")}</h2>
+          <button type="button" className="compare-close" onClick={onClose} aria-label={t("closeBtn")}>✕</button>
         </div>
+
+        {body}
       </div>
     </div>
   );

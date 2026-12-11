@@ -19,7 +19,6 @@ import CompareModal from "./components/CompareModal";
 import RediscoverModal from "./components/RediscoverModal";
 import ConfirmModal from "./components/ConfirmModal";
 import UserManagementModal from "./components/UserManagementModal";
-import SettingsModal from "./components/SettingsModal";
 import ProfileModal from "./components/ProfileModal";
 import CookieBanner from "./components/CookieBanner";
 import LegalModal, { LegalTab } from "./components/LegalModal";
@@ -44,7 +43,6 @@ export default function App() {
   const auth = useAuth();
   const { session, authLoading, handleLogout, userRole } = auth;
   const [showUserModal, setShowUserModal] = useState(false);
-  const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<LegalTab | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
@@ -321,9 +319,6 @@ export default function App() {
               🛡️ <span className="header-btn-text">{t("adminSectionBtn")}</span>
             </button>
           )}
-          <button type="button" id="settings-btn" className="btn btn-ghost" onClick={() => setShowSettingsModal(true)} title={t("settingsTitle")}>
-            ⚙️ <span className="header-btn-text">{t("settingsBtnText")}</span>
-          </button>
           <button type="button" id="logout-btn" className="btn btn-ghost" onClick={onLogout} title={t("signOutBtnText")}>
             🚪 <span className="header-btn-text">{t("signOutBtnText")}</span>
           </button>
@@ -564,14 +559,8 @@ export default function App() {
 
           {userRole === "admin" && showUserModal && (
             <UserManagementModal
-              onClose={() => setShowUserModal(false)}
-            />
-          )}
-
-          {showSettingsModal && (
-            <SettingsModal
               session={session}
-              onClose={() => setShowSettingsModal(false)}
+              onClose={() => setShowUserModal(false)}
             />
           )}
 

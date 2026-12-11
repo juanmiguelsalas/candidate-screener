@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
+import { supabase, type Session } from "../lib/supabase";
 import { useLanguage } from "../context/LanguageContext";
+import SettingsModal, { SettingsViewMode } from "./SettingsModal";
+
+enum AdminTab {
+  USERS = "users",
+  SETTINGS = "settings",
+}
 
 interface UserProfile {
   id: string;
@@ -11,11 +17,13 @@ interface UserProfile {
 }
 
 interface Props {
+  session: Session | null;
   onClose: () => void;
 }
 
-export default function UserManagementModal({ onClose }: Props) {
+export default function UserManagementModal({ session, onClose }: Props) {
   const { t } = useLanguage();
+  const [activeTab, setActiveTab] = useState<AdminTab>(AdminTab.USERS);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -184,6 +192,31 @@ export default function UserManagementModal({ onClose }: Props) {
           <button type="button" className="compare-close" onClick={onClose} aria-label={t("closeBtn")}>✕</button>
         </div>
 
+        <div style={{ display: "flex", gap: "8px", padding: "12px 24px 0", borderBottom: "1px solid var(--border)" }}>
+          <button
+            type="button"
+            id="admin-tab-users"
+            className={`btn btn-sm ${activeTab === AdminTab.USERS ? "btn-primary" : "btn-ghost"}`}
+            style={{ borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }}
+            onClick={() => setActiveTab(AdminTab.USERS)}
+          >
+            👥 {t("manageUsers")}
+          </button>
+          <button
+            type="button"
+            id="admin-tab-settings"
+            className={`btn btn-sm ${activeTab === AdminTab.SETTINGS ? "btn-primary" : "btn-ghost"}`}
+            style={{ borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }}
+            onClick={() => setActiveTab(AdminTab.SETTINGS)}
+          >
+            ⚙️ {t("settingsBtnText")}
+          </button>
+        </div>
+
+        {activeTab === AdminTab.SETTINGS ? (
+          <SettingsModal session={session} onClose={onClose} mode={SettingsViewMode.EMBEDDED} />
+        ) : (
+          <>
         <div className="user-mgmt-body">
           {/* User List */}
           <div>
@@ -322,6 +355,8 @@ export default function UserManagementModal({ onClose }: Props) {
             {purging ? "Running..." : "Run 6-Month Cleanup Now"}
           </button>
         </div>
+          </>
+        )}
       </div>
     </div>
   );
