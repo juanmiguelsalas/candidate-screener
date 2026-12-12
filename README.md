@@ -11,14 +11,14 @@ Multi-user recruitment workspace for uploading PDF resumes, extracting structure
 ### Resume Ingestion & PDF Processing
 - **Client-Side PDF Extraction & Security Audit (`pdfjs-dist` + `tesseract.js`)**: Extracts selectable text (up to 20 pages), runs client-side OCR fallback (up to 5 pages) for scanned PDFs, flags hidden tiny/0pt fonts, off-page text, and prompt-injection patterns (`pdfSecurity.ts`), and renders first-page JPEG thumbnails.
 - **Duplicate Detection**: Computes SHA-256 file hashes (`/api/documents/check-duplicate`, `/api/documents/replace-version`) to skip duplicates or replace existing versions.
-- **Private S3 Storage**: Resumes (`pdfs` bucket) and candidate attachments (`candidate-media` bucket) are stored privately on AWS S3 and accessed via short-lived presigned URLs.
+- **Private S3 Storage & Lifecycle**: Resumes (`pdfs` bucket) and candidate attachments (`candidate-media` bucket) are uploaded via presigned URLs (`/api/storage/presign-upload`), accessed via short-lived signed URLs (`/api/storage/signed-url`), and removed via `/api/documents/delete` and `/api/storage/delete`. Failed or duplicate uploads are surfaced in `UploadIssuesPanel`.
 
 ### AI-Powered Screening & Search
 - **Structured CV Classification (`/api/functions/classify-document`)**: Extracts candidate name, contact details, years of experience, education level, skills, and summary independent of any job opening.
 - **Job-Specific Candidate Scoring (`/api/functions/score-candidate`)**: Scores candidates 0–100 against a job opening's requirements, returning written justification, strengths, and alerts. Supports scoring un-scored candidates or force re-scoring all.
-- **Semantic Search (`/api/functions/semantic-search`)**: Natural-language search across the candidate pool.
+- **Semantic Search & Talent Rediscovery**: Natural-language search across the candidate pool (`/api/functions/semantic-search`) and AI-assisted matching of existing candidates to new job openings (`RediscoverModal`, `/api/functions/rediscover-candidates`).
 - **Interview Guide & Scorecards (`/api/functions/generate-questions`)**: Generates tailored interview questions (`InterviewGuidePanel`) and structured evaluation scorecards (`ScorecardPanel`).
-- **Configurable AI Providers & EU Mode**: Supports **NVIDIA NIM** (default: `nvidia/nemotron-3.5-bolt-e4b`, plus `meta/llama-3.3-70b-instruct`, `deepseek-ai/deepseek-r1`, `qwen/qwen2.5-72b-instruct`, `mistralai/mistral-large-2-instruct`), **Amazon Nova** (`nova-2-lite-v1`, `nova-2-pro-v1`, `nova-micro-v1`, `nova-lite-v1`, `nova-pro-v1`), and **Mistral AI (EU)** with opt-in **EU AI Restriction Mode**, configurable per user in Settings (`/api/settings`).
+- **Configurable AI Providers & EU Mode**: Supports **NVIDIA NIM** (default: `nvidia/nemotron-3.5-bolt-e4b`, plus `meta/llama-3.3-70b-instruct`, `deepseek-ai/deepseek-r1`, `qwen/qwen2.5-72b-instruct`, `mistralai/mistral-large-2-instruct`), **Amazon Nova** (`nova-2-lite-v1`, `nova-2-pro-v1`, `nova-micro-v1`, `nova-lite-v1`, `nova-pro-v1`), and **Mistral AI (EU)** (`mistral-small-latest`, `mistral-medium-latest`, `mistral-large-latest`, `open-mistral-nemo`) with opt-in **EU AI Restriction Mode**, configurable per user in Settings (`/api/settings`).
 
 ### Workspace Views & Pipeline Management
 - **Four Views**:
@@ -29,15 +29,15 @@ Multi-user recruitment workspace for uploading PDF resumes, extracting structure
 - **Blind Screening Mode**: Anonymizes candidate names and identifying details to reduce unconscious bias.
 - **Filtering, Sorting & Comparison**: Filter by score, skills, stage, or shortlist status; sort by date, AI score, name, experience, education, stage, last modified, or notes count; compare candidates side by side (`CompareModal`).
 - **Batch Actions & CSV Export**: Select multiple candidates for batch scoring/actions and export candidate lists to CSV (with formula-injection neutralization and Blind Screening redaction).
-- **Candidate Detail & Outreach**: Built-in PDF viewer, media gallery, notes, and email templates (`SendEmailModal`: interview, phone screen, offer, rejection, follow-up, custom) with automatic note logging.
+- **Candidate Detail, Outreach & Real-Time Sync**: Built-in PDF viewer, media gallery, notes, email templates (`SendEmailModal`: interview, phone screen, offer, rejection, follow-up, custom) with automatic note logging, and live workspace updates (`useRealtimeSync`).
 
 ### Public Application Portal & Team Collaboration
-- **Public Job Apply Pages (`/apply`, `/apply/[slug]`)**: Publish job openings with a custom slug and screening questions so candidates can self-submit PDFs with GDPR consent.
+- **Public Job Apply Pages (`/apply`, `/apply/[slug]`)**: Publish job openings with a custom slug, screening questions, optional AI-generated contextual follow-up questions (`/api/public/apply/[slug]/contextual-questions`), GDPR consent, and navigation back to the landing page.
 - **Profile & Admin Sections**:
   - **Profile (`ProfileModal` / `/api/profile`)**: Available to both recruiters and admins to view role/account metadata and update their display name.
   - **Admin Panel (`UserManagementModal`)**: Visible only to `admin` users (hidden from recruiters) for user creation/role management (`/api/functions/admin-*`) and manual 6-month GDPR retention purge (`/api/cron/purge-expired`).
 - **Strict Access Control**: API routes and PostgreSQL RLS enforce `owner || admin` access on candidate documents, signed S3 URLs, CV version replacement, duplicate checks, and interview guides.
-- **Bilingual UI**: Supports English (`en`) and Italian (`it`).
+- **Multilingual UI**: Supports English (`en`), Italian (`it`), Spanish (`es`), French (`fr`), and German (`de`).
 - **Interactive Landing Page**: Includes a live, interactive demo of the screening workflow (role switcher, blind mode, score threshold, cards/table toggle).
 
 ## Architecture
@@ -49,7 +49,7 @@ Next.js 15 (App Router + React 18)
   ├── AWS S3                ──▶ Private `pdfs` & `candidate-media` buckets via presigned URLs
   └── Next.js API Routes    ──▶ `classify-document`, `score-candidate`, `semantic-search`,
                                 `generate-questions`, `rediscover-candidates`, `admin-*`,
-                                `profile`, `settings`, `public/apply`, `documents/*`, `cron/*`
+                                `profile`, `settings`, `public/apply`, `documents/*`, `storage/*`, `cron/*`
                                   └──▶ NVIDIA NIM / Amazon Nova / Mistral AI (EU)
 ```
 
@@ -76,6 +76,7 @@ Apply the SQL migrations in `migrations/`:
 - `migrations/20261211021000_ai_provider_columns.sql`
 - `migrations/20261211120000_ats_enhancements.sql`
 - `migrations/20261211130000_security_and_constraints_hardening.sql`
+- `migrations/20261211140000_grant_private_schema_usage.sql`
 
 ### 3. Install & Run
 
@@ -117,4 +118,5 @@ This application includes technical and UI controls aligned with EU digital regu
 ### 2. GDPR Controls
 - **Data Minimization (Art. 5(1)(c))**: Passport and age extraction is disabled by default unless the recruiter enables "Travel & Regulatory Verification".
 - **EU Cloud Hosting (Chapter V)**: Configure AWS/Amplify and S3 buckets in an EU region (e.g., `eu-north-1`, `eu-central-1`, `eu-west-1`).
+- **DSAR Export (`/api/documents/export-dsar`)**: Exports candidate profile, scores, notes, and metadata for GDPR Data Subject Access Requests.
 - **6-Month Data Retention Purge (`purge_old_candidates()`)**: Schedule `SELECT public.purge_old_candidates();` monthly (e.g., `0 2 1 * *` via `pg_cron` or an external scheduler) to enforce GDPR Article 5(1)(e) storage limitation.

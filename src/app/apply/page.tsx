@@ -55,8 +55,15 @@ export default function PublicJobsPortalPage() {
     <main className="public-portal-page">
       <div className="public-portal-container">
         <header className="public-portal-header">
+          <div style={{ marginBottom: '1rem' }}>
+            <Link href="/" className="btn btn-ghost btn-sm">
+              ← Back to Home
+            </Link>
+          </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <LogoMark variant="notched-cs" size={32} />
+            <Link href="/" aria-label="Home" style={{ display: 'inline-flex', alignItems: 'center' }}>
+              <LogoMark variant="notched-cs" size={32} />
+            </Link>
             <h1>Open Positions</h1>
           </div>
           <p className="detail-text-muted">
